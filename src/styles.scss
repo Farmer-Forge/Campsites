@@ -227,6 +227,71 @@ a:hover {
   }
 }
 
+/* ---------- Menu (the Finder's Saved filters; spec 3, change #15) ---------- */
+
+.rt-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 1100;
+  min-width: 260px;
+  max-width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  border: 2px solid var(--rt-ink);
+  border-radius: 14px;
+  background: var(--rt-cream);
+  box-shadow: 3px 3px 0 var(--rt-ink);
+}
+
+.rt-menu-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.rt-menu-item {
+  flex: 1;
+  display: block;
+  text-align: left;
+  font: inherit;
+  font-size: 15px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--rt-ink);
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover {
+    background: color-mix(in srgb, var(--rt-cream), var(--rt-ink) 8%);
+  }
+}
+
+.rt-menu-save {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+
+  .rt-input {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+/* Under 900px the filter bar wraps, so the menu takes its own row under the button. */
+@media (max-width: 900px) {
+  .rt-menu {
+    position: static;
+    flex-basis: 100%;
+    max-width: none;
+  }
+}
+
 /* ---------- Inputs ---------- */
 
 .rt-input {

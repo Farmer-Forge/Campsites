@@ -455,7 +455,8 @@ const judge = (n, title, bad) => verdicts.push({ n, title, bad });
   judge(7, 'trip: add list and retired stop', bad);
 }
 {
-  const real = errors.filter((e) => !/net::ERR_|Failed to load resource/.test(e));
+  // Only a network blip (net::ERR_…) is not the app's fault; an HTTP error answer is.
+  const real = errors.filter((e) => !/net::ERR_/.test(e));
   if (errors.length > 0 && real.length === 0) {
     console.log(`ERROR only network errors in the console: ${errors.join(' | ')}`);
     process.exit(2);

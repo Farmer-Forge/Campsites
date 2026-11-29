@@ -99,7 +99,7 @@
           [ngModel]="selectedParks()"
           (ngModelChange)="onParksChange($event)"
         />
-        @if (!allParksSelected()) {
+        @if (!allParksSelected() && !selectedParks().includes(noPark)) {
           <p class="rt-notice">Park filter shows NPS campgrounds only</p>
         }
       </div>
@@ -125,6 +125,77 @@
       <button type="button" class="rt-btn rt-btn--sm" [disabled]="atStartingFilters()" (click)="resetFilters()">
         Reset filters
       </button>
+    </div>
+
+    <div class="filter-group saved-filters">
+      <button
+        #savedToggle
+        type="button"
+        class="rt-btn rt-btn--sm saved-toggle"
+        aria-controls="saved-filters-panel"
+        [attr.aria-expanded]="savedOpen()"
+        (click)="toggleSaved()"
+        (keydown.escape)="closeSaved(savedToggle)"
+      >
+        Saved <span aria-hidden="true">▾</span>
+      </button>
+      @if (savedOpen()) {
+        <div
+          id="saved-filters-panel"
+          class="rt-menu"
+          role="group"
+          aria-label="Saved filters"
+          tabindex="-1"
+          (keydown.escape)="closeSaved(savedToggle)"
+        >
+          @if (!supabase.session()) {
+            <a class="rt-menu-item" routerLink="/login">Sign in to save filters</a>
+          } @else {
+            @for (filter of savedFilters.list(); track filter.id) {
+              <div class="rt-menu-row">
+                <button type="button" class="rt-menu-item" (click)="applySaved(filter)">
+                  {{ filter.name }}
+                </button>
+                <button
+                  type="button"
+                  class="rt-text-btn rt-text-btn--cherry delete-saved"
+                  title="Delete"
+                  [attr.aria-label]="'Delete ' + filter.name"
+                  (click)="deleteSaved(filter)"
+                >
+                  ✕
+                </button>
+              </div>
+            }
+            @if (savingName() !== null) {
+              <form class="rt-menu-save" (ngSubmit)="saveCurrent()">
+                <input
+                  class="rt-input rt-input--sm"
+                  name="savedName"
+                  aria-label="Saved filter name"
+                  placeholder="Name"
+                  maxlength="60"
+                  [ngModel]="savingName()"
+                  (ngModelChange)="savingName.set($event)"
+                />
+                <button type="submit" class="rt-btn rt-btn--sm rt-btn--cherry" [disabled]="!(savingName() ?? '').trim() || saveBusy()">
+                  Save
+                </button>
+                <button type="button" class="rt-text-btn rt-text-btn--teal" (click)="savingName.set(null)">Cancel</button>
+              </form>
+            } @else {
+              <button type="button" class="rt-menu-item save-current" (click)="startSave()">
+                Save current filters…
+              </button>
+            }
+            <div role="alert">
+              @if (savedError(); as error) {
+                <p class="rt-error">{{ error }}</p>
+              }
+            </div>
+          }
+        </div>
+      }
     </div>
   </div>
 }
@@ -155,6 +226,7 @@
         [selectedId]="selected()?.id ?? null"
         [searchLocation]="searchLocation()"
         [allowLocationPick]="true"
+        [fitToCampgrounds]="fitResults()"
         (viewDetails)="viewDetails($event)"
         (addToTrip)="addToTrip($event)"
         (locationPick)="pickLocation($event)"

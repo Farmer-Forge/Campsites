@@ -1,6 +1,7 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { MultiSelect } from 'primeng/multiselect';
 import { Campground } from '../../core/models/campground.model';
 import { CampgroundsService, Coordinates } from '../../core/services/campgrounds.service';
@@ -9,6 +10,9 @@ import { GeolocationService } from '../../core/services/geolocation.service';
 import { CampgroundMapComponent } from '../../shared/ui/campground-map/campground-map.component';
 import { CampgroundTableComponent } from '../../shared/ui/campground-table/campground-table.component';
 import { MapSizeService } from '../../core/services/map-size.service';
+import { SavedFilter } from '../../core/models/saved-filter.model';
+import { SavedFiltersService } from '../../core/services/saved-filters.service';
+import { SupabaseService } from '../../core/services/supabase.service';
 
 const METERS_PER_MILE = 1609.34;
 const SHOW_ALL_METERS = 20038000;
@@ -29,10 +33,21 @@ const WHERE_OPTIONS = Object.entries(REGIONS).map(([region, states]) => ({
   items: states.map((s) => ({ label: s, value: s })),
 }));
 const PARK_LABEL_MAX = 30;
+/** The Park filter's "Not in a national park": campgrounds with no park code (spec 3, change #15). */
+const NO_PARK = '';
+const NO_PARK_LABEL = 'Not in a national park';
+
+/** The message for a failed save (spec 3, change #15). */
+function saveErrorText(err: unknown, name: string): string {
+  const e = (err ?? {}) as { code?: string; hint?: string };
+  if (e.code === '23505') return `You already have a saved filter called “${name}”.`;
+  if (e.hint === 'saved_filters_limit') return 'You can keep up to 20 saved filters.';
+  return "Couldn't save. Try again.";
+}
 
 @Component({
   selector: 'app-finder',
-  imports: [FormsModule, NgTemplateOutlet, MultiSelect, CampgroundMapComponent, CampgroundTableComponent],
+  imports: [FormsModule, NgTemplateOutlet, RouterLink, MultiSelect, CampgroundMapComponent, CampgroundTableComponent],
   templateUrl: './finder.component.html',
   styleUrl: './finder.component.scss',
 })
@@ -41,10 +56,13 @@ export class FinderComponent implements OnInit {
   private readonly geolocation = inject(GeolocationService);
   private readonly finderState = inject(FinderStateService);
   protected readonly mapSize = inject(MapSizeService);
+  protected readonly supabase = inject(SupabaseService);
+  protected readonly savedFilters = inject(SavedFiltersService);
 
   protected readonly agencies = AGENCIES;
   protected readonly radiusChoices = RADIUS_CHOICES;
   protected readonly whereOptions = WHERE_OPTIONS;
+  protected readonly noPark = NO_PARK;
 
   protected readonly selectedAgencies = signal<string[]>([...AGENCIES]);
   protected readonly selectedStates = signal<string[]>([...ALL_STATES]);
@@ -68,26 +86,43 @@ export class FinderComponent implements OnInit {
   protected readonly manualLat = signal<number | null>(null);
   protected readonly manualLng = signal<number | null>(null);
 
+  protected readonly savedOpen = signal(false);
+  protected readonly savingName = signal<string | null>(null);
+  protected readonly savedError = signal<string | null>(null);
+  protected readonly saveBusy = signal(false);
+  /** True only while the results of a search a saved filter started are shown: the map fits them. */
+  protected readonly fitResults = signal(false);
+  /** Set by applySaved; the next search consumes it when its results arrive. */
+  private pendingFit = false;
+  private parksLoaded: Promise<void> = Promise.resolve();
+
   private loaded = false;
   private requestId = 0;
 
   protected readonly allParksSelected = computed(
-    () => this.selectedParks().length === this.parkCodes().length,
+    () => this.parkCodes().length === 0 || this.selectedParks().length === this.parkCodes().length + 1,
   );
   protected readonly parkOptions = computed(() => {
     const names = this.parkNames();
-    return this.parkCodes()
+    const sorted = this.parkCodes()
       .map((code) => {
         const name = names[code] ?? code;
         const label = name.length > PARK_LABEL_MAX ? `${name.slice(0, PARK_LABEL_MAX)}…` : name;
         return { label, value: code, sortKey: name };
       })
       .sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+    return [{ label: NO_PARK_LABEL, value: NO_PARK, sortKey: '' }, ...sorted];
   });
   protected readonly whereLabel = computed(() =>
     this.selectedStates().length === ALL_STATES.length ? 'All states' : '{0} states',
   );
-  protected readonly parkLabel = computed(() => (this.allParksSelected() ? 'All parks' : '{0} parks'));
+  protected readonly parkLabel = computed(() => {
+    if (this.allParksSelected()) return 'All parks';
+    const parks = this.selectedParks().filter((c) => c !== NO_PARK).length;
+    const count = `${parks} ${parks === 1 ? 'park' : 'parks'}`;
+    if (!this.selectedParks().includes(NO_PARK)) return count;
+    return parks === 0 ? 'Not in a park' : `${count} + not in a park`;
+  });
   protected readonly atStartingFilters = computed(
     () =>
       this.selectedAgencies().length === AGENCIES.length &&
@@ -100,7 +135,7 @@ export class FinderComponent implements OnInit {
   ngOnInit(): void {
     const saved = this.finderState.snapshot();
     if (!saved) {
-      void this.loadParks(null);
+      this.parksLoaded = this.loadParks(null);
       void this.loadNearest();
       return;
     }
@@ -113,7 +148,8 @@ export class FinderComponent implements OnInit {
     if (RADIUS_CHOICES.includes(saved.radiusMiles)) {
       this.radiusMiles.set(saved.radiusMiles);
     }
-    void this.loadParks(saved.parks).then(() => this.loadNearest(saved.location));
+    this.parksLoaded = this.loadParks(saved.parks);
+    void this.parksLoaded.then(() => this.loadNearest(saved.location));
   }
 
   private async loadParks(saved: string[] | null): Promise<void> {
@@ -124,7 +160,8 @@ export class FinderComponent implements OnInit {
       ]);
       this.parkNames.set(names);
       this.parkCodes.set(codes);
-      this.selectedParks.set(saved ? codes.filter((c) => saved.includes(c)) : [...codes]);
+      const all = [NO_PARK, ...codes];
+      this.selectedParks.set(saved ? all.filter((c) => saved.includes(c)) : all);
     } catch {
       // No park codes: the Park filter stays hidden.
     }
@@ -132,6 +169,9 @@ export class FinderComponent implements OnInit {
 
   protected async loadNearest(coords?: Coordinates): Promise<void> {
     const id = ++this.requestId;
+    // Only the search a saved filter started fits the map, and only once its results arrive.
+    const fit = this.pendingFit;
+    this.pendingFit = false;
     if (this.loaded) {
       this.updating.set(true);
     } else {
@@ -172,6 +212,7 @@ export class FinderComponent implements OnInit {
       );
       if (id !== this.requestId) return;
       this.results.set(campgrounds);
+      this.fitResults.set(fit);
       const current = this.searchLocation();
       if (!current || current.lat !== location.lat || current.lng !== location.lng) {
         this.searchLocation.set(location);
@@ -235,7 +276,7 @@ export class FinderComponent implements OnInit {
   }
 
   protected onParksChange(parks: string[]): void {
-    this.selectedParks.set(this.parkCodes().filter((c) => parks.includes(c)));
+    this.selectedParks.set([NO_PARK, ...this.parkCodes()].filter((c) => parks.includes(c)));
     this.refresh();
   }
 
@@ -252,7 +293,7 @@ export class FinderComponent implements OnInit {
   protected resetFilters(): void {
     this.selectedAgencies.set([...AGENCIES]);
     this.selectedStates.set([...ALL_STATES]);
-    this.selectedParks.set([...this.parkCodes()]);
+    this.selectedParks.set([NO_PARK, ...this.parkCodes()]);
     this.nearMeEnabled.set(false);
     this.radiusMiles.set(DEFAULT_RADIUS);
     this.refresh();
@@ -280,5 +321,81 @@ export class FinderComponent implements OnInit {
   protected addToTrip(id: string): void {
     this.viewDetails(id);
     this.openPickerFor.set(id);
+  }
+
+  protected closeSaved(toggle: HTMLElement): void {
+    this.savedOpen.set(false);
+    toggle.focus();
+  }
+
+  protected toggleSaved(): void {
+    const open = !this.savedOpen();
+    this.savedOpen.set(open);
+    this.savingName.set(null);
+    this.savedError.set(null);
+    if (open && this.supabase.session()) {
+      this.savedFilters.load().catch(() => this.savedError.set("Couldn't load your saved filters. Try again."));
+    }
+  }
+
+  protected startSave(): void {
+    this.savedError.set(null);
+    this.savingName.set('');
+  }
+
+  protected async saveCurrent(): Promise<void> {
+    const name = (this.savingName() ?? '').trim();
+    if (!name || this.saveBusy()) return;
+    this.savedError.set(null);
+    const parks = this.parkFilter();
+    if (this.selectedAgencies().length === 0) {
+      this.savedError.set('Turn on at least one agency to save.');
+      return;
+    }
+    if (this.selectedStates().length === 0 || (parks !== undefined && parks.length === 0)) {
+      this.savedError.set('Choose at least one state and one park to save.');
+      return;
+    }
+    this.saveBusy.set(true);
+    try {
+      await this.savedFilters.save({
+        name,
+        agencies: this.selectedAgencies(),
+        states: this.selectedStates().length === ALL_STATES.length ? null : this.selectedStates(),
+        parks: parks ?? null,
+        isNearMe: this.nearMeEnabled(),
+        radiusMiles: this.radiusMiles(),
+      });
+      this.savingName.set(null);
+    } catch (err) {
+      this.savedError.set(saveErrorText(err, name));
+    } finally {
+      this.saveBusy.set(false);
+    }
+  }
+
+  protected async deleteSaved(filter: SavedFilter): Promise<void> {
+    this.savedError.set(null);
+    try {
+      await this.savedFilters.remove(filter.id);
+    } catch {
+      this.savedError.set("Couldn't delete. Try again.");
+    }
+  }
+
+  protected async applySaved(filter: SavedFilter): Promise<void> {
+    this.savedOpen.set(false);
+    // The park list may still be loading (a fresh tab): apply against the full list.
+    await this.parksLoaded;
+    this.selectedAgencies.set(AGENCIES.filter((a) => filter.agencies.includes(a)));
+    this.selectedStates.set(filter.states ? ALL_STATES.filter((s) => filter.states!.includes(s)) : [...ALL_STATES]);
+    const allParks = [NO_PARK, ...this.parkCodes()];
+    this.selectedParks.set(filter.parks ? allParks.filter((c) => filter.parks!.includes(c)) : allParks);
+    this.nearMeEnabled.set(filter.isNearMe);
+    this.radiusMiles.set(RADIUS_CHOICES.includes(filter.radiusMiles) ? filter.radiusMiles : DEFAULT_RADIUS);
+    this.pendingFit = true;
+    // Before the first search has a location (a restored tab still loading, or location
+    // blocked), search from the tab's saved location, else the device's.
+    void this.loadNearest(this.searchLocation() ?? this.finderState.snapshot()?.location ?? undefined);
   }
 }
