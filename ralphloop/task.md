@@ -1,6 +1,6 @@
 # Campsite Finder V1.1 Implementation Plan
 
-> **For the loop:** `ralphloop/doloop.sh` (or `ralphloop/chain.sh`) works through this file task by task, one worker call per unchecked `- [ ]` step, one PR per task. Task 1 is manual infrastructure and stays checked. Tasks 2–9 build the app. Task 10 (added 2026-11-14) fixes bug 5 in the built app. Task 11 (added 2026-11-16) rebrands the shell as Forge Outdoors · Campsites (spec 2, change #6). Task 12 (added 2026-11-21) adds a switch to maximize or reduce the map (spec 3, change #13). Task 13 (added 2026-11-26) shows state-run and retired campgrounds (spec 3, change #14), on top of the hand-written database change `0025`–`0026`.
+> **For the loop:** `ralphloop/doloop.sh` (or `ralphloop/chain.sh`) works through this file task by task, one worker call per unchecked `- [ ]` step, one PR per task. Task 1 is manual infrastructure and stays checked. Tasks 2–9 build the app. Task 10 (added 2026-11-14) fixes bug 5 in the built app. Task 11 (added 2026-11-16) rebrands the shell as Forge Outdoors · Campsites (spec 2, change #6). Task 12 (added 2026-11-21) adds a switch to maximize or reduce the map (spec 3, change #13). Task 13 (added 2026-11-26) shows state-run and retired campgrounds (spec 3, change #14), on top of the hand-written database change `0025`–`0026`. Task 14 (added 2026-11-27) adds saved filters and the Park option "Not in a national park" (spec 3, change #15), on top of the hand-written `0028`.
 >
 > **Specs (binding, all approved by Shawn):** read the one a task names before its first step.
 > - `docs/superpowers/specs/2026-10-24-schema-contract-design.md` (spec 1: the database you build on, unchanged);
@@ -68,14 +68,13 @@ mkdir -p src/environments && printf "export const environment = {\n  production:
 
 ## Review Focus
 
-1. **A retired campground that can still be planned** (Task 13). The + on its card, its tick in Favorites' "Plan a trip", "Add to trip…" in its popup, and Trip detail's "Choose a favorite to add..." are four ways in; each must be shut. `state-check.mjs` case 3 requires the retired card's + and plan tick to be disabled (and every live card's enabled), case 4 its popup without "Add to trip…" (and a live popup with it), case 7 the trip list without "Sample Bluff State Park" (and with a live favorite). Break-tested: `main`'s build fails 3, 4 and 7; with only the plan tick's `[disabled]` removed, case 3 fails.
-2. **A retired campground that looks live** (Task 13). The shared card list and Trip detail's own stop cards both need the "No longer listed" tag, and the + must look disabled. Cases 3 and 7 require the tag on the retired favorite and the retired stop (and on no live one), and the retired + at opacity 0.45. Break-tested: without the stop tag case 7 fails; without `rt-icon-btn:disabled` case 3 fails.
-3. **State campgrounds hidden by the filters** (Task 13). The Finder always sends its chips as `agency_filter`, so a missing `STATE` chip, or a restored tab whose saved agencies predate it, hides every state campground. Case 1 requires the six chips in order with STATE on and the live sample rows listed; case 2 restores an old snapshot (STATE must come back on, and the app must then save `agenciesVersion: 2`), then turns STATE off through the app's own save and reloads (it must stay off). Break-tested: `main` fails 1 and 2; with only `agenciesVersion` left out of `save()`, case 2 fails.
-4. **The licence credit and the link label** (Task 13). ODbL requires the OSM attribution; a state campground's link isn't recreation.gov. Cases 5 and 6 require the copyright link on the map and on About; case 3 requires "Visit website" on a live State card. Break-tested: `main` fails 5 and 6; with only the label reverted, case 3 fails.
-5. **Breaking Tasks 10–12, or other pages** (Task 13). Step 5 reruns `map-check.mjs` (6 of 6), `scroll-check.mjs` (5 of 5) and `header-check.mjs` (7 of 7). The sample State campgrounds sit 110–140 miles north of Minneapolis so `scroll-check.mjs`'s fixed cards don't move; with them near Minneapolis its case 5 failed (a different 4th card).
-6. **Touching more than the twelve files, or new raw colors** (Task 13). Step 5's whole-tree `git diff` must list exactly the twelve files, `git status --porcelain` must be empty, and the `styles.scss` color counts must stay at 1 `rgba()` and 3 hex values outside `:root`.
+1. **A saved filter that shows the wrong campgrounds** (Task 14). Applying "NSR + MO state parks" must set every filter and give exactly what the database returns for it. `saved-check.mjs` case 3 compares the list with `nearest_campgrounds`' own answer for the seeded filter (Ozark's NPS campgrounds + the 2 Missouri State samples), and case 1 requires the Park option's rule both ways (Ozark only: no campgrounds outside it and the NPS-only notice; with "Not in a national park": the state and federal campgrounds outside parks, no other park's). Break-tested: without the option in `parkOptions` case 1 fails; `main` fails 1–6.
+2. **The map left elsewhere, or jumping on every search** (Task 14). An applied filter's results must all be on the map (case 3: every marker inside the bounds, centre over the Ozarks, the map having moved from Minneapolis), and a later chip change must not move it (case 4: same centre and zoom). Break-tested: without `[fitToCampgrounds]="fitResults()"` case 3 fails; with `fitResults` never reset case 4 fails.
+3. **Saving that misleads** (Task 14). A taken name and the 21st must say why (the database refuses both; the app maps `23505` and the hint `saved_filters_limit`), and a save or delete must survive a reload. Case 5 saves, reloads, tries a case-changed duplicate, deletes and reloads, and fills to 20 then tries a 21st. Break-tested: without the `23505` message case 5 fails.
+4. **Breaking Tasks 10–13, or other pages** (Task 14). Step 3 reruns `state-check.mjs` (8), `map-check.mjs` (6), `scroll-check.mjs` (5) and `header-check.mjs` (7), plus `app-check.sh`.
+5. **Touching more than the six files, or new raw colors** (Task 14). Step 3's whole-tree `git diff` must list exactly the six files, `git status --porcelain` must be empty, and the `styles.scss` color counts must stay at 1 `rgba()` and 3 hex values outside `:root` (the menu uses tokens and `color-mix` only).
 
-Task 12's review focus (the map switch) is in this file's history (PR #54). Task 11's review focus (the header) is in this file's history (PR #50).
+Task 13's review focus (state and retired campgrounds) is in this file's history (PR #58). Task 11's review focus (the header) is in this file's history (PR #50).
 
 ---
 
@@ -3312,12 +3311,960 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
 
 ---
 
+## Task 14: Saved filters and "Not in a national park" (spec 3, change #15)
+
+> Added 2026-11-27 (Shawn; spec 3, **Change #15**; design `~/plans/2026-11-27-campsites-saved-filters-design.md` on Lisa, §5). Tasks 1–13 are done and merged. The database side is already on `main`, hand-written by Lisa (`0028`, PR #61; spec 1, **Fixes** #13): `nearest_campgrounds` treats `''` in `park_filter` as "campgrounds with no park code", and `saved_filters` holds a user's named filters (own rows only, active users, at most 20, names unique ignoring case, no update). This task shows them on the Finder: a Park option **"Not in a national park"**, and a **Saved** menu that saves, applies and deletes saved filters, with the map fitting the results of an applied one. Read spec 3's **Change #15** and `docs/superpowers/Design.md`'s **Menu** row (this plan added it) first. **Run this task with `doloop.sh` only, never `chain.sh`:** merging to `main` deploys to production.
+
+> **Built by hand by Lisa (Shawn, 2026-11-28: "I need this last change into Vercel asap")**, from this plan's code exactly, so the loop skips it (every step is ticked). The checks below were run by Lisa (see Self-Review Notes).
+
+**Files:** Create: `src/app/core/models/saved-filter.model.ts`, `src/app/core/services/saved-filters.service.ts`. Modify: `src/app/features/finder/finder.component.ts`, `src/app/features/finder/finder.component.html`, `src/app/features/finder/finder.component.scss`, `src/styles.scss`. No other file.
+
+**Interfaces:** Consumes: `saved_filters` (`id, user_id, name, agencies, states, parks, is_near_me, radius_miles, created_at`; insert errors: `23505` for a taken name, `P0001` with hint `saved_filters_limit` for the 21st; `0028`); `nearest_campgrounds`' `''` park rule (`0028`); `SupabaseService.session()`, `.client` and `.onSignOut()`; `app-campground-map`'s `fitToCampgrounds` input (Task 5, unchanged); the Finder (Tasks 6, 12, 13) and `FinderStateService` (unchanged); the dev seed's Pat with the saved filter "NSR + MO state parks" (`agencies {NPS,STATE}, states {MO}, parks {ozar,''}`) and the Missouri State samples `osm:node/900000005` and `osm:node/900000006` (`ralphloop/seed-osm.sql`). Produces: `SavedFilter` / `SavedFilterInput`, `SavedFiltersService` (`list: Signal<SavedFilter[]>`, `load()`, `save(input)`, `remove(id)`), the Finder's Saved menu (`.saved-toggle`, `.rt-menu`, `.rt-menu-row`, `.rt-menu-item`, `.save-current`, `.rt-menu-save`, `.delete-saved`), the Park option `''` "Not in a national park", and `rt-menu*` in `styles.scss`.
+
+**Check script:** `ralphloop/saved-check.mjs` (Lisa, 2026-11-27; like the other `*-check.mjs`, it's the loop's, so never edit it). It loads the production build in headless Chromium against the local stack and the dev seed and judges seven cases: 1 the Park filter's first option is "Not in a national park", a restored tab with Park = Ozark only shows the NPS-only notice and only Ozark campgrounds, and with Ozark + "Not in a national park" the notice is gone and the list holds Ozark's, the Missouri State samples and federal campgrounds outside parks (no other park's); 2 signed out, the Saved menu has only "Sign in to save filters" linking to `/login`; 3 Pat applies "NSR + MO state parks": the list is exactly what `nearest_campgrounds` returns for it (Ozark's NPS campgrounds + the 2 Missouri State samples), every result is on the map and the map is over the Ozarks; 4 then turning the STATE chip off searches again without moving the map; 5 saving "check-one" shows it and it survives a reload, "CHECK-ONE" gives "You already have a saved filter called", ✕ deletes it (gone after a reload), and with 20 saved a 21st gives "You can keep up to 20 saved filters."; 6 signed in, the menu ends with "Save current filters…"; 7 no console errors (case 5's expected 400/409 answers aside). It adds and removes Pat's "check-…" saved filters itself. Exit 0 all pass, 1 a case fails, 2 the check couldn't run (including the seed lacking 0028's rows, or only network errors in the console).
+
+- [x] **Step 1: Prove the check fails, then add the saved-filter model and service.**
+  **First, the red check.** Write the local environment (Global Constraints, **Local settings**). Then, **only if `src/` still matches `main`** (on a retry or a resumed step it has already changed, so skip to "Then"):
+  ```bash
+  MB=$(git merge-base main HEAD) || { echo "BLOCKED: no merge base with main"; exit 1; }
+  if git diff --quiet "$MB" -- src/; then
+    for i in 1 2 3; do npx ng build --configuration production,local && break; echo "build failed (try $i)"; sleep 20; done
+    node ralphloop/saved-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  else
+    echo "app already changed: red check skipped"
+  fi
+  # expect (first run): lines starting "FAIL 1 Not in a national park", "FAIL 2 Saved menu signed out", "FAIL 3 apply a saved filter", "FAIL 4 no refit on later changes", "FAIL 5 save, delete and the limit", "FAIL 6 Save entry signed in" and "PASS 7 no console errors", then "SAVED CHECK FAILED: 6 of 7.", then "exit 1"
+  ```
+  If the check ends `exit 2` (an `ERROR` line), run the `node ralphloop/saved-check.mjs …` line **once more** (Ralph's network sometimes reports `net::ERR_NETWORK_CHANGED`). An `ERROR … saved filters named` or `… Missouri State samples` line means the stack predates `0028` or its seed: that's `BLOCKED:` (the gate resets and reseeds; never write SQL). Anything else, `exit 2` twice, or three failed builds: stop and write a `BLOCKED:` line (rule 6).
+
+  **Then:**
+  1. Create `src/app/core/models/saved-filter.model.ts`:
+     ```ts
+     /** A user's named set of Finder filters (spec 3, change #15; table saved_filters, 0028). */
+     export interface SavedFilter {
+       id: number;
+       name: string;
+       agencies: string[];
+       /** null: all states. */
+       states: string[] | null;
+       /** null: all parks; '' stands for "Not in a national park". */
+       parks: string[] | null;
+       isNearMe: boolean;
+       radiusMiles: number;
+     }
+
+     export type SavedFilterInput = Omit<SavedFilter, 'id'>;
+     ```
+  2. Create `src/app/core/services/saved-filters.service.ts`:
+     ```ts
+     import { inject, Injectable, signal } from '@angular/core';
+     import { SavedFilter, SavedFilterInput } from '../models/saved-filter.model';
+     import { SupabaseService } from './supabase.service';
+
+     const COLUMNS = 'id, name, agencies, states, parks, is_near_me, radius_miles';
+
+     /* eslint-disable @typescript-eslint/no-explicit-any */
+     function toSavedFilter(row: any): SavedFilter {
+       return {
+         id: row.id,
+         name: row.name,
+         agencies: row.agencies ?? [],
+         states: row.states ?? null,
+         parks: row.parks ?? null,
+         isNearMe: row.is_near_me === true,
+         radiusMiles: row.radius_miles,
+       };
+     }
+     /* eslint-enable @typescript-eslint/no-explicit-any */
+
+     /** The signed-in user's saved filters (spec 3, change #15): loaded once per user, cleared on sign-out. */
+     @Injectable({ providedIn: 'root' })
+     export class SavedFiltersService {
+       private readonly supabase = inject(SupabaseService);
+       readonly list = signal<SavedFilter[]>([]);
+       private loadedFor: string | null = null;
+       /** Bumped by every save, delete and sign-out: a load that started before one is stale. */
+       private generation = 0;
+
+       constructor() {
+         this.supabase.onSignOut(() => this.clear());
+       }
+
+       async load(): Promise<void> {
+         const userId = this.supabase.session()?.user.id;
+         if (!userId) {
+           this.clear();
+           return;
+         }
+         if (this.loadedFor === userId) return;
+         const generation = ++this.generation;
+         const { data, error } = await this.supabase.client
+           .from('saved_filters')
+           .select(COLUMNS)
+           .order('created_at', { ascending: false })
+           .order('id', { ascending: false });
+         if (error) {
+           throw error;
+         }
+         // A save, delete or sign-out happened meanwhile: this answer is stale, so ask again.
+         if (generation !== this.generation) return this.load();
+         this.list.set((data ?? []).map(toSavedFilter));
+         this.loadedFor = userId;
+       }
+
+       async save(input: SavedFilterInput): Promise<void> {
+         const userId = this.supabase.session()?.user.id;
+         if (!userId) {
+           throw new Error('Not signed in');
+         }
+         const { data, error } = await this.supabase.client
+           .from('saved_filters')
+           .insert({
+             user_id: userId,
+             name: input.name,
+             agencies: input.agencies,
+             states: input.states,
+             parks: input.parks,
+             is_near_me: input.isNearMe,
+             radius_miles: input.radiusMiles,
+           })
+           .select(COLUMNS)
+           .single();
+         if (error) {
+           throw error;
+         }
+         this.generation++;
+         this.list.update((list) => [toSavedFilter(data), ...list]);
+       }
+
+       async remove(id: number): Promise<void> {
+         const { error } = await this.supabase.client.from('saved_filters').delete().eq('id', id);
+         if (error) {
+           throw error;
+         }
+         this.generation++;
+         this.list.update((list) => list.filter((f) => f.id !== id));
+       }
+
+       private clear(): void {
+         this.generation++;
+         this.list.set([]);
+         this.loadedFor = null;
+       }
+     }
+     ```
+
+- [x] **Step 2: The Finder: the Park option, the Saved menu, and fitting an applied filter's results.**
+  1. Replace the whole of `src/app/features/finder/finder.component.ts` with (as before, plus: `NO_PARK` / `NO_PARK_LABEL` and the option first in `parkOptions`; `allParksSelected` counting it; every "all parks" set (`loadParks`, `onParksChange`, `resetFilters`) including it; `saveErrorText`; `SupabaseService` / `SavedFiltersService` / `RouterLink`; the signals `savedOpen`, `savingName`, `savedError`, `saveBusy`, `fitResults`; the private `pendingFit` (set by `applySaved`, consumed by `loadNearest`, which sets `fitResults` together with the new results) and `parksLoaded`; the Park label counting only real parks; and the methods `closeSaved`, `toggleSaved`, `startSave`, `saveCurrent`, `deleteSaved`, `applySaved` (async: it waits for the park list, then searches from the current, the tab's saved or the device's location):
+     ```ts
+     import { Component, computed, inject, OnInit, signal } from '@angular/core';
+     import { NgTemplateOutlet } from '@angular/common';
+     import { FormsModule } from '@angular/forms';
+     import { RouterLink } from '@angular/router';
+     import { MultiSelect } from 'primeng/multiselect';
+     import { Campground } from '../../core/models/campground.model';
+     import { CampgroundsService, Coordinates } from '../../core/services/campgrounds.service';
+     import { FinderStateService } from '../../core/services/finder-state.service';
+     import { GeolocationService } from '../../core/services/geolocation.service';
+     import { CampgroundMapComponent } from '../../shared/ui/campground-map/campground-map.component';
+     import { CampgroundTableComponent } from '../../shared/ui/campground-table/campground-table.component';
+     import { MapSizeService } from '../../core/services/map-size.service';
+     import { SavedFilter } from '../../core/models/saved-filter.model';
+     import { SavedFiltersService } from '../../core/services/saved-filters.service';
+     import { SupabaseService } from '../../core/services/supabase.service';
+
+     const METERS_PER_MILE = 1609.34;
+     const SHOW_ALL_METERS = 20038000;
+     const AGENCIES = ['NPS', 'USFS', 'BLM', 'USACE', 'FWS', 'STATE'];
+     const AGENCIES_VERSION = 2;
+     const RADIUS_CHOICES: (number | null)[] = [null, 25, 50, 100, 250];
+     const DEFAULT_RADIUS = 50;
+     const REGIONS: Record<string, string[]> = {
+       Northeast: ['CT', 'ME', 'MA', 'NH', 'RI', 'VT', 'NJ', 'NY', 'PA'],
+       Midwest: ['IL', 'IN', 'IA', 'KS', 'MI', 'MN', 'MO', 'NE', 'ND', 'OH', 'SD', 'WI'],
+       South: ['AL', 'AR', 'DE', 'FL', 'GA', 'KY', 'LA', 'MD', 'MS', 'NC', 'OK', 'SC', 'TN', 'TX', 'VA', 'WV', 'DC'],
+       West: ['AK', 'AZ', 'CA', 'CO', 'HI', 'ID', 'MT', 'NV', 'NM', 'OR', 'UT', 'WA', 'WY'],
+     };
+     const ALL_STATES = Object.values(REGIONS).flat();
+     const WHERE_OPTIONS = Object.entries(REGIONS).map(([region, states]) => ({
+       label: region,
+       value: region,
+       items: states.map((s) => ({ label: s, value: s })),
+     }));
+     const PARK_LABEL_MAX = 30;
+     /** The Park filter's "Not in a national park": campgrounds with no park code (spec 3, change #15). */
+     const NO_PARK = '';
+     const NO_PARK_LABEL = 'Not in a national park';
+
+     /** The message for a failed save (spec 3, change #15). */
+     function saveErrorText(err: unknown, name: string): string {
+       const e = (err ?? {}) as { code?: string; hint?: string };
+       if (e.code === '23505') return `You already have a saved filter called “${name}”.`;
+       if (e.hint === 'saved_filters_limit') return 'You can keep up to 20 saved filters.';
+       return "Couldn't save. Try again.";
+     }
+
+     @Component({
+       selector: 'app-finder',
+       imports: [FormsModule, NgTemplateOutlet, RouterLink, MultiSelect, CampgroundMapComponent, CampgroundTableComponent],
+       templateUrl: './finder.component.html',
+       styleUrl: './finder.component.scss',
+     })
+     export class FinderComponent implements OnInit {
+       private readonly campgroundsService = inject(CampgroundsService);
+       private readonly geolocation = inject(GeolocationService);
+       private readonly finderState = inject(FinderStateService);
+       protected readonly mapSize = inject(MapSizeService);
+       protected readonly supabase = inject(SupabaseService);
+       protected readonly savedFilters = inject(SavedFiltersService);
+
+       protected readonly agencies = AGENCIES;
+       protected readonly radiusChoices = RADIUS_CHOICES;
+       protected readonly whereOptions = WHERE_OPTIONS;
+       protected readonly noPark = NO_PARK;
+
+       protected readonly selectedAgencies = signal<string[]>([...AGENCIES]);
+       protected readonly selectedStates = signal<string[]>([...ALL_STATES]);
+       protected readonly selectedParks = signal<string[]>([]);
+       protected readonly parkCodes = signal<string[]>([]);
+       protected readonly parkNames = signal<Record<string, string>>({});
+       protected readonly nearMeEnabled = signal(false);
+       protected readonly radiusMiles = signal(DEFAULT_RADIUS);
+
+       protected readonly results = signal<Campground[]>([]);
+       protected readonly searchLocation = signal<Coordinates | null>(null);
+       protected readonly selected = signal<Campground | null>(null);
+       protected readonly openPickerFor = signal<string | null>(null);
+
+       protected readonly loading = signal(true);
+       protected readonly updating = signal(false);
+       protected readonly pageError = signal<string | null>(null);
+       protected readonly deviceError = signal<string | null>(null);
+       protected readonly locationBlocked = signal(false);
+       protected readonly manualOpen = signal(false);
+       protected readonly manualLat = signal<number | null>(null);
+       protected readonly manualLng = signal<number | null>(null);
+
+       protected readonly savedOpen = signal(false);
+       protected readonly savingName = signal<string | null>(null);
+       protected readonly savedError = signal<string | null>(null);
+       protected readonly saveBusy = signal(false);
+       /** True only while the results of a search a saved filter started are shown: the map fits them. */
+       protected readonly fitResults = signal(false);
+       /** Set by applySaved; the next search consumes it when its results arrive. */
+       private pendingFit = false;
+       private parksLoaded: Promise<void> = Promise.resolve();
+
+       private loaded = false;
+       private requestId = 0;
+
+       protected readonly allParksSelected = computed(
+         () => this.parkCodes().length === 0 || this.selectedParks().length === this.parkCodes().length + 1,
+       );
+       protected readonly parkOptions = computed(() => {
+         const names = this.parkNames();
+         const sorted = this.parkCodes()
+           .map((code) => {
+             const name = names[code] ?? code;
+             const label = name.length > PARK_LABEL_MAX ? `${name.slice(0, PARK_LABEL_MAX)}…` : name;
+             return { label, value: code, sortKey: name };
+           })
+           .sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+         return [{ label: NO_PARK_LABEL, value: NO_PARK, sortKey: '' }, ...sorted];
+       });
+       protected readonly whereLabel = computed(() =>
+         this.selectedStates().length === ALL_STATES.length ? 'All states' : '{0} states',
+       );
+       protected readonly parkLabel = computed(() => {
+         if (this.allParksSelected()) return 'All parks';
+         const parks = this.selectedParks().filter((c) => c !== NO_PARK).length;
+         const count = `${parks} ${parks === 1 ? 'park' : 'parks'}`;
+         if (!this.selectedParks().includes(NO_PARK)) return count;
+         return parks === 0 ? 'Not in a park' : `${count} + not in a park`;
+       });
+       protected readonly atStartingFilters = computed(
+         () =>
+           this.selectedAgencies().length === AGENCIES.length &&
+           this.selectedStates().length === ALL_STATES.length &&
+           this.allParksSelected() &&
+           !this.nearMeEnabled() &&
+           this.radiusMiles() === DEFAULT_RADIUS,
+       );
+
+       ngOnInit(): void {
+         const saved = this.finderState.snapshot();
+         if (!saved) {
+           this.parksLoaded = this.loadParks(null);
+           void this.loadNearest();
+           return;
+         }
+         // A snapshot from before the STATE chip has no agenciesVersion: turn STATE on for it.
+         const savedAgencies =
+           saved.agenciesVersion === AGENCIES_VERSION ? saved.agencies : [...saved.agencies, 'STATE'];
+         this.selectedAgencies.set(AGENCIES.filter((a) => savedAgencies.includes(a)));
+         this.selectedStates.set(ALL_STATES.filter((s) => saved.states.includes(s)));
+         this.nearMeEnabled.set(saved.nearMeEnabled);
+         if (RADIUS_CHOICES.includes(saved.radiusMiles)) {
+           this.radiusMiles.set(saved.radiusMiles);
+         }
+         this.parksLoaded = this.loadParks(saved.parks);
+         void this.parksLoaded.then(() => this.loadNearest(saved.location));
+       }
+
+       private async loadParks(saved: string[] | null): Promise<void> {
+         try {
+           const [codes, names] = await Promise.all([
+             this.campgroundsService.getParkCodes(),
+             this.campgroundsService.getParkNames().catch((): Record<string, string> => ({})),
+           ]);
+           this.parkNames.set(names);
+           this.parkCodes.set(codes);
+           const all = [NO_PARK, ...codes];
+           this.selectedParks.set(saved ? all.filter((c) => saved.includes(c)) : all);
+         } catch {
+           // No park codes: the Park filter stays hidden.
+         }
+       }
+
+       protected async loadNearest(coords?: Coordinates): Promise<void> {
+         const id = ++this.requestId;
+         // Only the search a saved filter started fits the map, and only once its results arrive.
+         const fit = this.pendingFit;
+         this.pendingFit = false;
+         if (this.loaded) {
+           this.updating.set(true);
+         } else {
+           this.loading.set(true);
+         }
+         this.pageError.set(null);
+         this.deviceError.set(null);
+         if (!coords) {
+           this.locationBlocked.set(false);
+         }
+
+         let location: Coordinates;
+         try {
+           location = coords ?? (await this.geolocation.getCurrentPosition());
+         } catch (err) {
+           if (id !== this.requestId) return;
+           const blocked = (await this.geolocation.checkPermissionState()) === 'denied';
+           if (id !== this.requestId) return;
+           this.locationBlocked.set(blocked);
+           const message = err instanceof Error ? err.message : 'Unable to determine your location.';
+           if (this.searchLocation()) {
+             this.deviceError.set(message);
+           } else {
+             this.pageError.set(message);
+           }
+           this.loading.set(false);
+           this.updating.set(false);
+           return;
+         }
+
+         try {
+           const campgrounds = await this.campgroundsService.getNearest(
+             location,
+             this.selectedAgencies(),
+             this.nearMeEnabled() ? this.radiusMiles() * METERS_PER_MILE : SHOW_ALL_METERS,
+             this.selectedStates().length === ALL_STATES.length ? undefined : this.selectedStates(),
+             this.parkFilter(),
+           );
+           if (id !== this.requestId) return;
+           this.results.set(campgrounds);
+           this.fitResults.set(fit);
+           const current = this.searchLocation();
+           if (!current || current.lat !== location.lat || current.lng !== location.lng) {
+             this.searchLocation.set(location);
+           }
+           this.loaded = true;
+           this.finderState.save({
+             location,
+             agencies: this.selectedAgencies(),
+             states: this.selectedStates(),
+             regions: Object.keys(REGIONS).filter((r) =>
+               REGIONS[r].every((s) => this.selectedStates().includes(s)),
+             ),
+             parks: this.parkFilter() ?? null,
+             nearMeEnabled: this.nearMeEnabled(),
+             radiusMiles: this.radiusMiles(),
+             agenciesVersion: AGENCIES_VERSION,
+           });
+         } catch (err) {
+           if (id !== this.requestId) return;
+           const message = (err as { message?: string } | null)?.message;
+           this.pageError.set(message || 'Unable to load nearby campgrounds.');
+         }
+         this.loading.set(false);
+         this.updating.set(false);
+       }
+
+       private parkFilter(): string[] | undefined {
+         return this.parkCodes().length === 0 || this.allParksSelected() ? undefined : this.selectedParks();
+       }
+
+       private refresh(): void {
+         const location = this.searchLocation();
+         if (location) {
+           void this.loadNearest(location);
+         }
+       }
+
+       protected toggleAgency(agency: string): void {
+         const on = this.selectedAgencies();
+         this.selectedAgencies.set(AGENCIES.filter((a) => (a === agency ? !on.includes(a) : on.includes(a))));
+         this.refresh();
+       }
+
+       protected onStatesChange(states: string[]): void {
+         this.selectedStates.set(ALL_STATES.filter((s) => states.includes(s)));
+         this.refresh();
+       }
+
+       protected regionOn(region: string): boolean {
+         return REGIONS[region].every((s) => this.selectedStates().includes(s));
+       }
+
+       protected toggleRegion(region: string): void {
+         const states = REGIONS[region];
+         const on = this.regionOn(region);
+         this.onStatesChange(
+           on
+             ? this.selectedStates().filter((s) => !states.includes(s))
+             : [...this.selectedStates(), ...states],
+         );
+       }
+
+       protected onParksChange(parks: string[]): void {
+         this.selectedParks.set([NO_PARK, ...this.parkCodes()].filter((c) => parks.includes(c)));
+         this.refresh();
+       }
+
+       protected setRadius(miles: number | null): void {
+         if (miles === null) {
+           this.nearMeEnabled.set(false);
+         } else {
+           this.nearMeEnabled.set(true);
+           this.radiusMiles.set(miles);
+         }
+         this.refresh();
+       }
+
+       protected resetFilters(): void {
+         this.selectedAgencies.set([...AGENCIES]);
+         this.selectedStates.set([...ALL_STATES]);
+         this.selectedParks.set([NO_PARK, ...this.parkCodes()]);
+         this.nearMeEnabled.set(false);
+         this.radiusMiles.set(DEFAULT_RADIUS);
+         this.refresh();
+       }
+
+       protected submitManual(): void {
+         const lat = this.manualLat();
+         const lng = this.manualLng();
+         if (lat === null || lng === null || !Number.isFinite(lat) || !Number.isFinite(lng)) return;
+         this.manualOpen.set(false);
+         void this.loadNearest({ lat, lng });
+       }
+
+       protected pickLocation(coords: Coordinates): void {
+         this.manualOpen.set(false);
+         void this.loadNearest(coords);
+       }
+
+       protected viewDetails(id: string): void {
+         // From the big map, the list comes back so the card can open (spec 3, change #13).
+         this.mapSize.reduce();
+         this.selected.set(this.results().find((c) => c.id === id) ?? null);
+       }
+
+       protected addToTrip(id: string): void {
+         this.viewDetails(id);
+         this.openPickerFor.set(id);
+       }
+
+       protected closeSaved(toggle: HTMLElement): void {
+         this.savedOpen.set(false);
+         toggle.focus();
+       }
+
+       protected toggleSaved(): void {
+         const open = !this.savedOpen();
+         this.savedOpen.set(open);
+         this.savingName.set(null);
+         this.savedError.set(null);
+         if (open && this.supabase.session()) {
+           this.savedFilters.load().catch(() => this.savedError.set("Couldn't load your saved filters. Try again."));
+         }
+       }
+
+       protected startSave(): void {
+         this.savedError.set(null);
+         this.savingName.set('');
+       }
+
+       protected async saveCurrent(): Promise<void> {
+         const name = (this.savingName() ?? '').trim();
+         if (!name || this.saveBusy()) return;
+         this.savedError.set(null);
+         const parks = this.parkFilter();
+         if (this.selectedAgencies().length === 0) {
+           this.savedError.set('Turn on at least one agency to save.');
+           return;
+         }
+         if (this.selectedStates().length === 0 || (parks !== undefined && parks.length === 0)) {
+           this.savedError.set('Choose at least one state and one park to save.');
+           return;
+         }
+         this.saveBusy.set(true);
+         try {
+           await this.savedFilters.save({
+             name,
+             agencies: this.selectedAgencies(),
+             states: this.selectedStates().length === ALL_STATES.length ? null : this.selectedStates(),
+             parks: parks ?? null,
+             isNearMe: this.nearMeEnabled(),
+             radiusMiles: this.radiusMiles(),
+           });
+           this.savingName.set(null);
+         } catch (err) {
+           this.savedError.set(saveErrorText(err, name));
+         } finally {
+           this.saveBusy.set(false);
+         }
+       }
+
+       protected async deleteSaved(filter: SavedFilter): Promise<void> {
+         this.savedError.set(null);
+         try {
+           await this.savedFilters.remove(filter.id);
+         } catch {
+           this.savedError.set("Couldn't delete. Try again.");
+         }
+       }
+
+       protected async applySaved(filter: SavedFilter): Promise<void> {
+         this.savedOpen.set(false);
+         // The park list may still be loading (a fresh tab): apply against the full list.
+         await this.parksLoaded;
+         this.selectedAgencies.set(AGENCIES.filter((a) => filter.agencies.includes(a)));
+         this.selectedStates.set(filter.states ? ALL_STATES.filter((s) => filter.states!.includes(s)) : [...ALL_STATES]);
+         const allParks = [NO_PARK, ...this.parkCodes()];
+         this.selectedParks.set(filter.parks ? allParks.filter((c) => filter.parks!.includes(c)) : allParks);
+         this.nearMeEnabled.set(filter.isNearMe);
+         this.radiusMiles.set(RADIUS_CHOICES.includes(filter.radiusMiles) ? filter.radiusMiles : DEFAULT_RADIUS);
+         this.pendingFit = true;
+         // Before the first search has a location (a restored tab still loading, or location
+         // blocked), search from the tab's saved location, else the device's.
+         void this.loadNearest(this.searchLocation() ?? this.finderState.snapshot()?.location ?? undefined);
+       }
+     }
+     ```
+  2. Replace the whole of `src/app/features/finder/finder.component.html` with (as before, plus: the NPS-only notice only when "Not in a national park" isn't selected; the Saved menu after Reset filters; `[fitToCampgrounds]="fitResults()"` on the map):
+     ```html
+     <ng-template #manualPanel let-tip>
+       <div class="rt-dashed-panel">
+         <form class="manual-location" (ngSubmit)="submitManual()">
+           <input
+             class="rt-input"
+             type="number"
+             step="any"
+             name="lat"
+             required
+             placeholder="Latitude (e.g. 44.31)"
+             aria-label="Latitude"
+             [ngModel]="manualLat()"
+             (ngModelChange)="manualLat.set($event)"
+           />
+           <input
+             class="rt-input"
+             type="number"
+             step="any"
+             name="lng"
+             required
+             placeholder="Longitude (e.g. -68.21)"
+             aria-label="Longitude"
+             [ngModel]="manualLng()"
+             (ngModelChange)="manualLng.set($event)"
+           />
+           <button type="submit" class="rt-btn rt-btn--cherry">Search this location</button>
+         </form>
+         <p class="manual-location-help">
+           Don't know your coordinates? Search "[your city] coordinates" or right-click your location in
+           <a href="https://maps.google.com" target="_blank" rel="noopener">Google Maps</a> and copy the two numbers
+           shown.
+         </p>
+         <p class="manual-location-help map-pick-help" [hidden]="!tip">
+           <strong>Tip:</strong> right-click any spot on the map and choose <strong>Search from here</strong>.
+         </p>
+       </div>
+     </ng-template>
+
+     @if (!pageError()) {
+       <div class="filter-bar">
+         <div class="filter-group">
+           <span class="rt-label">AGENCY</span>
+           @for (agency of agencies; track agency) {
+             <button
+               type="button"
+               class="chip"
+               [class.is-on]="selectedAgencies().includes(agency)"
+               [attr.aria-pressed]="selectedAgencies().includes(agency)"
+               (click)="toggleAgency(agency)"
+             >
+               {{ agency }}
+             </button>
+           }
+         </div>
+
+         <div class="filter-group">
+           <span class="rt-label">WHERE</span>
+           <p-multiselect
+             [options]="whereOptions"
+             [group]="true"
+             optionLabel="label"
+             optionValue="value"
+             optionGroupLabel="label"
+             optionGroupChildren="items"
+             [filter]="true"
+             [showToggleAll]="false"
+             [maxSelectedLabels]="0"
+             [selectedItemsLabel]="whereLabel()"
+             placeholder="No states"
+             ariaLabel="Where"
+             [ngModel]="selectedStates()"
+             (ngModelChange)="onStatesChange($event)"
+           >
+             <ng-template #group let-region>
+               <button
+                 type="button"
+                 class="rt-text-btn rt-text-btn--teal"
+                 [attr.aria-pressed]="regionOn(region.value)"
+                 (click)="toggleRegion(region.value)"
+               >
+                 {{ regionOn(region.value) ? '☑' : '☐' }} {{ region.label }}
+               </button>
+             </ng-template>
+           </p-multiselect>
+         </div>
+
+         @if (parkCodes().length > 0) {
+           <div class="filter-group">
+             <span class="rt-label">PARK</span>
+             <p-multiselect
+               [options]="parkOptions()"
+               optionLabel="label"
+               optionValue="value"
+               [filter]="true"
+               [maxSelectedLabels]="0"
+               [selectedItemsLabel]="parkLabel()"
+               placeholder="No parks"
+               ariaLabel="Park"
+               [ngModel]="selectedParks()"
+               (ngModelChange)="onParksChange($event)"
+             />
+             @if (!allParksSelected() && !selectedParks().includes(noPark)) {
+               <p class="rt-notice">Park filter shows NPS campgrounds only</p>
+             }
+           </div>
+         }
+
+         <div class="filter-group radius-group">
+           <span class="rt-label">MILES FROM ME</span>
+           <div class="segmented">
+             @for (miles of radiusChoices; track miles) {
+               <button
+                 type="button"
+                 [class.is-on]="miles === null ? !nearMeEnabled() : nearMeEnabled() && radiusMiles() === miles"
+                 [attr.aria-pressed]="miles === null ? !nearMeEnabled() : nearMeEnabled() && radiusMiles() === miles"
+                 (click)="setRadius(miles)"
+               >
+                 {{ miles ?? 'All' }}
+               </button>
+             }
+           </div>
+         </div>
+
+         <div class="filter-group">
+           <button type="button" class="rt-btn rt-btn--sm" [disabled]="atStartingFilters()" (click)="resetFilters()">
+             Reset filters
+           </button>
+         </div>
+
+         <div class="filter-group saved-filters">
+           <button
+             #savedToggle
+             type="button"
+             class="rt-btn rt-btn--sm saved-toggle"
+             aria-controls="saved-filters-panel"
+             [attr.aria-expanded]="savedOpen()"
+             (click)="toggleSaved()"
+             (keydown.escape)="closeSaved(savedToggle)"
+           >
+             Saved <span aria-hidden="true">▾</span>
+           </button>
+           @if (savedOpen()) {
+             <div
+               id="saved-filters-panel"
+               class="rt-menu"
+               role="group"
+               aria-label="Saved filters"
+               tabindex="-1"
+               (keydown.escape)="closeSaved(savedToggle)"
+             >
+               @if (!supabase.session()) {
+                 <a class="rt-menu-item" routerLink="/login">Sign in to save filters</a>
+               } @else {
+                 @for (filter of savedFilters.list(); track filter.id) {
+                   <div class="rt-menu-row">
+                     <button type="button" class="rt-menu-item" (click)="applySaved(filter)">
+                       {{ filter.name }}
+                     </button>
+                     <button
+                       type="button"
+                       class="rt-text-btn rt-text-btn--cherry delete-saved"
+                       title="Delete"
+                       [attr.aria-label]="'Delete ' + filter.name"
+                       (click)="deleteSaved(filter)"
+                     >
+                       ✕
+                     </button>
+                   </div>
+                 }
+                 @if (savingName() !== null) {
+                   <form class="rt-menu-save" (ngSubmit)="saveCurrent()">
+                     <input
+                       class="rt-input rt-input--sm"
+                       name="savedName"
+                       aria-label="Saved filter name"
+                       placeholder="Name"
+                       maxlength="60"
+                       [ngModel]="savingName()"
+                       (ngModelChange)="savingName.set($event)"
+                     />
+                     <button type="submit" class="rt-btn rt-btn--sm rt-btn--cherry" [disabled]="!(savingName() ?? '').trim() || saveBusy()">
+                       Save
+                     </button>
+                     <button type="button" class="rt-text-btn rt-text-btn--teal" (click)="savingName.set(null)">Cancel</button>
+                   </form>
+                 } @else {
+                   <button type="button" class="rt-menu-item save-current" (click)="startSave()">
+                     Save current filters…
+                   </button>
+                 }
+                 <div role="alert">
+                   @if (savedError(); as error) {
+                     <p class="rt-error">{{ error }}</p>
+                   }
+                 </div>
+               }
+             </div>
+           }
+         </div>
+       </div>
+     }
+
+     @if (pageError(); as error) {
+       <div class="status-area">
+         <p class="rt-message rt-message--error">{{ error }}</p>
+         @if (locationBlocked()) {
+           <p class="rt-notice">
+             Location is blocked for this site. Click the icon left of the address bar → Site settings → Location →
+             Allow, then press Use my device location again.
+           </p>
+         }
+         <button type="button" class="rt-text-btn rt-text-btn--teal retry" (click)="loadNearest()">
+           Use my device location
+         </button>
+         <ng-container [ngTemplateOutlet]="manualPanel" [ngTemplateOutletContext]="{ $implicit: false }" />
+       </div>
+     } @else if (loading()) {
+       <div class="status-area">
+         <p>Finding campgrounds near you...</p>
+       </div>
+     } @else {
+       <div class="rt-map-layout" [class.rt-map-layout--max]="mapSize.maximized()">
+         <div class="rt-map-frame">
+           <app-campground-map
+             [campgrounds]="results()"
+             [selectedId]="selected()?.id ?? null"
+             [searchLocation]="searchLocation()"
+             [allowLocationPick]="true"
+             [fitToCampgrounds]="fitResults()"
+             (viewDetails)="viewDetails($event)"
+             (addToTrip)="addToTrip($event)"
+             (locationPick)="pickLocation($event)"
+           />
+         </div>
+         <div class="rt-side">
+           <div class="list-header">
+             <h1 class="rt-list-title">{{ results().length }} {{ results().length === 1 ? 'campground' : 'campgrounds' }}</h1>
+             <span class="nearest">nearest first</span>
+             @if (updating()) {
+               <span class="nearest">Updating…</span>
+             }
+           </div>
+           <div class="location-controls">
+             <button type="button" class="rt-text-btn rt-text-btn--teal" (click)="manualOpen.set(!manualOpen())">
+               {{ manualOpen() ? 'Cancel' : 'Change location' }}
+             </button>
+             <button type="button" class="rt-text-btn rt-text-btn--teal" (click)="loadNearest()">
+               Use my device location
+             </button>
+           </div>
+           @if (deviceError(); as message) {
+             <div class="device-location-error">
+               <p class="rt-message rt-message--error">{{ message }}</p>
+               @if (locationBlocked()) {
+                 <p class="rt-notice">
+                   Location is blocked for this site. Click the icon left of the address bar → Site settings →
+                   Location → Allow, then press Use my device location again.
+                 </p>
+               }
+             </div>
+           }
+           @if (manualOpen()) {
+             <ng-container [ngTemplateOutlet]="manualPanel" [ngTemplateOutletContext]="{ $implicit: true }" />
+           }
+           <app-campground-table
+             [campgrounds]="results()"
+             [selected]="selected()"
+             [showDistance]="true"
+             [openPickerFor]="openPickerFor()"
+             (selectedChange)="selected.set($event)"
+           />
+         </div>
+       </div>
+     }
+     ```
+  3. At the end of `src/app/features/finder/finder.component.scss`, append:
+     ```scss
+     .saved-filters {
+       position: relative;
+     }
+     ```
+  4. In `src/styles.scss`, right **before** its line `/* ---------- Inputs ---------- */`, insert:
+     ```scss
+     /* ---------- Menu (the Finder's Saved filters; spec 3, change #15) ---------- */
+
+     .rt-menu {
+       position: absolute;
+       top: calc(100% + 6px);
+       right: 0;
+       z-index: 1100;
+       min-width: 260px;
+       max-width: 320px;
+       display: flex;
+       flex-direction: column;
+       gap: 2px;
+       padding: 6px;
+       border: 2px solid var(--rt-ink);
+       border-radius: 14px;
+       background: var(--rt-cream);
+       box-shadow: 3px 3px 0 var(--rt-ink);
+     }
+
+     .rt-menu-row {
+       display: flex;
+       align-items: center;
+       gap: 4px;
+     }
+
+     .rt-menu-item {
+       flex: 1;
+       display: block;
+       text-align: left;
+       font: inherit;
+       font-size: 15px;
+       padding: 8px 10px;
+       border: 0;
+       border-radius: 10px;
+       background: transparent;
+       color: var(--rt-ink);
+       text-decoration: none;
+       cursor: pointer;
+
+       &:hover {
+         background: color-mix(in srgb, var(--rt-cream), var(--rt-ink) 8%);
+       }
+     }
+
+     .rt-menu-save {
+       display: flex;
+       align-items: center;
+       gap: 6px;
+       padding: 4px;
+
+       .rt-input {
+         flex: 1;
+         min-width: 0;
+       }
+     }
+
+     /* Under 900px the filter bar wraps, so the menu takes its own row under the button. */
+     @media (max-width: 900px) {
+       .rt-menu {
+         position: static;
+         flex-basis: 100%;
+         max-width: none;
+       }
+     }
+     ```
+  Every color stays a token (`style-task.md`); the menu takes the list-card shape (`Design.md` **Shape**: 2px border, 14px radius, 3px hard shadow; items 10px like inputs).
+
+- [x] **Step 3: Verify.**
+  ```bash
+  npx ng lint
+  # expect: "All files pass linting."
+  for i in 1 2 3; do npx ng build --configuration production,local && break; echo "build failed (try $i)"; sleep 20; done
+  # expect: "Application bundle generation complete" within three tries, no errors (the existing initial-budget warning is fine; "Inlining of fonts failed" is a network blip, retried)
+  node ralphloop/saved-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: seven lines starting PASS (1–7), then "SAVED CHECK PASSED: all 7.", then "exit 0" (on "exit 2", run it once more, as in Step 1)
+  node ralphloop/state-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "STATE CHECK PASSED: all 8.", then "exit 0" (Task 13 unchanged; on "exit 2", run it once more)
+  node ralphloop/map-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "MAP CHECK PASSED: 6 of 6.", then "exit 0" (Task 12 unchanged; on "exit 2", run it once more)
+  node ralphloop/scroll-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "SCROLL CHECK PASSED: 5 of 5.", then "exit 0" (Task 10 unchanged)
+  node ralphloop/header-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "HEADER CHECK PASSED: 7 of 7.", then "exit 0" (Task 11 unchanged)
+  grep -cE 'rgba?\(' src/styles.scss
+  # expect: 1 (the location marker's focus ring, as before)
+  grep -nE '#[0-9a-fA-F]{3,8}\b' src/styles.scss | grep -vcE '^[0-9]+:  --rt-'
+  # expect: 3 (the popup button's and the location marker's colors, as before)
+  MB=$(git merge-base main HEAD) || { echo "BLOCKED: no merge base with main"; exit 1; }
+  git diff --name-only "$MB" -- . ':(exclude)ralphloop/task.md' ':(exclude)ralphloop/activity.md' | sort
+  # expect exactly these six lines:
+  #   src/app/core/models/saved-filter.model.ts
+  #   src/app/core/services/saved-filters.service.ts
+  #   src/app/features/finder/finder.component.html
+  #   src/app/features/finder/finder.component.scss
+  #   src/app/features/finder/finder.component.ts
+  #   src/styles.scss
+  git status --porcelain -- . ':(exclude)ralphloop/task.md' ':(exclude)ralphloop/activity.md'
+  # expect: nothing
+  bash ralphloop/app-check.sh
+  # expect: ends with "CONSOLE CHECK PASSED" (on a lone net::ERR_NETWORK_CHANGED, run it once more)
+  ```
+  Re-read spec 3 change #15 and run `style-task.md`'s self-check.
+
+- [x] **Step 4: Commit.** `git commit -m "Task 14: saved filters and Not in a national park (spec 3, change #15)"`
+
+**QC (for Shawn, in the browser):**
+- Finder: the Park filter starts with **Not in a national park**. Pick only a park (say Ozark): the "NPS campgrounds only" note shows and only that park's campgrounds are listed. Add **Not in a national park**: the note goes, and campgrounds outside parks (state and federal) come back.
+- Signed out: **Saved ▾** at the end of the filters shows "Sign in to save filters".
+- Signed in as Pat (`pat@campsites.test` / `campsites-pat`): **Saved ▾** lists "NSR + MO state parks". Click it: the chips, Where and Park switch, and the map jumps to the Ozarks showing NSR's campgrounds and two Missouri state parks. Turn a chip off: the list updates and the map stays put.
+- **Save current filters…** → type a name → Save: it appears at the top; reload: still there. Save the same name again: "You already have a saved filter called …". ✕ deletes it. Escape closes the menu.
+- Everything else on the Finder (chips, Where, Miles, Reset filters, the map switch) works as before.
+
+---
+
 ## Out of Scope (this plan)
 
 - V1.1's own Supabase cloud project, its Vercel site, and production settings (by hand, later, when V1.1 is ready).
 - Unit and end-to-end tests (dropped).
 - Any change to the database, edge functions or their tests.
 - V1.2 ideas: showing campground attributes to users, moderator powers, and a dark palette.
+- Task 14 leaves out: sharing saved filters, alerts, a default filter on open, renaming, reordering, saving a location or map position, an advanced search page with OR between filter sets (design non-goals), and every database change (hand-written, `0028`, PR #61).
 - Task 13 leaves out: the sync itself and every database change (hand-written, `0025`–`0026`, PR #56), an admin screen for sync runs, a "Website" label for OSM links (they use the existing Reserve button), state-park boundaries for campgrounds with no operator tag (design phase 2), and showing amenities on the card.
 - Task 12 leaves out: hiding the header, browser fullscreen, a details panel on the map, saving the choice to the account, and any other change to the list, filters or map look (spec 3, change #13).
 - Task 11 leaves out: a footer, a mobile menu, a new favicon, the section switcher, the patch logo and social image, the forgeoutdoors.app domain, and restyling anything beyond the shell and the token values (spec 2, change #6). Cream on plain teal (agency tags, the postcard and auth headers) is 3.26:1 (3.61:1 before, both under 4.5:1); not fixed here.
@@ -3326,6 +4273,32 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
 ---
 
 ## Self-Review Notes
+
+Task 14 (Lisa, 2026-11-27, ralph-architect; decisions in `docs/superpowers/reviews/2026-11-27-architect-decisions.md`):
+- **Every file was built and judged before it went in here**, generated from the tested files themselves: Steps 1–2 applied to `main` (`6f11b4f`) on a throwaway stack on Ralph (553xx, dev seed with `0028` and `seed-osm.sql`): lint clean, `app-check.sh` CONSOLE CHECK PASSED (15 loads; one earlier run hit `net::ERR_NETWORK_CHANGED` and passed on the rerun), `saved-check.mjs` 7 of 7, `state-check` 8, `map-check` 6 (after network-blip reruns), `scroll-check` 5, `header-check` 7. Then `src/` was put back to `main`.
+- **The red check is real:** `main`'s build fails `saved-check` 1–6 and passes 7 ("SAVED CHECK FAILED: 6 of 7.", exit 1).
+- **Break-tests, each alone on the reference:** no `[fitToCampgrounds]` → case 3; `fitResults` never reset → case 4; no "Not in a national park" option → case 1; no `23505` message → case 5.
+- **Found and fixed while checking:** lint's `interactive-supports-focus` on an Escape handler placed on a plain `div` (now on the button and the `tabindex="-1"` menu); the check's expected list now comes from `nearest_campgrounds` itself (so 0,0 and retired rows match the app); expected 400/409 answers to refused saves aren't console errors.
+- **Order:** Step 1 creates the model and service that Step 2's Finder imports; Step 2 changes the Finder's `.ts` and `.html` together, so no gate runs a template that names missing members.
+- **Plan adversary round 1** (`docs/superpowers/reviews/2026-11-27-plan-adversary-r1.md`; 0 High, 6 Med, 5 Low): all fixed.
+  - **F1:** the map fits only when the applied filter's results arrive; an empty result or a later search leaves it put. Case 4 gained an empty filter.
+  - **F2:** `0028` goes to production before Task 14 merges (decision D7).
+  - **F3:** only `net::ERR_…` counts as a network blip, and 400/409 are allowed only on Pat's page; `state-check.mjs` got the same fix.
+  - **F4:** case 5 checks what a save stores, newest first, applying after a reload, and Escape.
+  - **F5:** a disclosure panel (`role="group"`, `aria-controls`); errors in a live region; Escape returns focus to the button; the ▾ is `aria-hidden`.
+  - **F6:** under 900px the panel takes its own row; case 2 opens it at 390px.
+  - **F7:** "Choose at least one state and one park to save." (D8).
+  - **F8:** `allParksSelected` with no park codes; applying waits for the park list.
+  - **F9:** a stale load is ignored (generation counter).
+  - **F10:** the hashes below.
+  - **F11:** "N parks + not in a park" (D9).
+- **Rerun after the fixes** (the same stack, reseeded): lint clean; saved 7/7; state 8, map 6, scroll 5, header 7, console (15). New break-tests, each alone:
+  - fit set before the results → case 4;
+  - no mobile rule → case 2;
+  - Escape not refocusing → case 5;
+  - a save storing the wrong parks → case 5.
+- **Code review (medium) before the PR:** 1 important (applying a saved filter before the first search had a location did nothing, and left a pending fit), 6 nits (double submit, a stale load, "0 parks", an extra redraw, an unknown radius, this step's summary); all fixed, then every check rerun green.
+- **Built by hand by Lisa** (Shawn, 2026-11-28, "asap"); the PR's files equal these (sha256, first 12): `src/app/core/models/saved-filter.model.ts` b1c4aa543b1d; `src/app/core/services/saved-filters.service.ts` 54b360bde9fd; `src/app/features/finder/finder.component.ts` 56c015d3ac86; `src/app/features/finder/finder.component.html` b6b51c59735c; `src/app/features/finder/finder.component.scss` 83e28fae7ecd; `src/styles.scss` 25ef7080bec2; `ralphloop/saved-check.mjs` adc507fd9424; 
 
 Task 13 (Lisa, 2026-11-26, ralph-architect; decisions in `docs/superpowers/reviews/2026-11-26-architect-decisions.md`):
 - **Every snippet was built and judged before it went in here.** Lisa applied Steps 1–4 (first version) to `main` (`7f0ac9c`) on a throwaway stack on Ralph (553xx ports, dev seed with `seed-osm.sql`) and ran Step 5's checks: `app-check.sh` (lint, production build, CONSOLE CHECK PASSED, 15 page loads), `state-check.mjs` 8 of 8, `map-check.mjs` 6 of 6 (one `exit 2` for `net::ERR_NETWORK_CHANGED`, passed on the rerun, as the step allows), `scroll-check.mjs` 5 of 5, `header-check.mjs` 7 of 7. Then `src/` was put back to `main`, so the loop builds it.

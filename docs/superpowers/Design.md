@@ -58,6 +58,7 @@ The Forge Outdoors header (spec 2, change #6): the brand link (`.brand`: `.brand
 | Page card | `rt-page-card` | Account cards, the 404 page |
 | Message box | `rt-message` | `--error` variant |
 | Inline panel | `rt-dashed-panel` | manual location, trip planner |
+| Menu | `rt-menu` (+ `rt-menu-row`, `rt-menu-item`, `rt-menu-save`) | a small panel under its button (the Finder's Saved filters, spec 3 change #15): list-card shape (2px border, 14px radius, 3px hard shadow), cream; items are full-width text buttons or links (10px radius, the shared hover); `position: relative` on the button's wrapper |
 | Tag | `rt-tag` | `--teal` (agency), `--outline` (park code) |
 | Scrolling page | `rt-content` | Trips, Account, Admin, 404 |
 | Map-and-list page | `rt-map-layout` + `rt-map-frame` + `rt-side` (+ `rt-scroll-list`) | Finder, Favorites, Trip detail. Under 900px the map stacks above the list. Add `rt-map-layout--max` (bound to `MapSizeService.maximized()`) to hide the list and give the map the room (spec 3, change #13). |
