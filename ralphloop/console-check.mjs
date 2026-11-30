@@ -32,7 +32,7 @@ if (!BUILD_DIR || !SUPABASE_URL || !ANON_KEY) {
 const ADMIN = { email: 'admin@campsites.test', password: 'campsites-admin' };
 const CAMPER = { email: 'pat@campsites.test', password: 'campsites-pat' };
 
-const PUBLIC_PATHS = ['/', '/about', '/login', '/signup', '/forgot-password', '/reset-password', '/no-such-page'];
+const PUBLIC_PATHS = ['/', '/about', '/help', '/login', '/signup', '/forgot-password', '/reset-password', '/no-such-page'];
 const ADMIN_PATHS = ['/', '/favorites', '/trips', '/account', '/admin'];
 const CAMPER_PATHS = ['/favorites', '/trips']; // plus /trips/<pat's first trip>
 

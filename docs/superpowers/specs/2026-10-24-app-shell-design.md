@@ -220,7 +220,12 @@ Campsite Finder is now the **Campsites** section of **Forge Outdoors** (next to 
 4. **No footer and no mobile menu.** The shell has no room for a footer (map pages fill the height), and the nav keeps wrapping on narrow screens.
 5. **Tab titles:** `Campsites · Forge Outdoors` on the Finder; other pages put their name in front, e.g. `Favorites · Campsites · Forge Outdoors` (route `title`s plus a `TitleStrategy`). Trip detail is "Trip", not the trip's name.
 6. **The browser-tab icon doesn't change** (the Farmer-Forge icon; see **Decided**).
+
 7. The About page's eyebrow reads "Forge Outdoors · Campsites".
+
+## Change #7: a Help "?" in the header (Shawn, 2026-11-28)
+
+This adds a nav item, which Change #6 otherwise doesn't. **A Help "?" in the header** (Shawn, 2026-11-28; design `~/plans/2026-11-29-campsites-help-page-design.md` on Lisa). The first item of the user pills, for everyone, signed in or not: `a.nav-pill.nav-help` to `/help`, a 44px round pill with a "?" (20px, no letter-spacing), named "Help" (`aria-label`, `title`); it takes the pills' colours, hover and active state. To keep one row at 1280px and 1100px as the admin and at 1024px signed out (`header-check.mjs`), the nav links and pills (not the "?") tighten between 640px and 1300px to `padding: 0 9px; letter-spacing: 0.5px` (Shawn's option A, 2026-11-29: the "?" cost about 50px for the admin at 1100px; the range runs to 1300px because the section label comes back at 1240px). The route `help` has the title "Help" (so the tab reads "Help · Campsites · Forge Outdoors").
 
 ## Decided
 

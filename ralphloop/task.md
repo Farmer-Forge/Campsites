@@ -1,6 +1,6 @@
 # Campsite Finder V1.1 Implementation Plan
 
-> **For the loop:** `ralphloop/doloop.sh` (or `ralphloop/chain.sh`) works through this file task by task, one worker call per unchecked `- [ ]` step, one PR per task. Task 1 is manual infrastructure and stays checked. Tasks 2–9 build the app. Task 10 (added 2026-11-14) fixes bug 5 in the built app. Task 11 (added 2026-11-16) rebrands the shell as Forge Outdoors · Campsites (spec 2, change #6). Task 12 (added 2026-11-21) adds a switch to maximize or reduce the map (spec 3, change #13). Task 13 (added 2026-11-26) shows state-run and retired campgrounds (spec 3, change #14), on top of the hand-written database change `0025`–`0026`. Task 14 (added 2026-11-27) adds saved filters and the Park option "Not in a national park" (spec 3, change #15), on top of the hand-written `0028`.
+> **For the loop:** `ralphloop/doloop.sh` (or `ralphloop/chain.sh`) works through this file task by task, one worker call per unchecked `- [ ]` step, one PR per task. Task 1 is manual infrastructure and stays checked. Tasks 2–9 build the app. Task 10 (added 2026-11-14) fixes bug 5 in the built app. Task 11 (added 2026-11-16) rebrands the shell as Forge Outdoors · Campsites (spec 2, change #6). Task 12 (added 2026-11-21) adds a switch to maximize or reduce the map (spec 3, change #13). Task 13 (added 2026-11-26) shows state-run and retired campgrounds (spec 3, change #14), on top of the hand-written database change `0025`–`0026`. Task 14 (added 2026-11-27) adds saved filters and the Park option "Not in a national park" (spec 3, change #15), on top of the hand-written `0028`. Task 15 (added 2026-11-29) adds a Help page and the header "?" (spec 2 change #7, spec 9 Help).
 >
 > **Specs (binding, all approved by Shawn):** read the one a task names before its first step.
 > - `docs/superpowers/specs/2026-10-24-schema-contract-design.md` (spec 1: the database you build on, unchanged);
@@ -68,13 +68,13 @@ mkdir -p src/environments && printf "export const environment = {\n  production:
 
 ## Review Focus
 
-1. **A saved filter that shows the wrong campgrounds** (Task 14). Applying "NSR + MO state parks" must set every filter and give exactly what the database returns for it. `saved-check.mjs` case 3 compares the list with `nearest_campgrounds`' own answer for the seeded filter (Ozark's NPS campgrounds + the 2 Missouri State samples), and case 1 requires the Park option's rule both ways (Ozark only: no campgrounds outside it and the NPS-only notice; with "Not in a national park": the state and federal campgrounds outside parks, no other park's). Break-tested: without the option in `parkOptions` case 1 fails; `main` fails 1–6.
-2. **The map left elsewhere, or jumping on every search** (Task 14). An applied filter's results must all be on the map (case 3: every marker inside the bounds, centre over the Ozarks, the map having moved from Minneapolis), and a later chip change must not move it (case 4: same centre and zoom). Break-tested: without `[fitToCampgrounds]="fitResults()"` case 3 fails; with `fitResults` never reset case 4 fails.
-3. **Saving that misleads** (Task 14). A taken name and the 21st must say why (the database refuses both; the app maps `23505` and the hint `saved_filters_limit`), and a save or delete must survive a reload. Case 5 saves, reloads, tries a case-changed duplicate, deletes and reloads, and fills to 20 then tries a 21st. Break-tested: without the `23505` message case 5 fails.
-4. **Breaking Tasks 10–13, or other pages** (Task 14). Step 3 reruns `state-check.mjs` (8), `map-check.mjs` (6), `scroll-check.mjs` (5) and `header-check.mjs` (7), plus `app-check.sh`.
-5. **Touching more than the six files, or new raw colors** (Task 14). Step 3's whole-tree `git diff` must list exactly the six files, `git status --porcelain` must be empty, and the `styles.scss` color counts must stay at 1 `rgba()` and 3 hex values outside `:root` (the menu uses tokens and `color-mix` only).
+1. **Help that doesn't match the screens** (Task 15). A non-technical reader follows labels literally, so every bold name must be a real label. `help-check.mjs` case 4 takes every `<strong>` on the Help page (except Allow, heart and +) and requires it in the built app's code outside the Help page's own chunk. Break-tested: renaming "Save Name" to "Save name" on Account fails case 4.
+2. **A header that no longer fits, or a "?" too small to tap** (Task 15). The "?" is a `.nav-pill`, so `header-check.mjs`'s contrast, tap-size and one-row fit cases judge it; case 1 of `help-check.mjs` requires it 44×44px on every page tried. Break-tested: without `width: 44px` case 1 fails.
+3. **Jump links that do nothing** (Task 15). The page scrolls inside `.app-main`, which the router's fragment scrolling doesn't move. Case 3 requires the last jump link to bring its heading into view and focus it, and "Back to top" to bring the h1 back. Break-tested: without `scrollIntoView` case 3 fails.
+4. **Breaking Tasks 10–14, or other pages** (Task 15). Step 3 reruns `header-check.mjs` (7), `saved-check.mjs` (7), `state-check.mjs` (8), `map-check.mjs` (6) and `scroll-check.mjs` (5), plus `app-check.sh`, whose console check now loads `/help`.
+5. **Touching more than the nine files, or raw colours** (Task 15). Step 3's whole-tree `git diff` must list exactly the nine files, and the Help and header styles must hold no hex values.
 
-Task 13's review focus (state and retired campgrounds) is in this file's history (PR #58). Task 11's review focus (the header) is in this file's history (PR #50).
+Task 14's review focus (saved filters) is in this file's history (PR #62). Task 11's review focus (the header) is in this file's history (PR #50).
 
 ---
 
@@ -4258,12 +4258,344 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
 
 ---
 
+## Task 15: A Help page for non-technical users (spec 2 change #7, spec 9 Help)
+
+> Added 2026-11-29 (Shawn, 2026-11-28; design `~/plans/2026-11-29-campsites-help-page-design.md` on Lisa). Tasks 1–14 are done and merged. Frontend only: no database change. This task adds a Help page (`/help`) of plain-language how-tos that name the app's own labels, a round **?** in the header to open it, and a "How to use Campsites" link on About Us. Read spec 2's **Change #7** and spec 9's **Help** section first. **Run this task with `doloop.sh` only, never `chain.sh`:** merging to `main` deploys to production.
+
+**Files:** Create: `src/app/features/help/help.component.ts`, `src/app/features/help/help.component.html`, `src/app/features/help/help.component.scss`. Modify: `src/app/app.routes.ts`, `src/app/app.html`, `src/app/app.scss`, `src/app/features/about/about.component.ts`, `src/app/features/about/about.component.html`, `src/app/features/about/about.component.scss`. No other file.
+
+**Interfaces:** Consumes: `.nav-pill` (Task 11: 44px deep-teal pill, hover and active), `rt-content`, `rt-title`, `rt-page-card`, `rt-heading` (Task 2), the brand title strategy (route `title` → "<title> · Campsites · Forge Outdoors", Task 11), `.app-main` as the scrolling area (Task 2), About's `section.contact` and its `&.credits` rule (Task 13). Produces: the route `help` (title "Help", `HelpComponent`), `a.nav-pill.nav-help` (the header "?"), the Help page's ids `top`, `find`, `filters`, `saved`, `map`, `favorites`, `trips`, `account`, `no-longer-listed`, `contact`, and About's `section.contact.help-link`.
+
+**Check script:** `ralphloop/help-check.mjs` (Lisa, 2026-11-29; the loop's, so never edit it). It loads the production build in headless Chromium against the local stack and the dev seed and judges seven cases: 1 the header's "?" (`a.nav-help`) is on every page tried (signed out at 1280px and 390px, the admin at 1280px), named "Help", links to `/help`, is at least 44×44px, clicking it opens Help, and as the admin the header stays one row at 1250px and 1290px; 2 the Help page's tab title "Help · Campsites · Forge Outdoors", its h1 "Help", the nine sections in order each with numbered steps and a "Back to top", and "Jump to a question" listing exactly those nine as `/help#<id>`; 3 the middle and the last jump links each bring their heading into view and focus it, "Back to top" brings the h1 back and focuses it, and opening `/help#saved` directly shows that section; 4 every bold name on the Help page (except Allow, heart and +) is visible text in the built app (a whole string literal, outside the Help chunk, not an aria-label/title/placeholder/alt value), so a renamed button or a screen-reader-only name fails it; 5 About Us links to `/help` ("How to use Campsites") and Help's email equals About's; 6 no sideways scroll at 390px; 7 no console errors. `console-check.mjs` now also loads `/help` (it's the 404 page until this task, which has no console errors). Exit 0 all pass, 1 a case fails, 2 the check couldn't run.
+
+- [ ] **Step 1: Prove the check fails, then add the Help page and its route.**
+  **First, the red check.** Write the local environment (Global Constraints, **Local settings**). Then, **only if `src/` still matches `main`** (on a retry or a resumed step it has already changed, so skip to "Then"):
+  ```bash
+  MB=$(git merge-base main HEAD) || { echo "BLOCKED: no merge base with main"; exit 1; }
+  if git diff --quiet "$MB" -- src/; then
+    for i in 1 2 3; do npx ng build --configuration production,local && break; echo "build failed (try $i)"; sleep 20; done
+    node ralphloop/help-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  else
+    echo "app already changed: red check skipped"
+  fi
+  # expect (first run): lines starting "FAIL 1 header Help link", "FAIL 2 Help page structure", "FAIL 3 jump links", "FAIL 4 words match the app", "FAIL 5 About Us link and email", "PASS 6 no sideways scroll at 390px" and "PASS 7 no console errors", then "HELP CHECK FAILED: 5 of 7.", then "exit 1"
+  ```
+  If the check ends `exit 2` (an `ERROR` line, such as `net::ERR_NETWORK_CHANGED` on Ralph), run the `node ralphloop/help-check.mjs …` line **once more**. Anything else, `exit 2` twice, or three failed builds: stop and write a `BLOCKED:` line (rule 6).
+
+  **Then:**
+  1. Create `src/app/features/help/help.component.ts`:
+     ```ts
+     import { afterNextRender, Component, ElementRef, inject } from '@angular/core';
+
+     /** The sections, in page order: id and question (the "Jump to a question" list). */
+     const SECTIONS = [
+       { id: 'find', title: 'Find campgrounds near me' },
+       { id: 'filters', title: 'Narrow the list' },
+       { id: 'saved', title: 'Save my filters and use them again' },
+       { id: 'map', title: 'Use the map and the list' },
+       { id: 'favorites', title: 'Keep favorites' },
+       { id: 'trips', title: 'Plan a trip' },
+       { id: 'account', title: 'My account' },
+       { id: 'no-longer-listed', title: 'What does “No longer listed” mean?' },
+       { id: 'contact', title: 'Still stuck?' },
+     ];
+
+     /** Plain-language how-tos for the app (spec 9, Help; spec 2, change #7). Words only: no screenshots. */
+     @Component({
+       selector: 'app-help',
+       templateUrl: './help.component.html',
+       styleUrl: './help.component.scss',
+     })
+     export class HelpComponent {
+       private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+       protected readonly sections = SECTIONS;
+       protected readonly adminEmail = 'admin@Farmer-Forge.com';
+
+       constructor() {
+         // Opened as /help#saved (a shared link, a new tab): go to that section once the page is drawn.
+         afterNextRender(() => {
+           const id = window.location.hash.slice(1);
+           if (id === 'top' || SECTIONS.some((s) => s.id === id)) this.show(id);
+         });
+       }
+
+       /**
+        * The page scrolls inside .app-main, not the window, so the router's fragment scrolling can't
+        * move it: bring the target heading into view, give it focus (it has tabindex="-1") and put
+        * its address in the bar, so copying the link points at it.
+        */
+       protected jump(event: Event, id: string): void {
+         event.preventDefault();
+         if (this.show(id)) {
+           history.replaceState(history.state, '', `/help#${id}`);
+         }
+       }
+
+       private show(id: string): boolean {
+         const target = this.host.nativeElement.querySelector<HTMLElement>(`#${id}`);
+         if (!target) return false;
+         target.scrollIntoView({ block: 'start' });
+         target.focus({ preventScroll: true });
+         return true;
+       }
+     }
+     ```
+  2. Create `src/app/features/help/help.component.html`:
+     ```html
+     <div class="rt-content help">
+       <h1 class="rt-title" id="top" tabindex="-1">Help</h1>
+       <p class="intro">Quick how-tos for Forge Outdoors · Campsites.</p>
+
+       <nav class="rt-page-card" aria-label="Jump to a question">
+         <h2 class="rt-heading">Jump to a question</h2>
+         <ul class="jump-list">
+           @for (section of sections; track section.id) {
+             <li>
+               <a [href]="'/help#' + section.id" (click)="jump($event, section.id)">{{ section.title }}</a>
+             </li>
+           }
+         </ul>
+       </nav>
+
+       <section class="rt-page-card" aria-labelledby="find">
+         <h2 class="rt-heading" id="find" tabindex="-1">Find campgrounds near me</h2>
+         <ol class="steps">
+           <li>Open the <strong>Finder</strong>. When your browser asks to use your location, choose <strong>Allow</strong>. The nearest campgrounds are listed first, with how many miles away they are.</li>
+           <li>Location blocked? The Finder shows two boxes instead, for a latitude and a longitude. Type them and press <strong>Search this location</strong>. Don't know them? Search the web for "your town coordinates".</li>
+           <li>Want to look somewhere else? Choose <strong>Change location</strong>, type the latitude and longitude, and press <strong>Search this location</strong>.</li>
+           <li>On a computer you can also right-click any spot on the Finder's map and choose <strong>Search from here</strong>.</li>
+           <li><strong>Use my device location</strong> takes you back to where you are.</li>
+         </ol>
+         <a class="back-to-top" href="/help#top" (click)="jump($event, 'top')">Back to top</a>
+       </section>
+
+       <section class="rt-page-card" aria-labelledby="filters">
+         <h2 class="rt-heading" id="filters" tabindex="-1">Narrow the list</h2>
+         <ol class="steps">
+           <li>The <strong>AGENCY</strong> buttons are who runs the campground: <strong>NPS</strong> (National Park Service), <strong>USFS</strong> (Forest Service), <strong>BLM</strong> (Bureau of Land Management), <strong>USACE</strong> (Army Corps of Engineers), <strong>FWS</strong> (Fish &amp; Wildlife Service) and <strong>STATE</strong> (state parks and state forests). Tap one to turn it off or back on.</li>
+           <li><strong>WHERE</strong> picks the states or regions you want.</li>
+           <li><strong>PARK</strong> picks national parks. Keep <strong>Not in a national park</strong> ticked to also see campgrounds outside the national parks, like state parks and national forests.</li>
+           <li><strong>MILES FROM ME</strong> keeps only campgrounds within that distance.</li>
+           <li><strong>Reset filters</strong> puts everything back the way it started.</li>
+         </ol>
+         <a class="back-to-top" href="/help#top" (click)="jump($event, 'top')">Back to top</a>
+       </section>
+
+       <section class="rt-page-card" aria-labelledby="saved">
+         <h2 class="rt-heading" id="saved" tabindex="-1">Save my filters and use them again</h2>
+         <ol class="steps">
+           <li><strong>Sign in</strong> first.</li>
+           <li>Set the filters the way you like them.</li>
+           <li>Open <strong>Saved</strong>, choose <strong>Save current filters…</strong>, type a name and press <strong>Save</strong>.</li>
+           <li>Next time, open <strong>Saved</strong> and tap the name. Your filters come back and the map moves to show the campgrounds.</li>
+           <li>The <strong>✕</strong> next to a name deletes it. You can keep up to 20.</li>
+         </ol>
+         <a class="back-to-top" href="/help#top" (click)="jump($event, 'top')">Back to top</a>
+       </section>
+
+       <section class="rt-page-card" aria-labelledby="map">
+         <h2 class="rt-heading" id="map" tabindex="-1">Use the map and the list</h2>
+         <ol class="steps">
+           <li>Tap a campground in the list to open its details: its description, <strong>Reserve on recreation.gov</strong> (or <strong>Visit website</strong> for state campgrounds) and <strong>Directions</strong>. Tap it again to close them.</li>
+           <li>On the map, a circle with a number is a group of campgrounds close together. Tap it to zoom in.</li>
+           <li>Tap a pin to see the campground's name. On the Finder's map, <strong>View details ▸</strong> then opens it in the list.</li>
+           <li>The square button at the top right of the map makes the map bigger and hides the list. Press it again to bring the list back.</li>
+         </ol>
+         <a class="back-to-top" href="/help#top" (click)="jump($event, 'top')">Back to top</a>
+       </section>
+
+       <section class="rt-page-card" aria-labelledby="favorites">
+         <h2 class="rt-heading" id="favorites" tabindex="-1">Keep favorites</h2>
+         <ol class="steps">
+           <li><strong>Sign in</strong> first.</li>
+           <li>Tap the <strong>heart</strong> on any campground. It's saved on your <strong>Favorites</strong> page.</li>
+           <li>On <strong>Favorites</strong>, type in the "Add a note" box under a campground to keep a note, like "arrive before dark".</li>
+           <li>Tap the heart again to take it off your favorites.</li>
+         </ol>
+         <a class="back-to-top" href="/help#top" (click)="jump($event, 'top')">Back to top</a>
+       </section>
+
+       <section class="rt-page-card" aria-labelledby="trips">
+         <h2 class="rt-heading" id="trips" tabindex="-1">Plan a trip</h2>
+         <ol class="steps">
+           <li><strong>Sign in</strong> first.</li>
+           <li>From <strong>Favorites</strong>: choose <strong>Plan a trip</strong>, tick the campgrounds you want as stops, type a name for the trip and press <strong>Save Trip</strong>.</li>
+           <li>Or tap the <strong>+</strong> next to any campground, then pick one of your trips, or type a new trip name and press <strong>Create &amp; Add</strong>.</li>
+           <li>To change a trip, open <strong>Trips</strong> and press <strong>Open</strong> next to it.</li>
+           <li>On the trip's page, the up and down arrows change the order of the stops, and <strong>Remove</strong> takes a stop out. To add one of your favorites, pick it in <strong>Choose a favorite to add...</strong> and press <strong>Add</strong>.</li>
+           <li><strong>Rename</strong> changes the trip's name, and <strong>Delete trip</strong> deletes it.</li>
+         </ol>
+         <a class="back-to-top" href="/help#top" (click)="jump($event, 'top')">Back to top</a>
+       </section>
+
+       <section class="rt-page-card" aria-labelledby="account">
+         <h2 class="rt-heading" id="account" tabindex="-1">My account</h2>
+         <ol class="steps">
+           <li>Choose <strong>Sign in</strong> at the top of the page. New here? Choose <strong>Need an account? Sign up</strong>, type a display name, your email and a password, and press <strong>Sign Up</strong>. Then check your email to verify your account.</li>
+           <li>Forgot your password? Choose <strong>Forgot password?</strong>, type your email and press <strong>Send reset link</strong>. We'll email you a link to pick a new one.</li>
+           <li>On <strong>Account</strong> you can change your display name (then <strong>Save Name</strong>), type a new password twice (then <strong>Update Password</strong>), or <strong>Delete Account</strong>.</li>
+         </ol>
+         <a class="back-to-top" href="/help#top" (click)="jump($event, 'top')">Back to top</a>
+       </section>
+
+       <section class="rt-page-card" aria-labelledby="no-longer-listed">
+         <h2 class="rt-heading" id="no-longer-listed" tabindex="-1">What does “No longer listed” mean?</h2>
+         <ol class="steps">
+           <li>The place we get that campground from doesn't list it anymore. It may have closed or changed its name.</li>
+           <li>It stays in your favorites and trips, but you can't add it to a trip.</li>
+           <li>Check with the campground before you go.</li>
+         </ol>
+         <a class="back-to-top" href="/help#top" (click)="jump($event, 'top')">Back to top</a>
+       </section>
+
+       <section class="rt-page-card" aria-labelledby="contact">
+         <h2 class="rt-heading" id="contact" tabindex="-1">Still stuck?</h2>
+         <ol class="steps">
+           <li>Email us at <a class="admin-email" [href]="'mailto:' + adminEmail">{{ adminEmail }}</a> and tell us what you were trying to do.</li>
+         </ol>
+         <a class="back-to-top" href="/help#top" (click)="jump($event, 'top')">Back to top</a>
+       </section>
+     </div>
+     ```
+  3. Create `src/app/features/help/help.component.scss`:
+     ```scss
+     :host {
+       display: block;
+     }
+
+     .help {
+       max-width: 760px;
+     }
+
+     .intro {
+       margin: 0;
+       font-size: 17px;
+     }
+
+     .jump-list,
+     .steps {
+       margin: 0;
+       padding-left: 22px;
+       display: flex;
+       flex-direction: column;
+       gap: 6px;
+     }
+
+     .jump-list a,
+     .back-to-top {
+       font-weight: 700;
+     }
+
+     .back-to-top {
+       align-self: flex-start;
+       font-size: 14px;
+     }
+     ```
+  4. In `src/app/app.routes.ts`, right **before** the route whose `path` is `'**'` (the last one), insert:
+     ```ts
+       {
+         path: 'help',
+         title: 'Help',
+         loadComponent: () => import('./features/help/help.component').then((m) => m.HelpComponent),
+       },
+     ```
+
+- [ ] **Step 2: The header "?" and the About Us link.**
+  1. In `src/app/app.html`, right after the line `  <div class="nav-user">`, insert (before the `@if (supabase.session())`, so everyone gets it):
+     ```html
+         <a class="nav-pill nav-help" routerLink="/help" routerLinkActive="active" aria-label="Help" title="Help">?</a>
+     ```
+  2. In `src/app/app.scss`, right **before** the line `.nav-user {`, insert:
+     ```scss
+     .nav-help {
+       justify-content: center;
+       width: 44px;
+       padding: 0;
+       font-size: 20px;
+       letter-spacing: 0;
+     }
+     ```
+     It takes `.nav-pill`'s colours, border, hover and active state; only the shape changes. No new colours.
+     Then, in the same file, right **after** the closing `}` of the existing `@media (640px < width < 1240px) {` block (the one that hides `.section-label`), insert a new block (so the header keeps one row as the admin at 1100px, Shawn's option A, and at 1250–1290px, where the section label is back; D7):
+     ```scss
+
+     /* The pills tighten a little below 1300px (room for the Help "?", spec 2 change #7): from 1240px
+        the section label is back, and the admin's header needs the room up to about 1265px. */
+     @media (640px < width < 1300px) {
+       .nav-link,
+       .nav-pill:not(.nav-help) {
+         padding: 0 9px;
+         letter-spacing: 0.5px;
+       }
+     }
+     ```
+  3. In `src/app/features/about/about.component.ts`, add the line `import { RouterLink } from '@angular/router';` after the `@angular/core` import, and add `  imports: [RouterLink],` right after the line `  selector: 'app-about',`.
+  4. In `src/app/features/about/about.component.html`, right **before** the line `<section class="contact credits">`, insert:
+     ```html
+     <section class="contact help-link">
+       <p>New to Campsites? <a routerLink="/help">How to use Campsites</a>.</p>
+     </section>
+     ```
+  5. In `src/app/features/about/about.component.scss`, inside `.contact { … }`, change the selector line `  &.credits {` to the two lines `  &.credits,` and `  &.help-link {` (both sections then have no top padding).
+
+- [ ] **Step 3: Verify.**
+  ```bash
+  npx ng lint
+  # expect: "All files pass linting."
+  for i in 1 2 3; do npx ng build --configuration production,local && break; echo "build failed (try $i)"; sleep 20; done
+  # expect: "Application bundle generation complete" within three tries, no errors (the existing initial-budget warning is fine; "Inlining of fonts failed" is a network blip, retried)
+  node ralphloop/help-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: seven lines starting PASS (1–7), then "HELP CHECK PASSED: all 7.", then "exit 0" (on "exit 2", run it once more, as in Step 1)
+  node ralphloop/header-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "HEADER CHECK PASSED: 7 of 7.", then "exit 0" (the "?" is a .nav-pill, so contrast, tap size and fit judge it too)
+  node ralphloop/saved-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "SAVED CHECK PASSED: all 7.", then "exit 0" (Task 14 unchanged; on "exit 2", run it once more)
+  node ralphloop/state-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "STATE CHECK PASSED: all 8.", then "exit 0" (Task 13 unchanged; on "exit 2", run it once more)
+  node ralphloop/map-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "MAP CHECK PASSED: 6 of 6.", then "exit 0" (Task 12 unchanged; on "exit 2", run it once more)
+  node ralphloop/scroll-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "SCROLL CHECK PASSED: 5 of 5.", then "exit 0" (Task 10 unchanged)
+  grep -cE 'rgba?\(' src/styles.scss
+  # expect: 1 (unchanged)
+  grep -nE '#[0-9a-fA-F]{3,8}\b' src/app/features/help/help.component.scss src/app/app.scss; echo "grep exit $?"
+  # expect: no matches, then "grep exit 1" (tokens only)
+  MB=$(git merge-base main HEAD) || { echo "BLOCKED: no merge base with main"; exit 1; }
+  git diff --name-only "$MB" -- . ':(exclude)ralphloop/task.md' ':(exclude)ralphloop/activity.md' | sort
+  # expect exactly these nine lines:
+  #   src/app/app.html
+  #   src/app/app.routes.ts
+  #   src/app/app.scss
+  #   src/app/features/about/about.component.html
+  #   src/app/features/about/about.component.scss
+  #   src/app/features/about/about.component.ts
+  #   src/app/features/help/help.component.html
+  #   src/app/features/help/help.component.scss
+  #   src/app/features/help/help.component.ts
+  git status --porcelain -- . ':(exclude)ralphloop/task.md' ':(exclude)ralphloop/activity.md'
+  # expect: nothing
+  bash ralphloop/app-check.sh
+  # expect: ends with "CONSOLE CHECK PASSED" (it now loads /help too; on a lone net::ERR_NETWORK_CHANGED, run it once more)
+  ```
+  Re-read spec 2 change #7 and spec 9's **Help**, and run `style-task.md`'s self-check.
+
+- [ ] **Step 4: Commit.** `git commit -m "Task 15: a Help page for non-technical users (spec 2 change #7, spec 9 Help)"`
+
+**QC (for Shawn, in the browser):**
+- Every page has a round **?** next to Sign in / Account in the header. It opens **Help**. The header still fits on one row on a laptop, and nothing scrolls sideways on a phone.
+- Help reads clearly to someone non-technical: nine short how-tos, each a few numbered steps, with the buttons named exactly as on screen. "Jump to a question" takes you to each one, and "Back to top" brings you back.
+- About Us has "New to Campsites? How to use Campsites."
+- Try two or three how-tos on the Finder, word for word: do the steps work?
+
+---
+
 ## Out of Scope (this plan)
 
 - V1.1's own Supabase cloud project, its Vercel site, and production settings (by hand, later, when V1.1 is ready).
 - Unit and end-to-end tests (dropped).
 - Any change to the database, edge functions or their tests.
 - V1.2 ideas: showing campground attributes to users, moderator powers, and a dark palette.
+- Task 15 leaves out: screenshots, search, videos, interactive tours, tips that pop up on other pages, and help text inside other pages (design non-goals).
 - Task 14 leaves out: sharing saved filters, alerts, a default filter on open, renaming, reordering, saving a location or map position, an advanced search page with OR between filter sets (design non-goals), and every database change (hand-written, `0028`, PR #61).
 - Task 13 leaves out: the sync itself and every database change (hand-written, `0025`–`0026`, PR #56), an admin screen for sync runs, a "Website" label for OSM links (they use the existing Reserve button), state-park boundaries for campgrounds with no operator tag (design phase 2), and showing amenities on the card.
 - Task 12 leaves out: hiding the header, browser fullscreen, a details panel on the map, saving the choice to the account, and any other change to the list, filters or map look (spec 3, change #13).
@@ -4273,6 +4605,28 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
 ---
 
 ## Self-Review Notes
+
+Task 15 (Lisa, 2026-11-29, ralph-architect; decisions in `docs/superpowers/reviews/2026-11-29-architect-decisions.md`):
+- **Every file was built and judged before it went in here**, and the three new files are generated from the tested ones. Steps 1–2 were applied to `main` (`07f0ad4`) on a throwaway stack on Ralph (553xx, dev seed): lint clean; `app-check.sh` CONSOLE CHECK PASSED (16 loads, `/help` included); help 7/7, header 7/7, saved 7/7, state 8, map 6, scroll 5. Applying the snippet edits to `main`'s `app.scss`, `app.html` and `about.component.html` reproduces the tested files byte for byte. Then `src/` was put back to `main`. Hashes (sha256, first 12): `src/app/features/help/help.component.ts` 796d544b8baf; `src/app/features/help/help.component.html` 8a6036fa4d4a; `src/app/features/help/help.component.scss` 62417a2cb218; `src/app/app.html` 53bf156b821d; `src/app/app.scss` 33fd8ab7c69b; `src/app/app.routes.ts` d7d063a477bd; `src/app/features/about/about.component.ts` 46f6a49eec64; `src/app/features/about/about.component.html` da6d8054e021; `src/app/features/about/about.component.scss` f88bd629fa24; `ralphloop/help-check.mjs` c234b0ad619a; 
+- **The red check is real:** `main`'s build fails `help-check` 1–5 (exit 1; on `main` `/help` is the 404 page).
+- **Plan adversary round 1** (`docs/superpowers/reviews/2026-11-29-plan-adversary-r1.md`; 2 High, 2 Med, 4 Low): all fixed.
+  - **F1:** only labels a reader can see are named. The map switch is "the square button…", the stop order is "the up and down arrows", and the trip button is **Delete trip**.
+  - **F2:** blocked location shows the boxes directly; "View details ▸" is on the Finder only; a retired campground can't join any trip.
+  - **F3:** case 4 now requires a whole, visible string literal (not an aria-label/title/placeholder/alt, in any of the build's quote styles).
+  - **F4:** the tightening runs to 1300px, and case 1 proves one row at 1250 and 1290 (D7).
+  - **F5:** case 3 covers the middle link, focus on "Back to top", and a direct `/help#saved`.
+  - **F6:** links are `/help#<id>`, and a direct load scrolls to the section.
+  - **F7:** the missing steps (Sign Up, Send reset link, Update Password, Trips → Open, the note box, tapping a list card).
+  - **F8:** spec 2 change #7 is its own section; the reference is spec 9 Help; CLAUDE.md lists Help.
+- **Break-tests, each alone on the reference (all caught):**
+  - B1, "Save Name" renamed → case 4;
+  - B2, no `width: 44px` → case 1;
+  - B3, no `scrollIntoView` → case 3;
+  - B4, no About link → case 5;
+  - B5, no tightening → `header-check` case 7;
+  - B6, the screen-reader-only "Enlarge map" in bold → case 4;
+  - B7, no scrolling on a direct load → case 3;
+  - B8, tightening only to 1240px → case 1 (the header wraps at 1250px as the admin).
 
 Task 14 (Lisa, 2026-11-27, ralph-architect; decisions in `docs/superpowers/reviews/2026-11-27-architect-decisions.md`):
 - **Every file was built and judged before it went in here**, generated from the tested files themselves: Steps 1–2 applied to `main` (`6f11b4f`) on a throwaway stack on Ralph (553xx, dev seed with `0028` and `seed-osm.sql`): lint clean, `app-check.sh` CONSOLE CHECK PASSED (15 loads; one earlier run hit `net::ERR_NETWORK_CHANGED` and passed on the rerun), `saved-check.mjs` 7 of 7, `state-check` 8, `map-check` 6 (after network-blip reruns), `scroll-check` 5, `header-check` 7. Then `src/` was put back to `main`.
