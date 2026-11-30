@@ -337,3 +337,13 @@ RATIFIED: Task 13
 - Step 4 (Commit): checkpoint commits already hold all nine files (confirmed in `git log main..HEAD --stat`); nothing to commit, no empty commit made. Step ticked.
 
 TASK 15 COMPLETE
+
+## Task 15, ratify
+What I ran: the Step 3 checks on this branch's final state. `bash ralphloop/app-check.sh` passed: lint, the production build, and CONSOLE CHECK PASSED with 16 page loads, /help included. On that production build: help-check 7/7 (exit 0), header-check 7/7, saved-check 7/7, state-check 8/8, map-check 6/6 and scroll-check 5/5, each exit 0. The colour checks passed too: `grep -cE 'rgba?\(' src/styles.scss` gives 1, and there are no hex values in help.component.scss or app.scss (grep exit 1). I didn't re-run the Step 1 red check, because src/ already differs from main. The plan records that main's build fails cases 1-5.
+
+Scope and contract: `git diff --name-only main..HEAD`, leaving out activity.md, lists exactly the nine planned files plus ralphloop/task.md. The task.md changes are only the four Step checkboxes. Nothing changed under supabase/, vercel.json, scripts/, config.toml or src/environments/. No env file or test was added or changed. `git status` is clean apart from the read-only activity.md placeholder. I checked all nine source files and ralphloop/help-check.mjs against the sha256 prefixes in the plan's Self-Review Notes. Every one matches byte for byte (796d544b8baf, 8a6036fa4d4a, 62417a2cb218, 53bf156b821d, 33fd8ab7c69b, d7d063a477bd, 46f6a49eec64, da6d8054e021, f88bd629fa24, c234b0ad619a). So the code is the reference Shawn's architect tested, and the loop's check script wasn't edited. The route `help` (title "Help") sits right before `**`.
+
+What I tried to break: this task adds no data access and no guards, so the user-role attacks don't apply. /help is a public page of static text. The jump code only uses querySelector for ids on the fixed SECTIONS list (or "top"), so a made-up URL hash can't inject a selector. No console error is hidden: the diff adds no catch block and no console override. The added features are only those spec 2 change #7 and spec 9 Help ask for. I found no defect.
+
+For the person merging: a merge to main deploys to production (the task says doloop only). Do the QC list in the browser, especially following two or three how-tos word for word on the Finder.
+RATIFIED: Task 15
