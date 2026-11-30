@@ -66,6 +66,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/about/about.component').then((m) => m.AboutComponent),
   },
   {
+    path: 'help',
+    title: 'Help',
+    loadComponent: () => import('./features/help/help.component').then((m) => m.HelpComponent),
+  },
+  {
     path: '**',
     title: 'Page not found',
     loadComponent: () => import('./features/not-found/not-found.component').then((m) => m.NotFoundComponent),
