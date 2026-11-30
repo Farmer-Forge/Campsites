@@ -4538,7 +4538,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
      ```
   5. In `src/app/features/about/about.component.scss`, inside `.contact { … }`, change the selector line `  &.credits {` to the two lines `  &.credits,` and `  &.help-link {` (both sections then have no top padding).
 
-- [ ] **Step 3: Verify.**
+- [x] **Step 3: Verify.**
   ```bash
   npx ng lint
   # expect: "All files pass linting."
