@@ -4579,7 +4579,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
   ```
   Re-read spec 2 change #7 and spec 9's **Help**, and run `style-task.md`'s self-check.
 
-- [ ] **Step 4: Commit.** `git commit -m "Task 15: a Help page for non-technical users (spec 2 change #7, spec 9 Help)"`
+- [x] **Step 4: Commit.** `git commit -m "Task 15: a Help page for non-technical users (spec 2 change #7, spec 9 Help)"`
 
 **QC (for Shawn, in the browser):**
 - Every page has a round **?** next to Sign in / Account in the header. It opens **Help**. The header still fits on one row on a laptop, and nothing scrolls sideways on a phone.

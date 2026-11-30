@@ -332,3 +332,8 @@ RATIFIED: Task 13
 
 ## Task 15, call 3
 - Step 3 (Verify): ng lint clean; production build OK; help-check 7 of 7, header-check 7 of 7, saved-check 7 of 7, state-check 8 of 8, map-check 6 of 6, scroll-check 5 of 5 (all exit 0); styles.scss rgba count 1; no hex in help.component.scss or app.scss (grep exit 1); the diff lists exactly the nine planned files; no uncommitted app files; app-check.sh "CONSOLE CHECK PASSED: 16 page loads". Style self-check unchanged from Steps 1–2 (no new patterns, tokens only).
+
+## Task 15, call 4
+- Step 4 (Commit): checkpoint commits already hold all nine files (confirmed in `git log main..HEAD --stat`); nothing to commit, no empty commit made. Step ticked.
+
+TASK 15 COMPLETE
