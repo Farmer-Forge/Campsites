@@ -1,0 +1,31 @@
+:host {
+  display: block;
+}
+
+.help {
+  max-width: 760px;
+}
+
+.intro {
+  margin: 0;
+  font-size: 17px;
+}
+
+.jump-list,
+.steps {
+  margin: 0;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.jump-list a,
+.back-to-top {
+  font-weight: 700;
+}
+
+.back-to-top {
+  align-self: flex-start;
+  font-size: 14px;
+}

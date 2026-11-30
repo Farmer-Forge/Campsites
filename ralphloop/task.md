@@ -4268,7 +4268,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
 
 **Check script:** `ralphloop/help-check.mjs` (Lisa, 2026-11-29; the loop's, so never edit it). It loads the production build in headless Chromium against the local stack and the dev seed and judges seven cases: 1 the header's "?" (`a.nav-help`) is on every page tried (signed out at 1280px and 390px, the admin at 1280px), named "Help", links to `/help`, is at least 44×44px, clicking it opens Help, and as the admin the header stays one row at 1250px and 1290px; 2 the Help page's tab title "Help · Campsites · Forge Outdoors", its h1 "Help", the nine sections in order each with numbered steps and a "Back to top", and "Jump to a question" listing exactly those nine as `/help#<id>`; 3 the middle and the last jump links each bring their heading into view and focus it, "Back to top" brings the h1 back and focuses it, and opening `/help#saved` directly shows that section; 4 every bold name on the Help page (except Allow, heart and +) is visible text in the built app (a whole string literal, outside the Help chunk, not an aria-label/title/placeholder/alt value), so a renamed button or a screen-reader-only name fails it; 5 About Us links to `/help` ("How to use Campsites") and Help's email equals About's; 6 no sideways scroll at 390px; 7 no console errors. `console-check.mjs` now also loads `/help` (it's the 404 page until this task, which has no console errors). Exit 0 all pass, 1 a case fails, 2 the check couldn't run.
 
-- [ ] **Step 1: Prove the check fails, then add the Help page and its route.**
+- [x] **Step 1: Prove the check fails, then add the Help page and its route.**
   **First, the red check.** Write the local environment (Global Constraints, **Local settings**). Then, **only if `src/` still matches `main`** (on a retry or a resumed step it has already changed, so skip to "Then"):
   ```bash
   MB=$(git merge-base main HEAD) || { echo "BLOCKED: no merge base with main"; exit 1; }
@@ -4500,7 +4500,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
        },
      ```
 
-- [ ] **Step 2: The header "?" and the About Us link.**
+- [x] **Step 2: The header "?" and the About Us link.**
   1. In `src/app/app.html`, right after the line `  <div class="nav-user">`, insert (before the `@if (supabase.session())`, so everyone gets it):
      ```html
          <a class="nav-pill nav-help" routerLink="/help" routerLinkActive="active" aria-label="Help" title="Help">?</a>
@@ -4538,7 +4538,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
      ```
   5. In `src/app/features/about/about.component.scss`, inside `.contact { … }`, change the selector line `  &.credits {` to the two lines `  &.credits,` and `  &.help-link {` (both sections then have no top padding).
 
-- [ ] **Step 3: Verify.**
+- [x] **Step 3: Verify.**
   ```bash
   npx ng lint
   # expect: "All files pass linting."
@@ -4579,7 +4579,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
   ```
   Re-read spec 2 change #7 and spec 9's **Help**, and run `style-task.md`'s self-check.
 
-- [ ] **Step 4: Commit.** `git commit -m "Task 15: a Help page for non-technical users (spec 2 change #7, spec 9 Help)"`
+- [x] **Step 4: Commit.** `git commit -m "Task 15: a Help page for non-technical users (spec 2 change #7, spec 9 Help)"`
 
 **QC (for Shawn, in the browser):**
 - Every page has a round **?** next to Sign in / Account in the header. It opens **Help**. The header still fits on one row on a laptop, and nothing scrolls sideways on a phone.

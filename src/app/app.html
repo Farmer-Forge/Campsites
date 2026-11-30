@@ -11,6 +11,7 @@
     <a class="nav-link" routerLink="/about" routerLinkActive="active">About Us</a>
   </div>
   <div class="nav-user">
+    <a class="nav-pill nav-help" routerLink="/help" routerLinkActive="active" aria-label="Help" title="Help">?</a>
     @if (supabase.session()) {
       <a class="nav-pill" routerLink="/account" routerLinkActive="active">Account</a>
       @if (userService.profile()?.role === 'admin') {

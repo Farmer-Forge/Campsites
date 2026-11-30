@@ -1,0 +1,114 @@
+<div class="rt-content help">
+  <h1 class="rt-title" id="top" tabindex="-1">Help</h1>
+  <p class="intro">Quick how-tos for Forge Outdoors · Campsites.</p>
+
+  <nav class="rt-page-card" aria-label="Jump to a question">
+    <h2 class="rt-heading">Jump to a question</h2>
+    <ul class="jump-list">
+      @for (section of sections; track section.id) {
+        <li>
+          <a [href]="'/help#' + section.id" (click)="jump($event, section.id)">{{ section.title }}</a>
+        </li>
+      }
+    </ul>
+  </nav>
+
+  <section class="rt-page-card" aria-labelledby="find">
+    <h2 class="rt-heading" id="find" tabindex="-1">Find campgrounds near me</h2>
+    <ol class="steps">
+      <li>Open the <strong>Finder</strong>. When your browser asks to use your location, choose <strong>Allow</strong>. The nearest campgrounds are listed first, with how many miles away they are.</li>
+      <li>Location blocked? The Finder shows two boxes instead, for a latitude and a longitude. Type them and press <strong>Search this location</strong>. Don't know them? Search the web for "your town coordinates".</li>
+      <li>Want to look somewhere else? Choose <strong>Change location</strong>, type the latitude and longitude, and press <strong>Search this location</strong>.</li>
+      <li>On a computer you can also right-click any spot on the Finder's map and choose <strong>Search from here</strong>.</li>
+      <li><strong>Use my device location</strong> takes you back to where you are.</li>
+    </ol>
+    <a class="back-to-top" href="/help#top" (click)="jump($event, 'top')">Back to top</a>
+  </section>
+
+  <section class="rt-page-card" aria-labelledby="filters">
+    <h2 class="rt-heading" id="filters" tabindex="-1">Narrow the list</h2>
+    <ol class="steps">
+      <li>The <strong>AGENCY</strong> buttons are who runs the campground: <strong>NPS</strong> (National Park Service), <strong>USFS</strong> (Forest Service), <strong>BLM</strong> (Bureau of Land Management), <strong>USACE</strong> (Army Corps of Engineers), <strong>FWS</strong> (Fish &amp; Wildlife Service) and <strong>STATE</strong> (state parks and state forests). Tap one to turn it off or back on.</li>
+      <li><strong>WHERE</strong> picks the states or regions you want.</li>
+      <li><strong>PARK</strong> picks national parks. Keep <strong>Not in a national park</strong> ticked to also see campgrounds outside the national parks, like state parks and national forests.</li>
+      <li><strong>MILES FROM ME</strong> keeps only campgrounds within that distance.</li>
+      <li><strong>Reset filters</strong> puts everything back the way it started.</li>
+    </ol>
+    <a class="back-to-top" href="/help#top" (click)="jump($event, 'top')">Back to top</a>
+  </section>
+
+  <section class="rt-page-card" aria-labelledby="saved">
+    <h2 class="rt-heading" id="saved" tabindex="-1">Save my filters and use them again</h2>
+    <ol class="steps">
+      <li><strong>Sign in</strong> first.</li>
+      <li>Set the filters the way you like them.</li>
+      <li>Open <strong>Saved</strong>, choose <strong>Save current filters…</strong>, type a name and press <strong>Save</strong>.</li>
+      <li>Next time, open <strong>Saved</strong> and tap the name. Your filters come back and the map moves to show the campgrounds.</li>
+      <li>The <strong>✕</strong> next to a name deletes it. You can keep up to 20.</li>
+    </ol>
+    <a class="back-to-top" href="/help#top" (click)="jump($event, 'top')">Back to top</a>
+  </section>
+
+  <section class="rt-page-card" aria-labelledby="map">
+    <h2 class="rt-heading" id="map" tabindex="-1">Use the map and the list</h2>
+    <ol class="steps">
+      <li>Tap a campground in the list to open its details: its description, <strong>Reserve on recreation.gov</strong> (or <strong>Visit website</strong> for state campgrounds) and <strong>Directions</strong>. Tap it again to close them.</li>
+      <li>On the map, a circle with a number is a group of campgrounds close together. Tap it to zoom in.</li>
+      <li>Tap a pin to see the campground's name. On the Finder's map, <strong>View details ▸</strong> then opens it in the list.</li>
+      <li>The square button at the top right of the map makes the map bigger and hides the list. Press it again to bring the list back.</li>
+    </ol>
+    <a class="back-to-top" href="/help#top" (click)="jump($event, 'top')">Back to top</a>
+  </section>
+
+  <section class="rt-page-card" aria-labelledby="favorites">
+    <h2 class="rt-heading" id="favorites" tabindex="-1">Keep favorites</h2>
+    <ol class="steps">
+      <li><strong>Sign in</strong> first.</li>
+      <li>Tap the <strong>heart</strong> on any campground. It's saved on your <strong>Favorites</strong> page.</li>
+      <li>On <strong>Favorites</strong>, type in the "Add a note" box under a campground to keep a note, like "arrive before dark".</li>
+      <li>Tap the heart again to take it off your favorites.</li>
+    </ol>
+    <a class="back-to-top" href="/help#top" (click)="jump($event, 'top')">Back to top</a>
+  </section>
+
+  <section class="rt-page-card" aria-labelledby="trips">
+    <h2 class="rt-heading" id="trips" tabindex="-1">Plan a trip</h2>
+    <ol class="steps">
+      <li><strong>Sign in</strong> first.</li>
+      <li>From <strong>Favorites</strong>: choose <strong>Plan a trip</strong>, tick the campgrounds you want as stops, type a name for the trip and press <strong>Save Trip</strong>.</li>
+      <li>Or tap the <strong>+</strong> next to any campground, then pick one of your trips, or type a new trip name and press <strong>Create &amp; Add</strong>.</li>
+      <li>To change a trip, open <strong>Trips</strong> and press <strong>Open</strong> next to it.</li>
+      <li>On the trip's page, the up and down arrows change the order of the stops, and <strong>Remove</strong> takes a stop out. To add one of your favorites, pick it in <strong>Choose a favorite to add...</strong> and press <strong>Add</strong>.</li>
+      <li><strong>Rename</strong> changes the trip's name, and <strong>Delete trip</strong> deletes it.</li>
+    </ol>
+    <a class="back-to-top" href="/help#top" (click)="jump($event, 'top')">Back to top</a>
+  </section>
+
+  <section class="rt-page-card" aria-labelledby="account">
+    <h2 class="rt-heading" id="account" tabindex="-1">My account</h2>
+    <ol class="steps">
+      <li>Choose <strong>Sign in</strong> at the top of the page. New here? Choose <strong>Need an account? Sign up</strong>, type a display name, your email and a password, and press <strong>Sign Up</strong>. Then check your email to verify your account.</li>
+      <li>Forgot your password? Choose <strong>Forgot password?</strong>, type your email and press <strong>Send reset link</strong>. We'll email you a link to pick a new one.</li>
+      <li>On <strong>Account</strong> you can change your display name (then <strong>Save Name</strong>), type a new password twice (then <strong>Update Password</strong>), or <strong>Delete Account</strong>.</li>
+    </ol>
+    <a class="back-to-top" href="/help#top" (click)="jump($event, 'top')">Back to top</a>
+  </section>
+
+  <section class="rt-page-card" aria-labelledby="no-longer-listed">
+    <h2 class="rt-heading" id="no-longer-listed" tabindex="-1">What does “No longer listed” mean?</h2>
+    <ol class="steps">
+      <li>The place we get that campground from doesn't list it anymore. It may have closed or changed its name.</li>
+      <li>It stays in your favorites and trips, but you can't add it to a trip.</li>
+      <li>Check with the campground before you go.</li>
+    </ol>
+    <a class="back-to-top" href="/help#top" (click)="jump($event, 'top')">Back to top</a>
+  </section>
+
+  <section class="rt-page-card" aria-labelledby="contact">
+    <h2 class="rt-heading" id="contact" tabindex="-1">Still stuck?</h2>
+    <ol class="steps">
+      <li>Email us at <a class="admin-email" [href]="'mailto:' + adminEmail">{{ adminEmail }}</a> and tell us what you were trying to do.</li>
+    </ol>
+    <a class="back-to-top" href="/help#top" (click)="jump($event, 'top')">Back to top</a>
+  </section>
+</div>
