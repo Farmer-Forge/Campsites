@@ -4500,7 +4500,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
        },
      ```
 
-- [ ] **Step 2: The header "?" and the About Us link.**
+- [x] **Step 2: The header "?" and the About Us link.**
   1. In `src/app/app.html`, right after the line `  <div class="nav-user">`, insert (before the `@if (supabase.session())`, so everyone gets it):
      ```html
          <a class="nav-pill nav-help" routerLink="/help" routerLinkActive="active" aria-label="Help" title="Help">?</a>

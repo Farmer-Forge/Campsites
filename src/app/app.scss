@@ -92,6 +92,14 @@
   }
 }
 
+.nav-help {
+  justify-content: center;
+  width: 44px;
+  padding: 0;
+  font-size: 20px;
+  letter-spacing: 0;
+}
+
 .nav-user {
   margin-left: auto;
   display: flex;
@@ -113,6 +121,16 @@
 @media (640px < width < 1240px) {
   .section-label {
     display: none;
+  }
+}
+
+/* The pills tighten a little below 1300px (room for the Help "?", spec 2 change #7): from 1240px
+   the section label is back, and the admin's header needs the room up to about 1265px. */
+@media (640px < width < 1300px) {
+  .nav-link,
+  .nav-pill:not(.nav-help) {
+    padding: 0 9px;
+    letter-spacing: 0.5px;
   }
 }
 

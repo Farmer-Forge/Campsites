@@ -46,7 +46,8 @@
 .contact {
   padding: 48px 32px;
 
-  &.credits {
+  &.credits,
+  &.help-link {
     padding-top: 0;
   }
   display: flex;

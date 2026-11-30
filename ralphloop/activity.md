@@ -325,3 +325,7 @@ RATIFIED: Task 13
 ## Task 15, call 1
 - Step 1: red check first run gave FAIL 1–5, PASS 6–7, "HELP CHECK FAILED: 5 of 7", exit 1, as expected. Created the Help component (.ts, .html, .scss) from the plan's snippets and added the `help` route before `**`.
 - Verified: app-check.sh "CONSOLE CHECK PASSED: 16 page loads"; help-check now passes 2, 3, 4, 6, 7; 1 and 5 still fail (header "?" and About link are Step 2).
+
+## Task 15, call 2
+- Step 2: added the header "?" (`a.nav-pill.nav-help`) in app.html, `.nav-help` and the <1300px pill-tightening media block in app.scss, the `RouterLink` import and "How to use Campsites" section on About (+ `&.help-link` in its scss). Scripted exact-match edits, each applied once. No new colours or one-off styles.
+- Verified: app-check.sh "CONSOLE CHECK PASSED: 16 page loads"; help-check.mjs "HELP CHECK PASSED: all 7" (exit 0).
