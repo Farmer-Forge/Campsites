@@ -5,7 +5,7 @@
 //      1280px and 390px, the admin at 1280px), named "Help", linking to /help, at least 44px both
 //      ways, and clicking it opens the Help page; as the admin the header stays one row (at most
 //      100px) at 1250px and 1290px, just above the section label's 1240px breakpoint.
-//   2. The Help page: tab title "Help · Campsites · Forge Outdoors", an h1 "Help", the nine
+//   2. The Help page: tab title "How to Use Campsites · Forge Outdoors" (Task 16), an h1 "Help", the nine
 //      sections (find, filters, saved, map, favorites, trips, account, no-longer-listed, contact),
 //      in that order, each with a numbered list of steps and a "Back to top" link; "Jump to a
 //      question" lists exactly those nine, in order, each linking to /help#<id>.
@@ -56,7 +56,7 @@ const PHONE = { width: 390, height: 844 };
 const SETTLE_MS = 700;
 const KEY = `sb-${new URL(API).hostname.split('.')[0]}-auth-token`;
 const SECTIONS = ['find', 'filters', 'saved', 'map', 'favorites', 'trips', 'account', 'no-longer-listed', 'contact'];
-const TITLE = 'Help · Campsites · Forge Outdoors';
+const TITLE = 'How to Use Campsites · Forge Outdoors';
 const NOT_LABELS = new Set(['Allow', 'heart', '+']);
 // The build quotes strings with ", ' or ` (template literals), so all three count.
 const ATTR_BEFORE = /["'`](?:aria-label|title|placeholder|alt)["'`]\s*,\s*(?:[^,;)]*[?:]\s*)?$|\.(?:title|ariaLabel|placeholder)\s*=\s*(?:[^;]*[?:]\s*)?$/;

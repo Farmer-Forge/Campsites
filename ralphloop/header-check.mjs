@@ -1,7 +1,8 @@
 // HEADER CHECK — task.md Task 11 (spec 2, change #6: Forge Outdoors · Campsites).
 // Loads the app's production build in headless Chromium and checks the rebranded header:
-//   1. Tab titles: "Campsites · Forge Outdoors" on the Finder; "<page> · Campsites · Forge Outdoors"
-//      on every other route (all eleven titled routes, plus Sign in after the guard's redirect).
+//   1. Tab titles: "<page> · Campsites · Forge Outdoors" on every route that isn't a public page
+//      (the titled routes, plus Sign in after the guard's redirect); the public pages' own search
+//      titles on the Finder and About Us (Task 16; design 2026-11-30, §7).
 //   2. Brand: one link to "/" holding the badge (loaded from /forge-outdoors-badge.svg, 60px wide,
 //      40px on a phone) and the wordmark "Forge Outdoors"; the section label "Campsites".
 //   3. The old name: "Campsite Finder" appears nowhere on the Finder or the About page.
@@ -271,8 +272,8 @@ const CASES = [
     '1 titles',
     () => {
       const want = {
-        'anon-wide': ['/', SUFFIX],
-        'anon-about': ['/about', `About Us · ${SUFFIX}`],
+        'anon-wide': ['/', 'Campground Finder: Federal & State Campgrounds Near You'],
+        'anon-about': ['/about', 'About Campsites · Forge Outdoors'],
         'anon-favorites': ['/login', `Sign in · ${SUFFIX}`],
         'anon-404': ['/no-such-page', `Page not found · ${SUFFIX}`],
         'anon-login': ['/login', `Sign in · ${SUFFIX}`],
