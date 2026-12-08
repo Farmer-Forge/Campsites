@@ -58,14 +58,17 @@ DO THIS, IN ORDER:
    catch is a rejection.
 3. Read diff.patch for anything the plan did not call for. The schema is a
    fixed contract: ANY change under supabase/migrations/ or supabase/functions/
-   is a rejection. So is a change to vercel.json, scripts/write-env.mjs or
-   supabase/config.toml; a URL or key in src/environments/environment.ts; a
+   is a rejection. So is a change to scripts/write-env.mjs or
+   supabase/config.toml, or to vercel.json unless the task's own steps write
+   exactly that content (byte for byte; anything more is a rejection); a URL
+   or key in src/environments/environment.ts; a
    committed environment.local.ts or .env file; a console error silenced
    (an emptied catch, a console.error removed or overridden) instead of fixed;
    edited or deleted existing tests or weakened assertions; a style block the
    plan says to copy verbatim that doesn't match; private details (machine
    names, addresses, keys); features the specs don't ask for (V1.1 adds no
-   new features); or files outside the task's scope.
+   new features beyond those its specs and CLAUDE.md list as approved); or
+   files outside the task's scope.
 4. Write your verdict (see RESULT).
 
 RULES THAT KEEP YOU SAFE AND USEFUL:

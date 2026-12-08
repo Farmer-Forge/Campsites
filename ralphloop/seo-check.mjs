@@ -3,7 +3,7 @@
 // production build, against the local stack and the dev seed. The loop's own file: workers never
 // edit it.
 //
-//   node ralphloop/seo-check.mjs dist/campsite-finder/browser <16|17|18>
+//   node ralphloop/seo-check.mjs dist/campsite-finder/browser <16|17|18|19>
 //
 // It judges the cases of the task given and of the tasks before it, plus case 20 (console errors)
 // always. "Raw" means the HTML the server sends, read without running any JavaScript (what a
@@ -54,11 +54,18 @@
 //  16. In the browser, Utah's page boots without asking Supabase for its rows again (they come in
 //      the page), shows one h1, the list and a map; signed in, the map's popups offer no
 //      "Add to trip…".
-//  17. "Open Utah in the finder" leads to /?state=UT, and the finder's search asks for Utah only,
-//      at any distance, even over filters remembered from an earlier visit (near me, 50 miles,
-//      California).
+//  17. With location blocked and filters remembered from an earlier visit (NPS only, Yosemite,
+//      near me 50 miles, California), "Open Utah in the finder" (/?state=UT) searches at once, from
+//      a point in Utah: Utah only, every agency, every park, any distance; no location prompt; and
+//      ?state leaves the address.
 //  18. /campgrounds/narnia: raw 404; in the browser "Page not found · Campsites · Forge Outdoors".
 //  19. At 390px, Utah's page and the home page (location blocked) don't scroll sideways.
+// Task 19 (spec 2, change #8: the header says "Campsites", once)
+//  21. At 1440, 1280, 1024 and 390px signed out, and at 1440px signed in: no CAMPSITES section
+//      label; the header's visible words hold "Campsites" exactly once and never "Finder"; its first
+//      nav link reads "Campsites" and goes to "/". The not-found page's button reads "Back to
+//      Campsites". Help's first how-to (raw) begins "Open the Campsite Finder.", and Help has no
+//      bold "Finder".
 // Always
 //  20. No console errors on any page loaded in the browser (except /no-such-page's and
 //      /campgrounds/narnia's own 404).
@@ -78,8 +85,8 @@ const BUILD_DIR = process.argv[2];
 const TASK = Number(process.argv[3]);
 const API = process.env.SUPABASE_URL;
 const ANON = process.env.SUPABASE_ANON_KEY;
-if (!BUILD_DIR || ![16, 17, 18].includes(TASK) || !API || !ANON) {
-  console.error('usage: SUPABASE_URL=… SUPABASE_ANON_KEY=… node seo-check.mjs <build dir> <16|17|18>');
+if (!BUILD_DIR || ![16, 17, 18, 19].includes(TASK) || !API || !ANON) {
+  console.error('usage: SUPABASE_URL=… SUPABASE_ANON_KEY=… node seo-check.mjs <build dir> <16|17|18|19>');
   process.exit(2);
 }
 if (!existsSync(join(BUILD_DIR, 'index.html'))) {
@@ -287,6 +294,19 @@ const TAGS = () => ({
   navs: document.querySelectorAll('nav.app-nav').length,
   h1s: [...document.querySelectorAll('h1')].map((h) => h.textContent.trim()),
 });
+// Runs in the page: the header's visible words (case 21). innerText leaves out hidden elements and
+// gives the uppercase the CSS shows, so the matches ignore case.
+const HEADER_WORDS = () => {
+  const nav = document.querySelector('nav.app-nav');
+  const first = nav?.querySelector('.nav-link');
+  const words = nav?.innerText ?? '';
+  return {
+    label: Boolean(nav?.querySelector('.section-label')),
+    campsites: (words.match(/campsites?/gi) ?? []).length,
+    finder: /finder/i.test(words),
+    first: first ? { text: first.textContent.trim(), href: first.getAttribute('href') } : null,
+  };
+};
 // Runs in the page: sideways scroll of the page and of .app-main.
 const SIDEWAYS = () => {
   const main = document.querySelector('.app-main');
@@ -396,42 +416,78 @@ try {
     }
     results[16] = { bootCalls, ...state, popup };
 
-    // Case 17: "Open Utah in the finder".
-    // No such link (before Task 18 the page is "Page not found") is this case's FAIL, not a check that couldn't run.
-    rpcCalls.length = 0;
-    // Filters remembered from an earlier visit (near me, 50 miles, California): the link's state must win.
-    await page.evaluate(() =>
-      sessionStorage.setItem(
-        'campsite-finder.finder',
-        JSON.stringify({
-          location: { lat: 40.76, lng: -111.89 },
-          agencies: ['NPS', 'USFS', 'BLM', 'USACE', 'FWS', 'STATE'],
-          states: ['CA'],
-          regions: [],
-          parks: null,
-          nearMeEnabled: true,
-          radiusMiles: 50,
-          agenciesVersion: 2,
-        }),
-      ),
-    );
-    const finderLink = page.locator('a:has-text("Open Utah in the finder")').first();
-    const hasLink = (await finderLink.count()) > 0;
-    if (hasLink) {
-      await finderLink.click();
-      await page.waitForURL(/\/\?state=UT$/, { timeout: 10000 }).catch(() => {});
-      await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
-      await page.waitForTimeout(SETTLE_MS);
-    }
-    results[17] = { hasLink, url: page.url().replace(base, ''), calls: rpcCalls.map((b) => JSON.parse(b || '{}')) };
-
     const missing = await open(ctx, base, '/campgrounds/narnia', 'case18 /campgrounds/narnia');
     results[18] = await missing.evaluate(() => document.title);
     await ctx.close();
 
+    // Case 17: "Open Utah in the finder", for a visitor with location blocked and filters remembered from
+    // an earlier visit (NPS only, Yosemite, near me 50 miles, California). No such link (before Task 18 the
+    // page is "Page not found") is this case's FAIL, not a check that couldn't run.
+    {
+      const blocked = await newContext(browser, WIDE, { located: false });
+      const calls = [];
+      const p = await open(blocked, base, '/campgrounds/utah', 'case17 /campgrounds/utah', (pg) =>
+        pg.on('request', (r) => {
+          if (r.url().includes('/rpc/nearest_campgrounds')) calls.push(r.postData() ?? '');
+        }),
+      );
+      await p.evaluate(() =>
+        sessionStorage.setItem(
+          'campsite-finder.finder',
+          JSON.stringify({
+            location: { lat: 37.75, lng: -119.59 },
+            agencies: ['NPS'],
+            states: ['CA'],
+            regions: [],
+            parks: ['yose'],
+            nearMeEnabled: true,
+            radiusMiles: 50,
+            agenciesVersion: 2,
+          }),
+        ),
+      );
+      const link = p.locator('a:has-text("Open Utah in the finder")').first();
+      const hasLink = (await link.count()) > 0;
+      const href = hasLink ? await link.getAttribute('href') : null;
+      let after = null;
+      if (hasLink) {
+        calls.length = 0;
+        await link.click();
+        await p.waitForURL((u) => u.pathname === '/' && !u.search.includes('state'), { timeout: 10000 }).catch(() => {});
+        await p.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+        await p.waitForTimeout(SETTLE_MS);
+        after = await p.evaluate((prompt) => ({ prompt: document.body.innerText.includes(prompt) }), PROMPT);
+      }
+      results[17] = { hasLink, href, url: p.url().replace(base, ''), calls: calls.map((b) => JSON.parse(b || '{}')), after };
+      await blocked.close();
+    }
+
     const phone = await newContext(browser, PHONE);
     results.statePhone = await (await open(phone, base, '/campgrounds/utah', 'case19 utah 390')).evaluate(SIDEWAYS);
     await phone.close();
+  }
+
+  // ---- Task 19 ----
+  if (TASK >= 19) {
+    await get('/help');
+    const camper = await signIn(CAMPER);
+    results.header = {};
+    const sizes = [
+      ['1440', { width: 1440, height: 900 }, null],
+      ['1280', WIDE, null],
+      ['1024', { width: 1024, height: 800 }, null],
+      ['390', PHONE, null],
+      ['signed in 1440', { width: 1440, height: 900 }, camper],
+    ];
+    for (const [k, viewport, session] of sizes) {
+      const ctx = await newContext(browser, viewport, { session, located: false });
+      results.header[k] = await (await open(ctx, base, '/about', `case21 /about ${k}`)).evaluate(HEADER_WORDS);
+      if (k === '1280') {
+        const nf = await open(ctx, base, '/no-such-page', 'case21 /no-such-page');
+        results.notFoundLinks = await nf.evaluate(() => [...document.querySelectorAll('.app-main a')].map((a) => a.textContent.trim()));
+      }
+      await ctx.close();
+    }
   }
   results.raw = raw;
 } catch (err) {
@@ -684,9 +740,16 @@ if (TASK >= 18) {
     const last = r.calls[r.calls.length - 1];
     if (!r.hasLink) bad.push('no "Open Utah in the finder" link');
     else {
-      if (r.url !== '/?state=UT') bad.push(`landed on ${r.url}`);
+      if (r.href !== '/?state=UT') bad.push(`the link goes to ${r.href}`);
+      if (r.url !== '/') bad.push(`the address is ${r.url}, not / (?state should leave it once applied)`);
+      if (r.after?.prompt) bad.push('the finder asked for location instead of searching');
       if (!last) bad.push('the finder made no search');
-      else if (!same(last.state_filter, ['UT']) || last.max_distance_m !== EVERYWHERE) bad.push(`the search: ${JSON.stringify({ state_filter: last.state_filter, max_distance_m: last.max_distance_m })}`);
+      else {
+        const where = { state_filter: last.state_filter, max_distance_m: last.max_distance_m, agency_filter: last.agency_filter, park_filter: last.park_filter ?? null, at: [last.user_lat, last.user_lng] };
+        const inUtah = last.user_lat > 37 && last.user_lat < 42 && last.user_lng > -114.05 && last.user_lng < -109.04;
+        if (!same(last.state_filter, ['UT']) || last.max_distance_m !== EVERYWHERE || !same([...(last.agency_filter ?? [])].sort(), [...AGENCIES].sort()) || (last.park_filter ?? null) !== null || !inUtah)
+          bad.push(`the search: ${JSON.stringify(where)}`);
+      }
     }
     judge(17, 'Open in the finder', bad);
   }
@@ -709,6 +772,21 @@ if (TASK >= 18) {
     process.exit(2);
   }
   judge(20, 'no console errors', real);
+}
+if (TASK >= 19) {
+  const bad = [];
+  for (const [k, h] of Object.entries(results.header)) {
+    if (h.label) bad.push(`${k}: the CAMPSITES section label is still there`);
+    if (h.campsites !== 1) bad.push(`${k}: "Campsites" ${h.campsites} times in the header`);
+    if (h.finder) bad.push(`${k}: "Finder" in the header`);
+    if (h.first?.text !== 'Campsites' || h.first?.href !== '/') bad.push(`${k}: first nav link ${JSON.stringify(h.first)}`);
+  }
+  if (!results.notFoundLinks?.includes('Back to Campsites')) bad.push(`not-found links ${JSON.stringify(results.notFoundLinks)}`);
+  const help = raw['/help'].html;
+  const step = text(help.match(/id="find"[\s\S]*?<li\b[^>]*>([\s\S]*?)<\/li>/)?.[1] ?? '');
+  if (!step.startsWith('Open the Campsite Finder. ')) bad.push(`Help's first step: ${JSON.stringify(step.slice(0, 60))}`);
+  if (/<strong\b[^>]*>\s*Finder\s*<\/strong>/i.test(help)) bad.push('Help still names a bold "Finder"');
+  judge(21, 'the header says Campsites once', bad);
 }
 
 let failed = 0;

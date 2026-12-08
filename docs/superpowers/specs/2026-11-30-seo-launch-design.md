@@ -98,7 +98,7 @@ Marketing also wants the app on its new brand domain, `campsites.forgeoutdoors.a
   - An **"Open in the finder"** button.
   - The OSM credit whenever the page lists any State campground.
   - The map is browser-only (5.2).
-- **"Open in the finder"** links to `/?state={code}`, and the finder applies that as its Where filter on load. **This is new finder behaviour.** It's the only change to the finder beyond the guards and the home content. Lisa's call: only `state` is supported now, and a `state` in the URL wins over any finder state restored from an earlier visit.
+- **"Open in the finder"** links to `/?state={code}`, and the finder applies that as its Where filter on load. **This is new finder behaviour.** It's the only change to the finder beyond the guards and the home content. Lisa's call: only `state` is supported now. **Amended 2026-12-06 (Shawn, plan review F2–F3):** the link shows every campground in that state at once, from the middle of the state, so it needs no location. Filters restored from an earlier visit don't apply, and `?state` leaves the address once applied.
 - **JSON-LD:** an `ItemList` of `Campground` (name, geo, state, url = the reservation link or the state page).
 - **Neighbouring states:** a static map of land borders, kept in the repo. Alaska, Hawaii and DC link to their nearest few states.
 

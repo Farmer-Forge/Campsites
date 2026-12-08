@@ -4,7 +4,8 @@
 //      (the titled routes, plus Sign in after the guard's redirect); the public pages' own search
 //      titles on the Finder and About Us (Task 16; design 2026-11-30, §7).
 //   2. Brand: one link to "/" holding the badge (loaded from /forge-outdoors-badge.svg, 60px wide,
-//      40px on a phone) and the wordmark "Forge Outdoors"; the section label "Campsites".
+//      40px on a phone) and the wordmark "Forge Outdoors". (The CAMPSITES section label isn't
+//      required: Task 19 removes it, and seo-check case 21 judges the header's words from then on.)
 //   3. The old name: "Campsite Finder" appears nowhere on the Finder or the About page.
 //   4. Contrast: every nav link, user pill, nav button and the section label is at least 4.5:1
 //      against its own solid background, at rest, and each nav link and user pill on hover (1280px,
@@ -17,7 +18,8 @@
 //      Archivo, and the declared web fonts include Archivo and not Work Sans.
 //   7. Fit: at 390px nothing scrolls sideways (page or header); the header is one row (at most
 //      100px tall) at 1280px signed out and as the admin (the most items), at 1100px as the admin
-//      and at 1024px signed out (the CAMPSITES label gives way above 640px and below 1240px).
+//      and at 1024px signed out (until Task 19 the CAMPSITES label gives way above 640px and below
+//      1240px).
 // Pages: signed out at 1280px and 390px (/, plus /about, /favorites, /no-such-page, /login, /signup,
 // /forgot-password, /reset-password for titles), the admin on /trips at 1280px and 390px and on
 // /admin, /favorites, /account, the camper on their first trip.
@@ -170,7 +172,6 @@ const MEASURE = (tokenKeys) => {
       badgeLoaded: !!img && img.complete && img.naturalWidth > 0 && new URL(img.src).pathname === '/forge-outdoors-badge.svg',
       badgeWidth: img ? Math.round(img.getBoundingClientRect().width) : null,
       wordmark: brand?.querySelector('.wordmark')?.textContent.trim() ?? null,
-      label: nav.querySelector('.section-label')?.textContent.trim() ?? null,
     },
     oldName: /campsite finder/i.test(document.body.innerText) || /campsite finder/i.test(document.title),
     tokens: Object.fromEntries(
@@ -298,7 +299,7 @@ const CASES = [
       const bad = [];
       for (const [k, w] of [['anon-wide', 60], ['anon-phone', 40]]) {
         const b = seen[k].brand;
-        if (b.count !== 1 || b.href !== '/' || !b.badgeLoaded || Math.abs(b.badgeWidth - w) > 1 || b.wordmark !== 'Forge Outdoors' || b.label !== 'Campsites')
+        if (b.count !== 1 || b.href !== '/' || !b.badgeLoaded || Math.abs(b.badgeWidth - w) > 1 || b.wordmark !== 'Forge Outdoors')
           bad.push(`${k}: ${JSON.stringify(b)} (badge should be ${w}px)`);
       }
       return [bad.length === 0, bad];

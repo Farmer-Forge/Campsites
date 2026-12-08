@@ -227,6 +227,16 @@ Campsite Finder is now the **Campsites** section of **Forge Outdoors** (next to 
 
 This adds a nav item, which Change #6 otherwise doesn't. **A Help "?" in the header** (Shawn, 2026-11-28; design `~/plans/2026-11-29-campsites-help-page-design.md` on Lisa). The first item of the user pills, for everyone, signed in or not: `a.nav-pill.nav-help` to `/help`, a 44px round pill with a "?" (20px, no letter-spacing), named "Help" (`aria-label`, `title`); it takes the pills' colours, hover and active state. To keep one row at 1280px and 1100px as the admin and at 1024px signed out (`header-check.mjs`), the nav links and pills (not the "?") tighten between 640px and 1300px to `padding: 0 9px; letter-spacing: 0.5px` (Shawn's option A, 2026-11-29: the "?" cost about 50px for the admin at 1100px; the range runs to 1300px because the section label comes back at 1240px). The route `help` has the title "Help" (so the tab reads "Help · Campsites · Forge Outdoors").
 
+## Change #8: the header says "Campsites", once (Shawn, 2026-12-07)
+
+**The header never shows both "Campsites" and "Finder", and never says "Campsites" twice** (Shawn, 2026-12-07). This replaces Change #6's section label:
+1. The first nav link (to `/`) reads **"Campsites"** instead of "Finder".
+2. The **CAMPSITES section label is removed** (markup and styles), so "Campsites" appears once in the header, as that link, at every width. The pills' tightening between 640px and 1300px (Change #7) stays.
+3. The not-found page's button reads **"Back to Campsites"**.
+4. Help's first how-to opens "Open the Campsite Finder." (plain text, not a bold label).
+
+Nothing else changes. The search title "Campground Finder: …" (the SEO launch design, §7), Help's other mentions of the Finder, the Favorites empty text and the state pages' "Open <State> in the finder" all stay. So do the code names (`FinderComponent`, `features/finder/`). Built by Task 19.
+
 ## Decided
 
 - **Browser-tab icon** (Shawn, 2026-10-26): the Farmer-Forge icon, everywhere possible. `public/favicon.svg` is copied from the Farmer-Forge site (`~/ReactProjects/Farmer-Forge/public/favicon.svg`), and `index.html` links it as `<link rel="icon" type="image/svg+xml" href="favicon.svg">`. It replaces V1's `favicon.ico`, which was Angular's default logo. Browsers without SVG favicons (old Safari) show no icon.
