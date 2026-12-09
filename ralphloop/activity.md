@@ -355,3 +355,8 @@ RATIFIED: Task 15
 ## Task 16, call 2
 - Step 2: added core/seo.ts, rewrote BrandTitleStrategy (public tags for routes with data.seo, noindex otherwise), added HOME/ABOUT/HELP_SEO route data, and replaced vercel.json with the plan's exact content.
 - Verified: app-check.sh passes (lint, production build, CONSOLE CHECK PASSED 16 page loads).
+
+## Task 16, call 3
+- Step 3 (Verify): ng lint clean; production build OK with "Prerendered 3 static routes."; seo-check 16 passed all 4, header-check 7/7, help-check 7/7, saved-check 7/7, state-check 8/8, map-check 6/6, scroll-check 5/5 (all exit 0); the three prerendered/shell files exist; the diff lists exactly the 13 planned files; no uncommitted app files; app-check.sh "CONSOLE CHECK PASSED: 16 page loads".
+
+RESTORED: Task 16, call 3 changed 3 line(s) of task.md outside its own section; they were put back.
