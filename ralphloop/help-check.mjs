@@ -4,7 +4,8 @@
 //   1. The header's "?" (a.nav-pill.nav-help): exactly one, on every page tried (signed out at
 //      1280px and 390px, the admin at 1280px), named "Help", linking to /help, at least 44px both
 //      ways, and clicking it opens the Help page; as the admin the header stays one row (at most
-//      100px) at 1250px and 1290px, just above the section label's 1240px breakpoint.
+//      100px) at 1250px and 1290px, just above the section label's 1240px breakpoint (the label goes
+//      in Task 19).
 //   2. The Help page: tab title "How to Use Campsites · Forge Outdoors" (Task 16), an h1 "Help", the nine
 //      sections (find, filters, saved, map, favorites, trips, account, no-longer-listed, contact),
 //      in that order, each with a numbered list of steps and a "Back to top" link; "Jump to a

@@ -57,12 +57,14 @@
 //  17. With location blocked and filters remembered from an earlier visit (NPS only, Yosemite,
 //      near me 50 miles, California), "Open Utah in the finder" (/?state=UT) searches at once, from
 //      a point in Utah: Utah only, every agency, every park, any distance; no location prompt; and
-//      ?state leaves the address.
+//      ?state leaves the address. With location allowed, the same link searches from the visitor
+//      (Minneapolis), not Utah, and the tab remembers the visitor's location. /?state=zz loses ?state too.
 //  18. /campgrounds/narnia: raw 404; in the browser "Page not found · Campsites · Forge Outdoors".
 //  19. At 390px, Utah's page and the home page (location blocked) don't scroll sideways.
 // Task 19 (spec 2, change #8: the header says "Campsites", once)
 //  21. At 1440, 1280, 1024 and 390px signed out, and at 1440px signed in: no CAMPSITES section
-//      label; the header's visible words hold "Campsites" exactly once and never "Finder"; its first
+//      label; the header's words (visible, and its aria-label and title values) hold "Campsites"
+//      exactly once and never "Finder"; its first
 //      nav link reads "Campsites" and goes to "/". The not-found page's button reads "Back to
 //      Campsites". Help's first how-to (raw) begins "Open the Campsite Finder.", and Help has no
 //      bold "Finder".
@@ -299,7 +301,9 @@ const TAGS = () => ({
 const HEADER_WORDS = () => {
   const nav = document.querySelector('nav.app-nav');
   const first = nav?.querySelector('.nav-link');
-  const words = nav?.innerText ?? '';
+  // Visible words, and the words a screen reader hears from labels (the brand link's aria-label).
+  const labels = [...(nav?.querySelectorAll('[aria-label], [title]') ?? [])].map((e) => `${e.getAttribute('aria-label') ?? ''} ${e.getAttribute('title') ?? ''}`);
+  const words = [nav?.innerText ?? '', ...labels].join(' ');
   return {
     label: Boolean(nav?.querySelector('.section-label')),
     campsites: (words.match(/campsites?/gi) ?? []).length,
@@ -460,6 +464,29 @@ try {
       }
       results[17] = { hasLink, href, url: p.url().replace(base, ''), calls: calls.map((b) => JSON.parse(b || '{}')), after };
       await blocked.close();
+
+      // The same link for a visitor who allows location (HOME, Minneapolis): the search is from them.
+      const located = await newContext(browser, WIDE);
+      const lcalls = [];
+      const lp = await open(located, base, '/campgrounds/utah', 'case17 located /campgrounds/utah', (pg) =>
+        pg.on('request', (r) => {
+          if (r.url().includes('/rpc/nearest_campgrounds')) lcalls.push(r.postData() ?? '');
+        }),
+      );
+      const llink = lp.locator('a:has-text("Open Utah in the finder")').first();
+      let saved = null;
+      if ((await llink.count()) > 0) {
+        await llink.click();
+        await lp.waitForURL((u) => u.pathname === '/' && !u.search.includes('state'), { timeout: 10000 }).catch(() => {});
+        await lp.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+        await lp.waitForTimeout(SETTLE_MS);
+        saved = await lp.evaluate(() => JSON.parse(sessionStorage.getItem('campsite-finder.finder') ?? 'null')?.location ?? null);
+      }
+      results.located17 = { calls: lcalls.map((b) => JSON.parse(b || '{}')), saved };
+      const bogus = await open(located, base, '/?state=zz', 'case17 /?state=zz');
+      await bogus.waitForURL((u) => !u.search.includes('state'), { timeout: 10000 }).catch(() => {});
+      results.bogus17 = bogus.url().replace(base, '');
+      await located.close();
     }
 
     const phone = await newContext(browser, PHONE);
@@ -750,6 +777,15 @@ if (TASK >= 18) {
         if (!same(last.state_filter, ['UT']) || last.max_distance_m !== EVERYWHERE || !same([...(last.agency_filter ?? [])].sort(), [...AGENCIES].sort()) || (last.park_filter ?? null) !== null || !inUtah)
           bad.push(`the search: ${JSON.stringify(where)}`);
       }
+      const l = results.located17;
+      const llast = l.calls[l.calls.length - 1];
+      const near = (a, b) => Math.abs(a - b) < 0.01;
+      if (!llast) bad.push('location allowed: the finder made no search');
+      else if (!same(llast.state_filter, ['UT']) || !near(llast.user_lat, HOME.latitude) || !near(llast.user_lng, HOME.longitude))
+        bad.push(`location allowed: the search ran from ${JSON.stringify([llast.user_lat, llast.user_lng])} for ${JSON.stringify(llast.state_filter)}, not from the visitor for Utah`);
+      if (!l.saved || !near(l.saved.lat, HOME.latitude) || !near(l.saved.lng, HOME.longitude))
+        bad.push(`location allowed: the tab remembers ${JSON.stringify(l.saved)} as the visitor's location`);
+      if (results.bogus17 !== '/') bad.push(`/?state=zz: the address is ${results.bogus17}, not /`);
     }
     judge(17, 'Open in the finder', bad);
   }

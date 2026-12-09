@@ -5371,12 +5371,12 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
 - **The rows come from the same RPC the Finder uses** (all agencies, any distance, `state_filter` = the state), so a state page's count always equals what the Finder shows for that state.
 - **TransferState:** the prerender puts the rows in the page, so the browser draws the page from them without asking Supabase again (`seo-check` case 16). A prerender that can't load a state's rows **fails the build**, so an empty page never ships; in the browser a failed load shows a message instead.
 - **A state with no campgrounds** keeps its page (the home grid links all 51) but gets `noindex` (no `seo`), so a thin page isn't indexed.
-- **"Open <State> in the finder" (`/?state=UT`; Shawn, 2026-12-06)** shows every campground in that state at once, from the middle of the state, so it needs no location; filters remembered from an earlier visit don't apply, and `?state` leaves the address once applied, so a reload or the visitor's next filter isn't pulled back to the state.
+- **"Open <State> in the finder" (`/?state=UT`; Shawn, 2026-12-06)** shows every campground in that state at once. A visitor who already allows location searches from where they are; anyone else from the middle of the state, so no location prompt appears and the state's middle is never saved as a visitor's location (Lisa, 2026-12-08, code review). Filters remembered from an earlier visit don't apply, and `?state` leaves the address once read (an unknown code too), so a reload or the visitor's next filter isn't pulled back to the state.
 - **`tripActions = false` on state pages:** the popups' "Add to trip…" needs the Finder's trip picker, which a state page doesn't have.
 - **The title drops " | Campsites"** when it's over 60 characters (design §7).
 - **Page weight:** a big state's page carries its list three times (the list, the JSON-LD and the hand-off), California's about 850 KB of HTML (about 100 KB gzipped). Accepted for launch (decisions file D6).
 
-**Check script:** `ralphloop/seo-check.mjs … 18` (see Task 16) adds: **10** every state's page is prerendered, h1 "Campgrounds in <State>", the title, description start and canonical, no robots tag (or `noindex` with no campgrounds); **11** each page lists exactly the rows `nearest_campgrounds` returns for its state, "By who runs them" counts match per agency, and Utah's intro is exactly the design's sentence; **12** Utah's JSON-LD: one `ItemList` whose items match the list, each a `Campground` in `UT`; **13** nearby links (Utah: Arizona, Colorado, Idaho, Nevada, Wyoming; DC: Maryland, Virginia); **14** the OpenStreetMap credit exactly when a page lists a State campground; **15** the raw home page's "Browse by state" holds the 51 links in order; **16** in the browser, Utah's page boots without asking Supabase for its rows, with one h1, the list and a map, and signed-in popups offer no "Add to trip…"; **17** with location blocked and filters remembered from an earlier visit (NPS only, Yosemite, near me 50 miles, California), "Open Utah in the finder" (`/?state=UT`) searches at once from a point in Utah: Utah only, every agency, every park, any distance, no location prompt, and `?state` leaves the address; **18** `/campgrounds/narnia` is a raw 404 and "Page not found" in the browser; **19** no sideways scroll at 390px on Utah's page or the home page; and case 8's sitemap now expects the 51 state pages too.
+**Check script:** `ralphloop/seo-check.mjs … 18` (see Task 16) adds: **10** every state's page is prerendered, h1 "Campgrounds in <State>", the title, description start and canonical, no robots tag (or `noindex` with no campgrounds); **11** each page lists exactly the rows `nearest_campgrounds` returns for its state, "By who runs them" counts match per agency, and Utah's intro is exactly the design's sentence; **12** Utah's JSON-LD: one `ItemList` whose items match the list, each a `Campground` in `UT`; **13** nearby links (Utah: Arizona, Colorado, Idaho, Nevada, Wyoming; DC: Maryland, Virginia); **14** the OpenStreetMap credit exactly when a page lists a State campground; **15** the raw home page's "Browse by state" holds the 51 links in order; **16** in the browser, Utah's page boots without asking Supabase for its rows, with one h1, the list and a map, and signed-in popups offer no "Add to trip…"; **17** with location blocked and filters remembered from an earlier visit (NPS only, Yosemite, near me 50 miles, California), "Open Utah in the finder" (`/?state=UT`) searches at once from a point in Utah: Utah only, every agency, every park, any distance, no location prompt, and `?state` leaves the address; with location allowed, the same link searches Utah from the visitor (Minneapolis) and the tab remembers the visitor's location, not Utah's middle; `/?state=zz` loses `?state` too; **18** `/campgrounds/narnia` is a raw 404 and "Page not found" in the browser; **19** no sideways scroll at 390px on Utah's page or the home page; and case 8's sitemap now expects the 51 state pages too.
 
 - [ ] **Step 1: Prove the check fails, then add the state pages.**
   **First, the red check.** Write the local environment (Global Constraints, **Local settings**). Then, **only if `src/` still matches `main`** (on a retry or a resumed step it has already changed, so skip to "Then"):
@@ -6023,7 +6023,13 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
      with:
      ```ts
          if (!this.isBrowser) return;
-         const linked = STATE_BY_CODE.get(this.route.snapshot.queryParamMap.get('state')?.toUpperCase() ?? '');
+         // ?state (a state page's "Open <state> in the finder") leaves the address once read, valid or not,
+         // so a reload or a later filter change isn't pulled back to the state.
+         const stateParam = this.route.snapshot.queryParamMap.get('state');
+         if (stateParam !== null) {
+           void this.router.navigate([], { queryParams: { state: null }, queryParamsHandling: 'merge', replaceUrl: true });
+         }
+         const linked = STATE_BY_CODE.get(stateParam?.toUpperCase() ?? '');
          if (linked && ALL_STATES.includes(linked.code)) {
            this.openState(linked);
            return;
@@ -6038,16 +6044,17 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
      ```ts
        /**
         * "Open <state> in the finder" (design 2026-11-30, §5.6; Shawn, 2026-12-06): every campground in that
-        * state, at any distance, from the middle of the state (no location needed), with the map fitted to
-        * them. Filters remembered from an earlier visit don't apply, and ?state leaves the address, so a
-        * reload or a later filter change isn't pulled back to the state.
+        * state, at any distance, with the map fitted to them. A visitor who already allows location searches
+        * from where they are; anyone else from the middle of the state, so no location prompt appears and the
+        * state's middle never stands in for a known location. Filters remembered from an earlier visit don't apply.
         */
        private openState(state: UsState): void {
          this.selectedStates.set([state.code]);
          this.pendingFit = true;
-         void this.router.navigate([], { queryParams: { state: null }, queryParamsHandling: 'merge', replaceUrl: true });
          this.parksLoaded = this.loadParks(null);
-         void this.loadNearest(state.center);
+         void this.geolocation
+           .checkPermissionState()
+           .then((permission) => this.loadNearest(permission === 'granted' ? undefined : state.center));
        }
 
        private async loadParks(saved: string[] | null): Promise<void> {
@@ -6252,7 +6259,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
 - "Open Utah in the finder" shows all of Utah's campgrounds in the Finder right away, even with location blocked and even if you'd set other filters before; the address bar then shows just the site's address.
 - Try a small state (Delaware, Rhode Island) and DC: the page reads sensibly. View source on a state page: the list is in the source.
 
-**Launch checks (design §8; after Task 18 is live on `campsites.forgeoutdoors.app`; Lisa runs the commands, Shawn the browser tools):**
+**Launch checks (design §8). Not part of this task and not for the loop or ratify: Lisa runs them after Task 18's PR is merged and live on `campsites.forgeoutdoors.app`; Lisa runs the commands, Shawn the browser tools.**
 - `curl -s` of `/`, `/about`, `/help` and `/campgrounds/utah` shows each page's h1 and body text; Utah's count matches the Finder's for Utah.
 - `curl -sI /robots.txt` is `text/plain`; `/sitemap.xml` passes a sitemap validator; `curl -sI /nope` answers `404`.
 - Lighthouse (Chrome DevTools → Lighthouse → SEO) scores 95+ on `/`, `/about`, `/help` and `/campgrounds/utah`.
@@ -6264,20 +6271,21 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
 
 ## Task 19: The header says "Campsites", once (spec 2, change #8)
 
-> Added 2026-12-07 (Shawn, 2026-12-07: the header must never show both "Campsites" and "Finder", nor "Campsites" twice). Task 18 is done and merged. Frontend only. Read spec 2's **Change #8** first. The header's first nav link reads "Campsites" instead of "Finder", and the separate CAMPSITES section label goes, so the word appears once at every width; the not-found page's button reads "Back to Campsites"; Help's first how-to opens "Open the Campsite Finder." **Run this task with `doloop.sh` only, never `chain.sh`:** merging to `main` deploys to production.
+> Added 2026-12-07 (Shawn, 2026-12-07: the header must never show both "Campsites" and "Finder", nor "Campsites" twice). Task 18 is done and merged. Frontend only. Read spec 2's **Change #8** first. The header's first nav link reads "Campsites" instead of "Finder", and the separate CAMPSITES section label goes, so the word appears once at every width (the brand link's screen-reader label drops it too); the not-found page's button reads "Back to Campsites"; Help's first how-to opens "Open the Campsite Finder." **Run this task with `doloop.sh` only, never `chain.sh`:** merging to `main` deploys to production.
 
 **Files:** Modify: `src/app/app.html`, `src/app/app.scss`, `src/app/features/not-found/not-found.component.html`, `src/app/features/help/help.component.html`. No other file.
 
-**Interfaces:** Consumes: the header (Task 11: `.brand`, `.section-label`, `.nav-link`; Task 15: the pills' tightening between 640px and 1300px), the not-found page (Task 2), Help's first how-to (Task 15). Produces: a header whose only "Campsites" is its first nav link; no `.section-label` anywhere.
+**Interfaces:** Consumes: the header (Task 11: `.brand`, `.section-label`, `.nav-link`; Task 15: the pills' tightening between 640px and 1300px), the not-found page (Task 2), Help's first how-to (Task 15). Produces: a header whose only "Campsites", visible or read aloud, is its first nav link; no `.section-label` anywhere.
 
 **Why each piece:**
 - **Help's "Open the Campsite Finder." is plain text,** not bold: on the Help page bold means a label on screen, and `help-check` case 4 requires every bold name to be one. The old bold "Finder" would fail it once the link is renamed.
 - **The pills' tightening (640–1300px) stays:** without the label the header has more room, so it can only fit better; `header-check` case 7 still proves one row.
+- **The brand link's `aria-label` becomes "Forge Outdoors, home"** (Lisa, 2026-12-08, plan review): a screen reader would otherwise hear "Campsites" twice in the header.
 - **Nothing else that says "Finder" changes:** the search title "Campground Finder: …", Help's other mentions, Favorites' empty text and the state pages' button stay (Shawn, 2026-12-07).
 
-**Check script:** `ralphloop/seo-check.mjs … 19` (see Task 16) adds **21**: at 1440, 1280, 1024 and 390px signed out and at 1440px signed in, there's no section label, the header's visible words hold "Campsites" exactly once and never "Finder", and its first nav link reads "Campsites" and goes to `/`; the not-found page's button reads "Back to Campsites"; Help's first how-to begins "Open the Campsite Finder." and Help has no bold "Finder". `header-check.mjs` case 2 no longer requires the label (Lisa, in this plan's PR), so it passes before and after this task.
+**Check script:** `ralphloop/seo-check.mjs … 19` (see Task 16) adds **21**: at 1440, 1280, 1024 and 390px signed out and at 1440px signed in, there's no section label, the header's words (visible, plus its `aria-label` and `title` values) hold "Campsites" exactly once and never "Finder", and its first nav link reads "Campsites" and goes to `/`; the not-found page's button reads "Back to Campsites"; Help's first how-to begins "Open the Campsite Finder." and Help has no bold "Finder". `header-check.mjs` case 2 no longer requires the label (Lisa, in this plan's PR), so it passes before and after this task.
 
-- [ ] **Step 1: Prove the check fails, then rename the header link and remove the section label.**
+- [ ] **Step 1: Prove the check fails, then rename the header link, drop "Campsites" from the brand's label and remove the section label.**
   **First, the red check.** Write the local environment (Global Constraints, **Local settings**). Then, **only if `src/` still matches `main`** (on a retry or a resumed step it has already changed, so skip to "Then"):
   ```bash
   MB=$(git merge-base main HEAD) || { echo "BLOCKED: no merge base with main"; exit 1; }
@@ -6292,11 +6300,19 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
   If the check ends `exit 2` (an `ERROR` line, such as `net::ERR_NETWORK_CHANGED` on Ralph), run the `node ralphloop/seo-check.mjs …` line **once more**. Anything else, `exit 2` twice, or three failed builds: stop and write a `BLOCKED:` line (rule 6).
 
   **Then:**
-  1. In `src/app/app.html`, delete these lines:
+  1. In `src/app/app.html`, replace:
+     ```html
+       <a class="brand" routerLink="/" aria-label="Forge Outdoors Campsites, home">
+     ```
+     with:
+     ```html
+       <a class="brand" routerLink="/" aria-label="Forge Outdoors, home">
+     ```
+  2. In `src/app/app.html`, delete these lines:
      ```html
        <span class="section-label">Campsites</span>
      ```
-  2. In `src/app/app.html`, replace:
+  3. In `src/app/app.html`, replace:
      ```html
          <a class="nav-link" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Finder</a>
      ```
@@ -6304,7 +6320,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
      ```html
          <a class="nav-link" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Campsites</a>
      ```
-  3. In `src/app/app.scss`, delete these lines:
+  4. In `src/app/app.scss`, delete these lines:
      ```scss
      .section-label {
        padding: 4px 12px;
@@ -6321,7 +6337,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
      }
 
      ```
-  4. In `src/app/app.scss`, delete these lines:
+  5. In `src/app/app.scss`, delete these lines:
      ```scss
      /* Between phone and wide screens the static section label gives way, so the header keeps one row. */
      @media (640px < width < 1240px) {
@@ -6331,7 +6347,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
      }
 
      ```
-  5. In `src/app/app.scss`, replace:
+  6. In `src/app/app.scss`, replace:
      ```scss
      /* The pills tighten a little below 1300px (room for the Help "?", spec 2 change #7): from 1240px
         the section label is back, and the admin's header needs the room up to about 1265px. */
@@ -6341,7 +6357,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
      /* The pills tighten a little below 1300px (room for the Help "?", spec 2 change #7), so the
         admin's header keeps one row. */
      ```
-  6. In `src/app/app.scss`, delete these lines:
+  7. In `src/app/app.scss`, delete these lines:
      ```scss
 
        .section-label {
@@ -6443,9 +6459,9 @@ Tasks 16–19 (Lisa, 2026-12-05; Task 19 added 2026-12-07; ralph-architect; deci
 - **The plan's own text reproduces the tested files.** A script read every Create / Replace / delete item of Tasks 16–18 out of this file, applied them in order to `main`'s files, and compared the results with the three tested trees: identical. `package.json` comes from Step 1's `npm install` of exactly the three versions. Hashes (sha256, first 12):
   - **Task 16:** `angular.json` fddbda67029b; `package.json` 03a5ec1d895d; `src/app/app.config.server.ts` 9129061403d0; `src/app/app.routes.server.ts` 9d0a5a0d85e8; `src/app/app.routes.ts` 6909842b6a97; `src/app/core/seo.ts` b4f6c5e96d84; `src/app/core/services/brand-title.strategy.ts` c7c5d45d6eb5; `src/app/core/services/supabase.service.ts` 233008f212ca; `src/app/features/finder/finder.component.html` 8ab2134cbe7c; `src/app/features/finder/finder.component.ts` 825692b9053c; `src/main.server.ts` 1cfa1f92716e; `vercel.json` d04bb074d06d.
   - **Task 17:** `public/robots.txt` 90861569e3ce; `public/sitemap.xml` 428dbe304cea; `src/app/core/services/geolocation.service.ts` 51b553e1775d; `src/app/features/about/about.component.html` 0522b6388b47; `src/app/features/about/about.component.scss` 80266f73e91f; `src/app/features/finder/finder.component.html` 2717df937bf6; `src/app/features/finder/finder.component.ts` 5c914d2f1f00; `src/app/features/finder/home-intro.component.ts` a4985c522480.
-  - **Task 18:** `public/sitemap.xml` 6fb561d2229d; `src/app/app.routes.server.ts` 35c60c3acd33; `src/app/app.routes.ts` 2610accaed40; `src/app/core/us-states.ts` ee5c66fbd45d; `src/app/features/finder/finder.component.ts` 9962bc322b3a; `src/app/features/finder/home-intro.component.ts` 9eab30ca61c6; `src/app/features/state/state-page.component.html` 7e0400d80a25; `src/app/features/state/state-page.component.scss` 60a304f987d0; `src/app/features/state/state-page.component.ts` bdaf05db996c; `src/app/features/state/state-pages.service.ts` a3bae871d72f; `src/app/shared/ui/campground-map/campground-map.component.ts` 2135ff257cd6.
-  - **Task 19:** `src/app/app.html` c5b737a3d196; `src/app/app.scss` 47c7738e90c4; `src/app/features/help/help.component.html` 904b066e570e; `src/app/features/not-found/not-found.component.html` 4aa263cbb579.
-  - **This PR's check files:** `ralphloop/seo-check.mjs` 34e6d2d15355; `ralphloop/serve-spa.mjs` f76b18d5015e; `ralphloop/console-check.mjs` 8dc6aecd273e; `ralphloop/header-check.mjs` 20d600c7f035; `ralphloop/help-check.mjs` f441c2689961; `public/og-image.png` c2e201bfe84f.
+  - **Task 18:** `public/sitemap.xml` 6fb561d2229d; `src/app/app.routes.server.ts` 35c60c3acd33; `src/app/app.routes.ts` 2610accaed40; `src/app/core/us-states.ts` ee5c66fbd45d; `src/app/features/finder/finder.component.ts` e24bcf411370; `src/app/features/finder/home-intro.component.ts` 9eab30ca61c6; `src/app/features/state/state-page.component.html` 7e0400d80a25; `src/app/features/state/state-page.component.scss` 60a304f987d0; `src/app/features/state/state-page.component.ts` bdaf05db996c; `src/app/features/state/state-pages.service.ts` a3bae871d72f; `src/app/shared/ui/campground-map/campground-map.component.ts` 2135ff257cd6.
+  - **Task 19:** `src/app/app.html` 957dfb4d2b00; `src/app/app.scss` 47c7738e90c4; `src/app/features/help/help.component.html` 904b066e570e; `src/app/features/not-found/not-found.component.html` 4aa263cbb579.
+  - **This PR's check files:** `ralphloop/seo-check.mjs` 0608c02f5375; `ralphloop/serve-spa.mjs` f76b18d5015e; `ralphloop/console-check.mjs` 8dc6aecd273e; `ralphloop/header-check.mjs` 869a8e2bc10e; `ralphloop/help-check.mjs` dda5e1087c86; `public/og-image.png` c2e201bfe84f.
 - **The red checks are real** (each on the build the task starts from):
   - `main` + this PR fails `seo-check 16` cases 1–3 (3 of 4, exit 1);
   - Task 16 fails `seo-check 17` cases 4–8 (5 of 10);
@@ -6482,7 +6498,7 @@ Tasks 16–19 (Lisa, 2026-12-05; Task 19 added 2026-12-07; ralph-architect; deci
   - **F1:** `ratify-prompt.md` rejected any `vercel.json` change and "new features". It now accepts exactly the content a task's own steps write, and the features CLAUDE.md lists.
   - **F2:** with location blocked, "Open Utah in the finder" ran no search. Shawn picked A (D18): it searches at once from the middle of the state (`UsState.center`), and case 17 runs with location blocked.
   - **F3:** saved agency and park filters survived the link, and `?state` stayed in the address. Shawn picked A (D19): the link shows everything in the state, and `?state` leaves the address. Case 17 plants NPS only, Yosemite and near me 50 miles first.
-  - **F4:** the dev seed has no campgrounds in DC, Delaware or Rhode Island. Shawn picked A (D20): they keep their `noindex` pages, in the grid and the sitemap.
+  - **F4:** the dev seed has no campgrounds in DC, Delaware or Rhode Island. Shawn chose to keep them (D20, "Keep them, noindex"): they keep their `noindex` pages, in the grid and the sitemap. Production's per-state counts weren't read (Lisa's read access was refused).
   - **F5:** Task 16's QC confirms the status codes with `curl -sI`, and Task 18 ends with the design's launch checks (§8).
   - **F6:** D17 no longer claims case 11 catches the paging tie; it's a choice for Shawn.
   - Rerun after the fixes: red then green for each task; the nine first breaks plus b10 (`?state` stays) and b11 (asks for location) are all caught; loop tests 541 of 541.
@@ -6492,6 +6508,19 @@ Tasks 16–19 (Lisa, 2026-12-05; Task 19 added 2026-12-07; ralph-architect; deci
   - Header case 2, relaxed, passes on Task 16 and Task 18 builds (7 of 7).
   - Breaks caught by case 21: b12 (the label stays: "Campsites" twice) and b13 (the link reads "Finder").
   - Screenshots at 1440, 1280, 1024 and 390px, and 1440px signed in, show "Campsites" once and "Finder" nowhere; the not-found page shows **Back to Campsites**.
+- **Plan adversary round 2** (`docs/superpowers/reviews/2026-12-07-plan-adversary-r2.md`; 0 High, 0 Med, 4 Low; round 1's six all fixed): all four handled.
+  - **F1:** the brand link's `aria-label` said "Forge Outdoors Campsites, home", so a screen reader heard "Campsites" twice. Task 19 makes it "Forge Outdoors, home", and case 21 counts `aria-label` and `title` words too (Shawn's rule, 2026-12-07: "Campsites" once).
+  - **F2:** spec 2 Change #8 now says its Help line lifts Change #6's "'Campsite Finder' no longer appears" for that one line (Shawn's wording, 2026-12-07).
+  - **F3:** Task 18's launch checks are marked as not part of the task and not for the loop or ratify: Lisa runs them after the merge.
+  - **F4:** D20 was Shawn's "Keep them, noindex"; the note above now says so without option letters.
+- **Code review (2026-12-08, `/code-review` of the round-1 commit):**
+  - A state link searched from the middle of the state even for a visitor who allows location, and saved that point as their location for the tab. Task 18's `openState` now searches from the visitor when permission is already granted, else from the state's middle (spec 2 §5.6 amended). Case 17 adds the located run (search and saved location at Minneapolis).
+  - `/?state=zz` kept `?state` in the address: it now leaves for any value, and case 17 checks it.
+  - Ratify's `vercel.json` exception names Task 16 only (Campsites CLAUDE.md hard rule 2).
+  - Stale "section label" comments in `header-check` (case 4) and `help-check` (case 1) say "until Task 19".
+  - Kept: Help's "Open the Campsite Finder." is Shawn's own wording (2026-12-07), even though Task 11 retired "Campsite Finder" from the UI.
+  - Rerun after the fixes (Ralph, 2026-12-08): Task 16 4 of 4 and header 7 of 7; Task 17 10 of 10 and still fails seo 18 (10 of 20); Task 18 20 of 20, fails seo 19 at case 21 only, and passes lint, header, help, saved, state, map, scroll and console; Task 19 21 of 21 and the same eight. All on the first try.
+  - Breaks caught: b10 (`?state` stays) and b16 (`?state=zz` stays) by case 17; b11 (asks for location) by case 17; b14 (middle of the state even with location allowed) by case 17's located run, search and saved location; b15 (the brand's label keeps "Campsites") by case 21 at all five sizes. Loop tests 541 of 541.
 - **Measured:** the initial bundle grows from 813 kB (`main`) to 825 kB (Task 16) and 831 kB (Task 18). State pages are about 390 KB of HTML for Utah and 850 KB for California (D6). The dev seed's counts differ from production's; case 11 takes them from the RPC, so it holds for either.
 - **Parse:** `check-task-md.sh` says PARSE OK. Tasks 2–15 are fully ticked and skipped, as intended. Tasks 16–19 each have 4 open steps, 12–13 `# expect:` lines, a commit step and QC.
 

@@ -7,7 +7,7 @@
 //      40px on a phone) and the wordmark "Forge Outdoors". (The CAMPSITES section label isn't
 //      required: Task 19 removes it, and seo-check case 21 judges the header's words from then on.)
 //   3. The old name: "Campsite Finder" appears nowhere on the Finder or the About page.
-//   4. Contrast: every nav link, user pill, nav button and the section label is at least 4.5:1
+//   4. Contrast: every nav link, user pill, nav button and (until Task 19) the section label is at least 4.5:1
 //      against its own solid background, at rest, and each nav link and user pill on hover (1280px,
 //      signed out and as the admin, Sign out included); the enabled primary (cream on cherry)
 //      buttons on /login; and the token pairs cream on cherry, cherry on paper and on card.

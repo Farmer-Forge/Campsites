@@ -233,7 +233,8 @@ This adds a nav item, which Change #6 otherwise doesn't. **A Help "?" in the hea
 1. The first nav link (to `/`) reads **"Campsites"** instead of "Finder".
 2. The **CAMPSITES section label is removed** (markup and styles), so "Campsites" appears once in the header, as that link, at every width. The pills' tightening between 640px and 1300px (Change #7) stays.
 3. The not-found page's button reads **"Back to Campsites"**.
-4. Help's first how-to opens "Open the Campsite Finder." (plain text, not a bold label).
+4. Help's first how-to opens "Open the Campsite Finder." (plain text, not a bold label). This one line lifts Change #6's "'Campsite Finder' no longer appears in the UI" (Shawn's wording, 2026-12-07).
+5. The brand link's `aria-label` becomes "Forge Outdoors, home", so a screen reader doesn't hear "Campsites" twice either (Lisa, 2026-12-08, plan review).
 
 Nothing else changes. The search title "Campground Finder: …" (the SEO launch design, §7), Help's other mentions of the Finder, the Favorites empty text and the state pages' "Open <State> in the finder" all stay. So do the code names (`FinderComponent`, `features/finder/`). Built by Task 19.
 

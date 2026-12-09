@@ -59,8 +59,9 @@ DO THIS, IN ORDER:
 3. Read diff.patch for anything the plan did not call for. The schema is a
    fixed contract: ANY change under supabase/migrations/ or supabase/functions/
    is a rejection. So is a change to scripts/write-env.mjs or
-   supabase/config.toml, or to vercel.json unless the task's own steps write
-   exactly that content (byte for byte; anything more is a rejection); a URL
+   supabase/config.toml, or to vercel.json unless the task is Task 16 and its
+   own steps write exactly that content (byte for byte; anything more is a
+   rejection); a URL
    or key in src/environments/environment.ts; a
    committed environment.local.ts or .env file; a console error silenced
    (an emptied catch, a console.error removed or overridden) instead of fixed;
