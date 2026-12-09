@@ -32,7 +32,9 @@ if (!BUILD_DIR || !SUPABASE_URL || !ANON_KEY) {
 const ADMIN = { email: 'admin@campsites.test', password: 'campsites-admin' };
 const CAMPER = { email: 'pat@campsites.test', password: 'campsites-pat' };
 
-const PUBLIC_PATHS = ['/', '/about', '/help', '/login', '/signup', '/forgot-password', '/reset-password', '/no-such-page'];
+// An unknown path: since Task 16 the server answers it with a 404 and the app's not-found page.
+const MISSING_PATH = '/no-such-page';
+const PUBLIC_PATHS = ['/', '/about', '/help', '/login', '/signup', '/forgot-password', '/reset-password', MISSING_PATH];
 const ADMIN_PATHS = ['/', '/favorites', '/trips', '/account', '/admin'];
 const CAMPER_PATHS = ['/favorites', '/trips']; // plus /trips/<pat's first trip>
 
@@ -90,7 +92,10 @@ async function visit(context, base, path, who, { mustStay = false } = {}) {
   const page = await context.newPage();
   const where = `[${who}] ${path}`;
   page.on('console', (msg) => {
-    if (msg.type() === 'error') problems.push(`${where}: console error: ${msg.text()}`);
+    if (msg.type() !== 'error') return;
+    // An unknown path's own 404 (Task 16: real 404s) is what it should get, not a problem.
+    if (path === MISSING_PATH && msg.location().url === base + path && / 404 /.test(msg.text())) return;
+    problems.push(`${where}: console error: ${msg.text()}`);
   });
   page.on('pageerror', (err) => problems.push(`${where}: uncaught error: ${err.stack || err.message}`));
   page.on('requestfailed', (req) => {

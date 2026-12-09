@@ -1,6 +1,6 @@
 # Campsite Finder V1.1 Implementation Plan
 
-> **For the loop:** `ralphloop/doloop.sh` (or `ralphloop/chain.sh`) works through this file task by task, one worker call per unchecked `- [ ]` step, one PR per task. Task 1 is manual infrastructure and stays checked. Tasks 2–9 build the app. Task 10 (added 2026-11-14) fixes bug 5 in the built app. Task 11 (added 2026-11-16) rebrands the shell as Forge Outdoors · Campsites (spec 2, change #6). Task 12 (added 2026-11-21) adds a switch to maximize or reduce the map (spec 3, change #13). Task 13 (added 2026-11-26) shows state-run and retired campgrounds (spec 3, change #14), on top of the hand-written database change `0025`–`0026`. Task 14 (added 2026-11-27) adds saved filters and the Park option "Not in a national park" (spec 3, change #15), on top of the hand-written `0028`. Task 15 (added 2026-11-29) adds a Help page and the header "?" (spec 2 change #7, spec 9 Help).
+> **For the loop:** `ralphloop/doloop.sh` (or `ralphloop/chain.sh`) works through this file task by task, one worker call per unchecked `- [ ]` step, one PR per task. Task 1 is manual infrastructure and stays checked. Tasks 2–9 build the app. Task 10 (added 2026-11-14) fixes bug 5 in the built app. Task 11 (added 2026-11-16) rebrands the shell as Forge Outdoors · Campsites (spec 2, change #6). Task 12 (added 2026-11-21) adds a switch to maximize or reduce the map (spec 3, change #13). Task 13 (added 2026-11-26) shows state-run and retired campgrounds (spec 3, change #14), on top of the hand-written database change `0025`–`0026`. Task 14 (added 2026-11-27) adds saved filters and the Park option "Not in a national park" (spec 3, change #15), on top of the hand-written `0028`. Task 15 (added 2026-11-29) adds a Help page and the header "?" (spec 2 change #7, spec 9 Help). Tasks 16–18 (added 2026-12-05) make the public pages findable by search engines (the SEO launch design): prerendering and search tags (16); the home intro, a calmer location prompt, About's story, `robots.txt` and `sitemap.xml` (17); and a page for each state (18). Task 19 (added 2026-12-07) makes the header say "Campsites" once (spec 2, change #8).
 >
 > **Specs (binding, all approved by Shawn):** read the one a task names before its first step.
 > - `docs/superpowers/specs/2026-10-24-schema-contract-design.md` (spec 1: the database you build on, unchanged);
@@ -9,7 +9,8 @@
 > - `2026-10-25-auth-design.md` (4);
 > - `2026-10-25-account-design.md` (5);
 > - `2026-10-25-favorites-trips-design.md` (6, 7);
-> - `2026-10-25-admin-about-design.md` (8, 9).
+> - `2026-10-25-admin-about-design.md` (8, 9);
+> - `2026-11-30-seo-launch-design.md` (the SEO launch design: Tasks 16–18).
 >
 > **Each spec's "Changes from V1" section wins over its V1 description.** Every UI step follows `docs/superpowers/style-task.md` (worker prompt rule 8).
 
@@ -19,6 +20,7 @@
 - **Root-provided services** in `src/app/core/services/` hold the session and per-user state as signals.
 - **Pages** live in `src/app/features/<feature>/`, and shared pieces in `src/app/shared/ui/`.
 - **The database is fixed** (spec 1): this plan never writes SQL migrations.
+- **Since Task 16 the production build prerenders the public pages** (`/`, `/about`, `/help`, and from Task 18 the 51 state pages) to HTML with `@angular/ssr` (`outputMode: "static"`). There's still no app server: every other page is client-only, served from the build's `index.csr.html` by `vercel.json`'s routes.
 
 **Tech Stack:** Angular 22.x (standalone, signals, `@if`/`@for`), PrimeNG 22 (Aura), `@angular/cdk` 22 (a PrimeNG peer), Leaflet 1.9 + `@bluehalo/ngx-leaflet` 22 + markercluster, `@supabase/supabase-js` ^2.112.3, TypeScript ~6.0, `angular-eslint`, Prettier.
 
@@ -34,7 +36,7 @@ Every task's requirements implicitly include this section.
 
 **Every step's checks** (run them before ticking the box, worker prompt rule 7):
 - `npx ng lint`: no errors (from Task 2, Step 3 onward);
-- `npx ng build`: succeeds, with no budget errors (from Task 2, Step 2 onward).
+- `npx ng build --configuration production,local`: succeeds, with no budget errors (from Task 2, Step 2 onward). Since Task 16 a plain `npx ng build` fails ("supabaseUrl is required": prerendering makes a Supabase client, and the committed `environment.ts` is empty), so always pass the configuration.
 - Steps that change UI also run `style-task.md`'s self-check.
 
 **Local settings.** Before running `ng serve`, write the gitignored local environment from the worker's own variables:
@@ -68,13 +70,17 @@ mkdir -p src/environments && printf "export const environment = {\n  production:
 
 ## Review Focus
 
-1. **Help that doesn't match the screens** (Task 15). A non-technical reader follows labels literally, so every bold name must be a real label. `help-check.mjs` case 4 takes every `<strong>` on the Help page (except Allow, heart and +) and requires it in the built app's code outside the Help page's own chunk. Break-tested: renaming "Save Name" to "Save name" on Account fails case 4.
-2. **A header that no longer fits, or a "?" too small to tap** (Task 15). The "?" is a `.nav-pill`, so `header-check.mjs`'s contrast, tap-size and one-row fit cases judge it; case 1 of `help-check.mjs` requires it 44×44px on every page tried. Break-tested: without `width: 44px` case 1 fails.
-3. **Jump links that do nothing** (Task 15). The page scrolls inside `.app-main`, which the router's fragment scrolling doesn't move. Case 3 requires the last jump link to bring its heading into view and focus it, and "Back to top" to bring the h1 back. Break-tested: without `scrollIntoView` case 3 fails.
-4. **Breaking Tasks 10–14, or other pages** (Task 15). Step 3 reruns `header-check.mjs` (7), `saved-check.mjs` (7), `state-check.mjs` (8), `map-check.mjs` (6) and `scroll-check.mjs` (5), plus `app-check.sh`, whose console check now loads `/help`.
-5. **Touching more than the nine files, or raw colours** (Task 15). Step 3's whole-tree `git diff` must list exactly the nine files, and the Help and header styles must hold no hex values.
+1. **A page that breaks in Node or draws twice in the browser** (Task 16). Prerendering runs every public page's code with no `window`; the Supabase client, the Finder's start and the map are guarded. `seo-check` case 2 requires the prerendered pages, and case 3 one header and one h1 after the browser takes over.
+2. **Deep links that break on Vercel** (Task 16). `vercel.json` now serves files first, the client-only pages from `index.csr.html` with a 200, and anything else with a 404. `serve-spa.mjs` reads the same routes, so case 2 judges what Vercel will do; the Vercel preview is still checked by hand before the merge (QC).
+3. **Search tags that linger or go missing** (Task 16). Leaving a public page must drop its description, canonical and share tags and add `noindex`. Case 1 reads the raw tags; case 3 moves between pages in the browser.
+4. **A calm prompt that hides a real error** (Task 17). Only a denied location (`LocationDeniedError`, code 1) is drawn calmly; a timeout or an unavailable position stays an error. Case 5.
+5. **State counts that don't match the Finder** (Task 18). Case 11 takes each state's rows from `nearest_campgrounds` itself, so 0,0 and retired rows match the app.
+6. **A state page that ships empty** (Task 18). A prerender that can't load a state's rows throws, which fails the build; the browser shows a message instead. Case 10 requires all 51 pages.
+7. **Breaking Tasks 10–15, or other pages** (Tasks 16–18). Each Step 3 reruns `header-check.mjs`, `help-check.mjs`, `saved-check.mjs`, `state-check.mjs`, `map-check.mjs` and `scroll-check.mjs`, plus `app-check.sh`.
+8. **A header that says "Campsites" twice, or "Finder"** (Task 19). `seo-check` case 21 reads the header's visible words at four widths, signed out and in; `help-check` case 4 keeps Help's bold names real labels.
+9. **Touching more than the task's files** (Tasks 16–19), `vercel.json` beyond Task 16's exact content, or `package.json` by hand. Each Step 3's whole-tree `git diff` must list exactly the task's files.
 
-Task 14's review focus (saved filters) is in this file's history (PR #62). Task 11's review focus (the header) is in this file's history (PR #50).
+Task 15's review focus (Help) is in this file's history (PR #63). Task 14's review focus (saved filters) is in this file's history (PR #62). Task 11's review focus (the header) is in this file's history (PR #50).
 
 ---
 
@@ -4589,12 +4595,1850 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
 
 ---
 
+## Task 16: Prerendered public pages with search tags (SEO design §5.2–5.4)
+
+> Added 2026-12-05 (Shawn approved the design 2026-11-30: `docs/superpowers/specs/2026-11-30-seo-launch-design.md`, a copy of `~/plans/2026-11-30-campsites-seo-launch-design.md` on Lisa). Tasks 1–15 are done and merged. Frontend and Vercel settings only: no database change. Read the design's §5.2–5.4 and §7 first. The production build now **prerenders** `/`, `/about` and `/help` to HTML at build time, so a search engine reads real text and tags; every other page stays client-only, served from the build's `index.csr.html`. Public pages get their own title, description, canonical link and share tags; every other page gets `noindex`. **Run this task with `doloop.sh` only, never `chain.sh`:** merging to `main` deploys to production. **This task rewrites `vercel.json`** (hard rule 2's one exception, CLAUDE.md): exactly the content in Step 2, nothing else.
+
+**Files:** Create: `src/main.server.ts`, `src/app/app.config.server.ts`, `src/app/app.routes.server.ts`, `src/app/core/seo.ts`. Modify: `package.json` and `package-lock.json` (only through Step 1's `npm install`), `angular.json`, `vercel.json`, `src/app/app.routes.ts`, `src/app/core/services/brand-title.strategy.ts`, `src/app/core/services/supabase.service.ts`, `src/app/features/finder/finder.component.ts`, `src/app/features/finder/finder.component.html`. No other file.
+
+**Interfaces:** Consumes: `BrandTitleStrategy` and `SITE_TITLE` (Task 11: "<route title> · Campsites · Forge Outdoors"), the routes' `title`s, `SupabaseService.ready` (Task 3), the Finder's `ngOnInit` (Task 6), `<app-campground-map>` (Task 5). Produces: `PageSeo`, `SITE_URL`, `SHARE_IMAGE`, `SITE_NAME` (`src/app/core/seo.ts`); a route's `data.seo` (a `PageSeo`) makes it a public page; `serverRoutes`; in the build, `index.html`, `about/index.html` and `help/index.html` (prerendered) and `index.csr.html` (the client shell).
+
+**Why each piece** (so a retry doesn't "simplify" one away):
+- **Prerendering runs the app in Node,** where there is no `window`, `navigator` or `localStorage`. On the server the Supabase client is made without a session (`persistSession: false`, nothing read from storage) and `ready` resolves at once; the Finder's `ngOnInit` returns at once, so the prerendered home page is the Finder's "Finding campgrounds near you..." state. The map is in `@defer`, so Leaflet (which reads `window` when it loads) is never loaded in Node.
+- **No hydration:** the browser builds the page again over the prerendered HTML (`app-root` is replaced). That is why `seo-check` case 3 requires exactly one header and one h1.
+- **`vercel.json`'s `routes`:** files first (the prerendered pages, `index.csr.html`, assets), then the client-only pages get the shell with a 200, then anything else gets the shell with a **404**, which the app draws as "Page not found". `ralphloop/serve-spa.mjs` (the checks' server) reads these same routes, so the checks see what Vercel serves.
+- **The build must use `--configuration production,local`** from now on (Global Constraints): prerendering makes a Supabase client, and the committed `environment.ts` has no URL, so a plain `npx ng build` fails with "supabaseUrl is required". On Vercel, `scripts/write-env.mjs` fills it in first, as before.
+
+**Check script:** `ralphloop/seo-check.mjs` (Lisa, 2026-12-04; the loop's, so never edit it). `node ralphloop/seo-check.mjs <build> <16|17|18>` judges the cases of that task and the tasks before it, plus case 20 (no console errors) always. "Raw" means the HTML the server sends, read without JavaScript, as a search engine does. Task 16's cases: **1** raw tags: `/about` and `/help` carry their exact title, description, canonical link (`https://campsites.forgeoutdoors.app` + path), the six `og:` and four `twitter:` tags, no robots tag, and their h1; `/` carries its title, description and canonical; **2** served like Vercel: `/about` and `/help` are prerendered (200, their h1 in the raw HTML); `/favorites`, `/trips/1`, `/account`, `/admin`, `/login`, `/signup`, `/forgot-password` and `/reset-password` get the client shell with a 200; `/no-such-page` gets the shell with a 404; **3** tags in the browser: `/about` boots to one header and one h1; clicking the header's "?" moves the title, description and canonical to Help's; then its header "Sign in" (inside the app) leaves `/login` with `noindex` and no description, canonical, `og:title` or `twitter:title`; `/no-such-page` has `noindex` and the title "Page not found · Campsites · Forge Outdoors". `header-check.mjs` case 1 and `help-check.mjs` case 2 now expect the new public titles, and `console-check.mjs` ignores `/no-such-page`'s own 404 (all three changed by Lisa in this plan's PR; until this task merges, header case 1 and help case 2 fail on `main`, as expected). Exit 0 all pass, 1 a case fails, 2 the check couldn't run.
+
+- [ ] **Step 1: Prove the check fails, then prerender the public pages.**
+  **First, the red check.** Write the local environment (Global Constraints, **Local settings**). Then, **only if `src/` still matches `main`** (on a retry or a resumed step it has already changed, so skip to "Then"):
+  ```bash
+  MB=$(git merge-base main HEAD) || { echo "BLOCKED: no merge base with main"; exit 1; }
+  if git diff --quiet "$MB" -- src/ public/; then
+    for i in 1 2 3; do npx ng build --configuration production,local && break; echo "build failed (try $i)"; sleep 20; done
+    node ralphloop/seo-check.mjs dist/campsite-finder/browser 16; echo "exit $?"
+  else
+    echo "app already changed: red check skipped"
+  fi
+  # expect (first run): lines starting "FAIL 1 raw search tags", "FAIL 2 served like Vercel", "FAIL 3 tags in the browser" and "PASS 20 no console errors", then "SEO CHECK (task 16) FAILED: 3 of 4.", then "exit 1"
+  ```
+  If the check ends `exit 2` (an `ERROR` line, such as `net::ERR_NETWORK_CHANGED` on Ralph), run the `node ralphloop/seo-check.mjs …` line **once more**. Anything else, `exit 2` twice, or three failed builds: stop and write a `BLOCKED:` line (rule 6).
+
+  **Then:**
+  1. Add the server-rendering packages (exactly these versions; `npm` writes `package.json` and `package-lock.json`, never edit them by hand):
+     ```bash
+     npm install --no-audit --no-fund @angular/ssr@22.2.4 @angular/platform-server@22.2.3 @angular/router@22.2.3
+     git diff package.json
+     # expect: "@angular/router" changes from "^22.2.0" to "^22.2.3", and "@angular/platform-server": "^22.2.3" and "@angular/ssr": "^22.2.4" are added; nothing else
+     ```
+  2. In `angular.json`, replace:
+     ```json
+                   "src/styles.scss"
+                 ]
+               },
+     ```
+     with:
+     ```json
+                   "src/styles.scss"
+                 ],
+                 "server": "src/main.server.ts",
+                 "outputMode": "static"
+               },
+     ```
+  3. Create `src/main.server.ts`:
+     ```ts
+     import { BootstrapContext, bootstrapApplication } from '@angular/platform-browser';
+     import { App } from './app/app';
+     import { config } from './app/app.config.server';
+
+     const bootstrap = (context: BootstrapContext) => bootstrapApplication(App, config, context);
+
+     export default bootstrap;
+     ```
+  4. Create `src/app/app.config.server.ts`:
+     ```ts
+     import { ApplicationConfig, mergeApplicationConfig } from '@angular/core';
+     import { provideServerRendering, withRoutes } from '@angular/ssr';
+     import { appConfig } from './app.config';
+     import { serverRoutes } from './app.routes.server';
+
+     const serverConfig: ApplicationConfig = {
+       providers: [provideServerRendering(withRoutes(serverRoutes))],
+     };
+
+     export const config = mergeApplicationConfig(appConfig, serverConfig);
+     ```
+  5. Create `src/app/app.routes.server.ts` (Task 18 adds the state pages here):
+     ```ts
+     import { RenderMode, ServerRoute } from '@angular/ssr';
+
+     export const serverRoutes: ServerRoute[] = [
+       { path: '', renderMode: RenderMode.Prerender },
+       { path: 'about', renderMode: RenderMode.Prerender },
+       { path: 'help', renderMode: RenderMode.Prerender },
+       { path: '**', renderMode: RenderMode.Client },
+     ];
+     ```
+  6. In `src/app/core/services/supabase.service.ts`, replace:
+     ```ts
+     import { Injectable, signal } from '@angular/core';
+     import { createClient, Session, SupabaseClient } from '@supabase/supabase-js';
+     ```
+     with:
+     ```ts
+     import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
+     import { isPlatformBrowser } from '@angular/common';
+     import { createClient, Session, SupabaseClient } from '@supabase/supabase-js';
+     ```
+  7. In `src/app/core/services/supabase.service.ts`, replace:
+     ```ts
+       readonly client: SupabaseClient = createClient(environment.supabaseUrl, environment.supabaseAnonKey);
+     ```
+     with:
+     ```ts
+       private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+       readonly client: SupabaseClient = this.isBrowser
+         ? createClient(environment.supabaseUrl, environment.supabaseAnonKey)
+         : createClient(environment.supabaseUrl, environment.supabaseAnonKey, {
+             auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+           });
+     ```
+  8. In `src/app/core/services/supabase.service.ts`, replace:
+     ```ts
+       constructor() {
+         this.ready = this.client.auth.getSession().then(({ data }) => {
+     ```
+     with:
+     ```ts
+       constructor() {
+         if (!this.isBrowser) {
+           this.ready = Promise.resolve();
+           return;
+         }
+         this.ready = this.client.auth.getSession().then(({ data }) => {
+     ```
+  9. In `src/app/features/finder/finder.component.ts`, replace:
+     ```ts
+     import { Component, computed, inject, OnInit, signal } from '@angular/core';
+     import { NgTemplateOutlet } from '@angular/common';
+     ```
+     with:
+     ```ts
+     import { Component, computed, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
+     import { isPlatformBrowser, NgTemplateOutlet } from '@angular/common';
+     ```
+  10. In `src/app/features/finder/finder.component.ts`, replace:
+     ```ts
+     export class FinderComponent implements OnInit {
+     ```
+     with:
+     ```ts
+     export class FinderComponent implements OnInit {
+       private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+     ```
+  11. In `src/app/features/finder/finder.component.ts`, replace:
+     ```ts
+       ngOnInit(): void {
+     ```
+     with:
+     ```ts
+       ngOnInit(): void {
+         // Prerendering (no browser): no location, storage or data; the page is drawn in its loading state.
+         if (!this.isBrowser) return;
+     ```
+  12. In `src/app/features/finder/finder.component.html`, replace:
+     ```html
+           <app-campground-map
+             [campgrounds]="results()"
+             [selectedId]="selected()?.id ?? null"
+             [searchLocation]="searchLocation()"
+             [allowLocationPick]="true"
+             [fitToCampgrounds]="fitResults()"
+             (viewDetails)="viewDetails($event)"
+             (addToTrip)="addToTrip($event)"
+             (locationPick)="pickLocation($event)"
+           />
+     ```
+     with:
+     ```html
+           @defer {
+             <app-campground-map
+               [campgrounds]="results()"
+               [selectedId]="selected()?.id ?? null"
+               [searchLocation]="searchLocation()"
+               [allowLocationPick]="true"
+               [fitToCampgrounds]="fitResults()"
+               (viewDetails)="viewDetails($event)"
+               (addToTrip)="addToTrip($event)"
+               (locationPick)="pickLocation($event)"
+             />
+           }
+     ```
+
+  Check: `rm -rf dist && npx ng build --configuration production,local` prints "Prerendered 3 static routes.", and `ls dist/campsite-finder/browser/index.html dist/campsite-finder/browser/index.csr.html dist/campsite-finder/browser/about/index.html dist/campsite-finder/browser/help/index.html` lists all four.
+
+- [ ] **Step 2: The search tags and the Vercel routes.**
+  1. Create `src/app/core/seo.ts`:
+     ```ts
+     /** The site's address: canonical links and share tags point here (design 2026-11-30, §5.3). */
+     export const SITE_URL = 'https://campsites.forgeoutdoors.app';
+
+     /** The 1200×630 share image (public/og-image.png); the real one replaces the placeholder file. */
+     export const SHARE_IMAGE = `${SITE_URL}/og-image.png`;
+
+     /** The name share cards show. */
+     export const SITE_NAME = 'Forge Outdoors · Campsites';
+
+     /**
+      * A public page's search tags, as a route's `data.seo` (or a resolver of that name). The title is the
+      * whole tab title. A page without one gets the brand suffix and `noindex`.
+      */
+     export interface PageSeo {
+       title: string;
+       description: string;
+     }
+     ```
+  2. Replace the whole of `src/app/core/services/brand-title.strategy.ts` (a route with `data.seo` is a public page; every other page gets `noindex` and loses the public tags, so a tag never lingers after leaving a public page) with:
+     ```ts
+     import { DOCUMENT, Injectable, inject } from '@angular/core';
+     import { Meta, Title } from '@angular/platform-browser';
+     import { RouterStateSnapshot, TitleStrategy } from '@angular/router';
+     import { PageSeo, SHARE_IMAGE, SITE_NAME, SITE_URL } from '../seo';
+
+     /** The end of every tab title (spec 2, change #6). */
+     export const SITE_TITLE = 'Campsites · Forge Outdoors';
+
+     /** The tags a public page gets and every other page loses (design 2026-11-30, §5.3). */
+     const SHARE_TAGS = ['og:type', 'og:site_name', 'og:title', 'og:description', 'og:url', 'og:image'];
+     const CARD_TAGS = ['twitter:card', 'twitter:title', 'twitter:description', 'twitter:image'];
+
+     /**
+      * Tab titles and search tags, on every navigation (and while prerendering).
+      * - A route with `data.seo` (a public page): its title as the whole tab title, a meta description,
+      *   a canonical link on SITE_URL (the path, no query), Open Graph and Twitter card tags, no robots tag.
+      * - Any other route: "<route title> · Campsites · Forge Outdoors" (or just the suffix), `noindex`,
+      *   and none of the tags above.
+      */
+     @Injectable({ providedIn: 'root' })
+     export class BrandTitleStrategy extends TitleStrategy {
+       private readonly title = inject(Title);
+       private readonly meta = inject(Meta);
+       private readonly document = inject(DOCUMENT);
+
+       override updateTitle(snapshot: RouterStateSnapshot): void {
+         let route = snapshot.root;
+         while (route.firstChild) route = route.firstChild;
+         const seo = route.data['seo'] as PageSeo | undefined;
+         if (seo) {
+           this.title.setTitle(seo.title);
+           this.publicTags(seo, snapshot.url.split(/[?#]/)[0]);
+         } else {
+           const page = this.buildTitle(snapshot);
+           this.title.setTitle(page ? `${page} · ${SITE_TITLE}` : SITE_TITLE);
+           this.privateTags();
+         }
+       }
+
+       private publicTags(seo: PageSeo, path: string): void {
+         const url = SITE_URL + path;
+         this.meta.removeTag('name="robots"');
+         this.meta.updateTag({ name: 'description', content: seo.description });
+         const share: Record<string, string> = {
+           'og:type': 'website',
+           'og:site_name': SITE_NAME,
+           'og:title': seo.title,
+           'og:description': seo.description,
+           'og:url': url,
+           'og:image': SHARE_IMAGE,
+         };
+         for (const [property, content] of Object.entries(share)) this.meta.updateTag({ property, content });
+         const card: Record<string, string> = {
+           'twitter:card': 'summary_large_image',
+           'twitter:title': seo.title,
+           'twitter:description': seo.description,
+           'twitter:image': SHARE_IMAGE,
+         };
+         for (const [name, content] of Object.entries(card)) this.meta.updateTag({ name, content });
+         this.canonical().setAttribute('href', url);
+       }
+
+       private privateTags(): void {
+         this.meta.updateTag({ name: 'robots', content: 'noindex' });
+         this.meta.removeTag('name="description"');
+         for (const property of SHARE_TAGS) this.meta.removeTag(`property="${property}"`);
+         for (const name of CARD_TAGS) this.meta.removeTag(`name="${name}"`);
+         this.document.head.querySelector('link[rel="canonical"]')?.remove();
+       }
+
+       /** The page's one <link rel="canonical">, made if it isn't there yet. */
+       private canonical(): HTMLLinkElement {
+         const head = this.document.head;
+         let link = head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+         if (!link) {
+           link = this.document.createElement('link');
+           link.setAttribute('rel', 'canonical');
+           head.appendChild(link);
+         }
+         return link;
+       }
+     }
+     ```
+  3. In `src/app/app.routes.ts`, replace:
+     ```ts
+     import { guestGuard } from './core/guards/guest.guard';
+     ```
+     with:
+     ```ts
+     import { guestGuard } from './core/guards/guest.guard';
+     import { PageSeo } from './core/seo';
+
+     /** The public pages' search tags (design 2026-11-30, §7). */
+     const HOME_SEO: PageSeo = {
+       title: 'Campground Finder: Federal & State Campgrounds Near You',
+       description:
+         'Find public campgrounds near you on one free map: national parks, national forests, state parks, BLM and Army Corps sites in all 50 states.',
+     };
+     const ABOUT_SEO: PageSeo = {
+       title: 'About Campsites · Forge Outdoors',
+       description:
+         'A free campground map built by one camper who got tired of checking five websites. Federal and state campgrounds, sorted by distance.',
+     };
+     const HELP_SEO: PageSeo = {
+       title: 'How to Use Campsites · Forge Outdoors',
+       description:
+         'Find campgrounds near you, filter by agency and distance, save favorites, and plan multi-stop camping trips. Quick how-tos.',
+     };
+     ```
+  4. In `src/app/app.routes.ts`, replace:
+     ```ts
+         path: '',
+         loadComponent: () => import('./features/finder/finder.component').then((m) => m.FinderComponent),
+     ```
+     with:
+     ```ts
+         path: '',
+         data: { seo: HOME_SEO },
+         loadComponent: () => import('./features/finder/finder.component').then((m) => m.FinderComponent),
+     ```
+  5. In `src/app/app.routes.ts`, replace:
+     ```ts
+         title: 'About Us',
+     ```
+     with:
+     ```ts
+         title: 'About Us',
+         data: { seo: ABOUT_SEO },
+     ```
+  6. In `src/app/app.routes.ts`, replace:
+     ```ts
+         title: 'Help',
+     ```
+     with:
+     ```ts
+         title: 'Help',
+         data: { seo: HELP_SEO },
+     ```
+  7. Replace the whole of `vercel.json` (hard rule 2's exception for this task: exactly this, nothing else) with:
+     ```json
+     {
+       "buildCommand": "node scripts/write-env.mjs && npm run build",
+       "outputDirectory": "dist/campsite-finder/browser",
+       "routes": [
+         { "handle": "filesystem" },
+         {
+           "src": "/(favorites|trips|trips/[^/]+|account|admin|login|signup|forgot-password|reset-password)/?",
+           "dest": "/index.csr.html"
+         },
+         { "src": "/.*", "dest": "/index.csr.html", "status": 404 }
+       ]
+     }
+     ```
+
+- [ ] **Step 3: Verify.**
+  ```bash
+  npx ng lint
+  # expect: "All files pass linting."
+  rm -rf dist && for i in 1 2 3; do npx ng build --configuration production,local && break; echo "build failed (try $i)"; sleep 20; done
+  # expect: "Application bundle generation complete" and "Prerendered 3 static routes." within three tries, no errors (the existing warnings are fine: the initial budget, now about 825–831 kB, and "Module 'leaflet' … is not ESM" twice; "Inlining of fonts failed" is a network blip, retried)
+  node ralphloop/seo-check.mjs dist/campsite-finder/browser 16; echo "exit $?"
+  # expect: 4 lines starting PASS, then "SEO CHECK (task 16) PASSED: all 4.", then "exit 0" (on "exit 2", run it once more, as in Step 1)
+  node ralphloop/header-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "HEADER CHECK PASSED: 7 of 7.", then "exit 0"
+  node ralphloop/help-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "HELP CHECK PASSED: all 7.", then "exit 0" (Task 15 unchanged; on "exit 2", run it once more)
+  node ralphloop/saved-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "SAVED CHECK PASSED: all 7.", then "exit 0" (Task 14 unchanged; on "exit 2", run it once more)
+  node ralphloop/state-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "STATE CHECK PASSED: all 8.", then "exit 0" (Task 13 unchanged; on "exit 2", run it once more)
+  node ralphloop/map-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "MAP CHECK PASSED: 6 of 6.", then "exit 0" (Task 12 unchanged; on "exit 2", run it once more)
+  node ralphloop/scroll-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "SCROLL CHECK PASSED: 5 of 5.", then "exit 0" (Task 10 unchanged; case 3 at 390px failed once in 13 runs while this plan was checked (Task 16, then four passes), so on a lone FAIL 3 run it once more; FAIL twice in a row is BLOCKED)
+  ls dist/campsite-finder/browser/index.csr.html dist/campsite-finder/browser/about/index.html dist/campsite-finder/browser/help/index.html
+  # expect: the three paths, no "No such file"
+  MB=$(git merge-base main HEAD) || { echo "BLOCKED: no merge base with main"; exit 1; }
+  git diff --name-only "$MB" -- . ':(exclude)ralphloop/task.md' ':(exclude)ralphloop/activity.md' | sort
+  # expect exactly these 13 lines:
+  #   angular.json
+  #   package-lock.json
+  #   package.json
+  #   src/app/app.config.server.ts
+  #   src/app/app.routes.server.ts
+  #   src/app/app.routes.ts
+  #   src/app/core/seo.ts
+  #   src/app/core/services/brand-title.strategy.ts
+  #   src/app/core/services/supabase.service.ts
+  #   src/app/features/finder/finder.component.html
+  #   src/app/features/finder/finder.component.ts
+  #   src/main.server.ts
+  #   vercel.json
+  git status --porcelain -- . ':(exclude)ralphloop/task.md' ':(exclude)ralphloop/activity.md'
+  # expect: nothing
+  bash ralphloop/app-check.sh
+  # expect: ends with "CONSOLE CHECK PASSED" (on a lone net::ERR_NETWORK_CHANGED, run it once more)
+  ```
+  Re-read the design's §5.2–5.4 and §7, and run `style-task.md`'s self-check.
+
+- [ ] **Step 4: Commit.** `git commit -m "Task 16: prerendered public pages with search tags (SEO design §5.2–5.4)"`
+
+**QC (for Shawn, in the browser):**
+- On the Vercel preview, every page looks and works as before: the Finder finds you, the map, Favorites, Trips, Account and Admin. Reload a deep link (a trip, `/account`) while signed in: it opens as before.
+- Right-click → View page source on `/about`: the About text is in the source, with the title "About Campsites · Forge Outdoors". The home page's source has its title "Campground Finder: Federal & State Campgrounds Near You".
+- A made-up address such as `/no-such-page` shows "Page not found". Lisa confirms the status codes on the preview before the merge: `curl -sI <preview>/no-such-page` answers `404`; `/favorites`, `/trips/x` and `/login` answer `200`; `/about` answers `200` with the About text in `curl -s <preview>/about`.
+
+---
+
+## Task 17: The home page's intro, a calmer location prompt, About's story, robots.txt and sitemap.xml (SEO design §5.4–5.5)
+
+> Added 2026-12-05 (same design as Task 16). Task 16 is done and merged. Frontend only. Read the design's §5.4, §5.5 and §7 first. The home page gets an h1 and three paragraphs that show until the Finder has results (while it locates you, when location is blocked, and in the prerendered page); a denied location becomes a calm prompt instead of a red error; About Us gets its story; `robots.txt` and `sitemap.xml` are served. **Run this task with `doloop.sh` only, never `chain.sh`:** merging to `main` deploys to production.
+
+**Files:** Create: `src/app/features/finder/home-intro.component.ts`, `public/robots.txt`, `public/sitemap.xml`. Modify: `src/app/features/finder/finder.component.ts`, `src/app/features/finder/finder.component.html`, `src/app/core/services/geolocation.service.ts`, `src/app/features/about/about.component.html`, `src/app/features/about/about.component.scss`. No other file.
+
+**Interfaces:** Consumes: the Finder's status area (`pageError()`, `loading()`, `locationBlocked()`, the manual panel; Task 6), `GeolocationService` (Task 6), `rt-title`, `rt-heading`, `rt-message`, `rt-message--error` (Task 2), About's `section.contact` (Tasks 13, 15), `SITE_URL` (Task 16). Produces: `<app-home-intro>` (`HomeIntroComponent`: the intro, then whatever it wraps), `LocationDeniedError`, the Finder's `locationDenied` signal, About's `section.contact.story`, `/robots.txt`, `/sitemap.xml` (Task 18 adds the state pages to it).
+
+**Why each piece:**
+- **The intro wraps the status area** (`<app-home-intro>` with the status as its content): the h1 and intro come first, then the prompt or "Finding campgrounds near you...", so the first text on the page is never an error (design §5.5). Once results come, the map and list have the page as before.
+- **The prompt's look follows the error's type,** not the browser's permission state: headless and first-time browsers report "prompt", not "denied", for a dismissed request. A `LocationDeniedError` (code 1) is drawn as plain text; a timeout or an unavailable position stays an error.
+
+**Check script:** `ralphloop/seo-check.mjs … 17` (see Task 16) adds: **4** raw home: the first h1 is "Every public campground near you, on one map.", then the intro's three paragraphs, all before "Finding campgrounds near you"; **5** location blocked (in the browser): the intro's h1 is the first heading of the page's main area, then "Allow location to see the campgrounds closest to you first.", not styled as an error, and the latitude box; **6** raw About Us: the h2 "Why this exists" and the story's three paragraphs, the contact email and the OpenStreetMap credit, and "Because it sounded fun." is gone; **7** `/robots.txt`: 200, `text/plain`, exactly the expected lines; **8** `/sitemap.xml`: 200, XML, a sitemaps.org `urlset` of exactly `/`, `/about` and `/help`, each prerendered; **9** `/og-image.png`: 200, `image/png`, 1200×630 (Lisa's placeholder, already in `public/`).
+
+- [ ] **Step 1: Prove the check fails, then add the home intro and the calmer prompt.**
+  **First, the red check.** Write the local environment (Global Constraints, **Local settings**). Then, **only if `src/` still matches `main`** (on a retry or a resumed step it has already changed, so skip to "Then"):
+  ```bash
+  MB=$(git merge-base main HEAD) || { echo "BLOCKED: no merge base with main"; exit 1; }
+  if git diff --quiet "$MB" -- src/ public/; then
+    for i in 1 2 3; do npx ng build --configuration production,local && break; echo "build failed (try $i)"; sleep 20; done
+    node ralphloop/seo-check.mjs dist/campsite-finder/browser 17; echo "exit $?"
+  else
+    echo "app already changed: red check skipped"
+  fi
+  # expect (first run): lines starting "PASS 1", "PASS 2", "PASS 3", "FAIL 4 raw home intro", "FAIL 5 location blocked", "FAIL 6 raw About Us", "FAIL 7 robots.txt", "FAIL 8 sitemap.xml", "PASS 9 share image" and "PASS 20 no console errors", then "SEO CHECK (task 17) FAILED: 5 of 10.", then "exit 1"
+  ```
+  If the check ends `exit 2` (an `ERROR` line, such as `net::ERR_NETWORK_CHANGED` on Ralph), run the `node ralphloop/seo-check.mjs …` line **once more**. Anything else, `exit 2` twice, or three failed builds: stop and write a `BLOCKED:` line (rule 6).
+
+  **Then:**
+  1. Create `src/app/features/finder/home-intro.component.ts` (Task 18 adds the "Browse by state" grid after `<ng-content />`):
+     ```ts
+     import { Component } from '@angular/core';
+
+     /**
+      * The home page's welcome text (design 2026-11-30, §5.5 and §7). The Finder shows it until it has
+      * results: while it finds the visitor's location, when location is blocked, and in the prerendered
+      * page search engines read. Once results come, the map and list have the page as before. The Finder's
+      * status (the location prompt or "Finding campgrounds…") is projected in right after the intro.
+      */
+     @Component({
+       selector: 'app-home-intro',
+       template: `
+         <section class="home-intro">
+           <h1 class="rt-title">Every public campground near you, on one map.</h1>
+           <p>
+             Campsites shows 7,000+ campgrounds run by the National Park Service, the Forest Service, the Bureau of
+             Land Management, the Army Corps of Engineers and all 50 state park systems. Allow location and the
+             closest ones come up first, with the miles to each.
+           </p>
+           <p>
+             Narrow it down by who runs the campground, which state or national park it's in, and how far you want to
+             drive. Most listings link straight to Recreation.gov or the state park's site to book, and every one has
+             directions.
+           </p>
+           <p>Free to use. Sign up to save favorites, keep notes, and plan trips with several stops.</p>
+         </section>
+         <ng-content />
+       `,
+       styles: `
+         :host {
+           display: block;
+         }
+         .home-intro {
+           padding: 24px 32px 0;
+           max-width: 720px;
+         }
+         .rt-title {
+           font-size: 32px;
+           line-height: 1.1;
+           margin-bottom: 12px;
+         }
+         p {
+           margin: 0 0 10px;
+           line-height: 1.5;
+         }
+         @media (max-width: 900px) {
+           .home-intro {
+             padding: 16px 16px 0;
+           }
+           .rt-title {
+             font-size: 26px;
+           }
+         }
+       `,
+     })
+     export class HomeIntroComponent {}
+     ```
+  2. In `src/app/features/finder/finder.component.ts`, replace:
+     ```ts
+     import { GeolocationService } from '../../core/services/geolocation.service';
+     ```
+     with:
+     ```ts
+     import { GeolocationService, LocationDeniedError } from '../../core/services/geolocation.service';
+     import { HomeIntroComponent } from './home-intro.component';
+     ```
+  3. In `src/app/features/finder/finder.component.ts`, replace:
+     ```ts
+       imports: [FormsModule, NgTemplateOutlet, RouterLink, MultiSelect, CampgroundMapComponent, CampgroundTableComponent],
+     ```
+     with:
+     ```ts
+       imports: [
+         FormsModule,
+         NgTemplateOutlet,
+         RouterLink,
+         MultiSelect,
+         CampgroundMapComponent,
+         CampgroundTableComponent,
+         HomeIntroComponent,
+       ],
+     ```
+  4. In `src/app/features/finder/finder.component.ts`, replace:
+     ```ts
+       protected readonly locationBlocked = signal(false);
+     ```
+     with:
+     ```ts
+       protected readonly locationBlocked = signal(false);
+       /** The last location request was denied: its message is a prompt, not an error (design 2026-11-30, §5.5). */
+       protected readonly locationDenied = signal(false);
+     ```
+  5. In `src/app/features/finder/finder.component.ts`, replace:
+     ```ts
+           this.locationBlocked.set(blocked);
+     ```
+     with:
+     ```ts
+           this.locationBlocked.set(blocked);
+           this.locationDenied.set(err instanceof LocationDeniedError);
+     ```
+  6. In `src/app/features/finder/finder.component.html`, replace:
+     ```html
+     @if (pageError(); as error) {
+       <div class="status-area">
+         <p class="rt-message rt-message--error">{{ error }}</p>
+         @if (locationBlocked()) {
+           <p class="rt-notice">
+             Location is blocked for this site. Click the icon left of the address bar → Site settings → Location →
+             Allow, then press Use my device location again.
+           </p>
+         }
+         <button type="button" class="rt-text-btn rt-text-btn--teal retry" (click)="loadNearest()">
+           Use my device location
+         </button>
+         <ng-container [ngTemplateOutlet]="manualPanel" [ngTemplateOutletContext]="{ $implicit: false }" />
+       </div>
+     } @else if (loading()) {
+       <div class="status-area">
+         <p>Finding campgrounds near you...</p>
+       </div>
+     ```
+     with:
+     ```html
+     @if (pageError(); as error) {
+       <app-home-intro>
+         <div class="status-area">
+           <p class="rt-message" [class.rt-message--error]="!locationDenied()">{{ error }}</p>
+           @if (locationBlocked()) {
+             <p class="rt-notice">
+               Location is blocked for this site. Click the icon left of the address bar → Site settings → Location →
+               Allow, then press Use my device location again.
+             </p>
+           }
+           <button type="button" class="rt-text-btn rt-text-btn--teal retry" (click)="loadNearest()">
+             Use my device location
+           </button>
+           <ng-container [ngTemplateOutlet]="manualPanel" [ngTemplateOutletContext]="{ $implicit: false }" />
+         </div>
+       </app-home-intro>
+     } @else if (loading()) {
+       <app-home-intro>
+         <div class="status-area">
+           <p>Finding campgrounds near you...</p>
+         </div>
+       </app-home-intro>
+     ```
+  7. In `src/app/core/services/geolocation.service.ts`, replace:
+     ```ts
+     const MANUAL_HINT = 'Enter your coordinates below to search manually.';
+     ```
+     with:
+     ```ts
+     const MANUAL_HINT = 'Enter your coordinates below to search manually.';
+
+     /** The visitor said no to location (or hasn't said yes): the Finder asks calmly instead of showing an error. */
+     export class LocationDeniedError extends Error {}
+     ```
+  8. In `src/app/core/services/geolocation.service.ts`, replace:
+     ```ts
+             (error) => reject(new Error(this.messageFor(error))),
+     ```
+     with:
+     ```ts
+             (error) =>
+               reject(error.code === 1 ? new LocationDeniedError(this.messageFor(error)) : new Error(this.messageFor(error))),
+     ```
+  9. In `src/app/core/services/geolocation.service.ts`, replace:
+     ```ts
+             return `Location access was denied. ${MANUAL_HINT}`;
+     ```
+     with:
+     ```ts
+             return `Allow location to see the campgrounds closest to you first. ${MANUAL_HINT}`;
+     ```
+
+- [ ] **Step 2: About's story, robots.txt and sitemap.xml.**
+  1. In `src/app/features/about/about.component.html`, delete these lines:
+     ```html
+       <p class="tagline">Because it sounded fun.</p>
+     ```
+  2. In `src/app/features/about/about.component.html`, replace:
+     ```html
+       <h1>About Us</h1>
+     </section>
+     ```
+     with:
+     ```html
+       <h1>About Us</h1>
+     </section>
+     <section class="contact story">
+       <h2 class="rt-heading">Why this exists</h2>
+       <p>
+         Planning a camping trip meant one tab for Recreation.gov, another for the state parks site, a third for the
+         national forest, and a map to figure out which was closest. I built Campsites to put them all on one map, because
+         it sounded fun and because I wanted it.
+       </p>
+       <p>
+         It covers federal campgrounds from the National Park Service, Forest Service, BLM, Army Corps of Engineers and
+         Fish &amp; Wildlife Service, plus state parks and state forests in every state. Listings refresh regularly, and if
+         a campground drops out of the source data it's marked “No longer listed” instead of disappearing from your
+         trips.
+       </p>
+       <p>Campsites is part of Forge Outdoors, a small set of camping tools from Farmer Forge.</p>
+     </section>
+     ```
+  3. In `src/app/features/about/about.component.scss`, delete these lines:
+     ```scss
+     .tagline {
+       margin: 0;
+       font-family: var(--rt-display);
+       font-size: clamp(20px, 4vw, 28px);
+       color: var(--rt-ink);
+       background: var(--rt-mustard);
+       border: 3px solid var(--rt-ink);
+       border-radius: 999px;
+       padding: 10px 28px;
+       box-shadow: 4px 4px 0 var(--rt-ink);
+     }
+
+     ```
+  4. In `src/app/features/about/about.component.scss`, replace:
+     ```scss
+       &.help-link {
+         padding-top: 0;
+       }
+     ```
+     with:
+     ```scss
+       &.help-link {
+         padding-top: 0;
+       }
+
+       &.story {
+         flex-direction: column;
+         align-items: center;
+         gap: 16px;
+         padding-bottom: 32px;
+
+         p {
+           text-align: left;
+         }
+       }
+     ```
+  5. Create `public/robots.txt`:
+     ```text
+     User-agent: *
+     Allow: /
+     Disallow: /favorites
+     Disallow: /trips
+     Disallow: /account
+     Disallow: /admin
+     Disallow: /login
+     Disallow: /signup
+     Disallow: /forgot-password
+     Disallow: /reset-password
+
+     Sitemap: https://campsites.forgeoutdoors.app/sitemap.xml
+     ```
+  6. Create `public/sitemap.xml`:
+     ```xml
+     <?xml version="1.0" encoding="UTF-8"?>
+     <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+       <url><loc>https://campsites.forgeoutdoors.app/</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/about</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/help</loc></url>
+     </urlset>
+     ```
+
+- [ ] **Step 3: Verify.**
+  ```bash
+  npx ng lint
+  # expect: "All files pass linting."
+  rm -rf dist && for i in 1 2 3; do npx ng build --configuration production,local && break; echo "build failed (try $i)"; sleep 20; done
+  # expect: "Application bundle generation complete" and "Prerendered 3 static routes." within three tries, no errors (the existing warnings are fine: the initial budget, now about 825–831 kB, and "Module 'leaflet' … is not ESM" twice; "Inlining of fonts failed" is a network blip, retried)
+  node ralphloop/seo-check.mjs dist/campsite-finder/browser 17; echo "exit $?"
+  # expect: 10 lines starting PASS, then "SEO CHECK (task 17) PASSED: all 10.", then "exit 0" (on "exit 2", run it once more, as in Step 1)
+  node ralphloop/header-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "HEADER CHECK PASSED: 7 of 7.", then "exit 0"
+  node ralphloop/help-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "HELP CHECK PASSED: all 7.", then "exit 0" (Task 15 unchanged; on "exit 2", run it once more)
+  node ralphloop/saved-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "SAVED CHECK PASSED: all 7.", then "exit 0" (Task 14 unchanged; on "exit 2", run it once more)
+  node ralphloop/state-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "STATE CHECK PASSED: all 8.", then "exit 0" (Task 13 unchanged; on "exit 2", run it once more)
+  node ralphloop/map-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "MAP CHECK PASSED: 6 of 6.", then "exit 0" (Task 12 unchanged; on "exit 2", run it once more)
+  node ralphloop/scroll-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "SCROLL CHECK PASSED: 5 of 5.", then "exit 0" (Task 10 unchanged; case 3 at 390px failed once in 13 runs while this plan was checked (Task 16, then four passes), so on a lone FAIL 3 run it once more; FAIL twice in a row is BLOCKED)
+  grep -rn 'Location access was denied' src/; echo "grep exit $?"
+  # expect: no matches, then "grep exit 1"
+  grep -nE '#[0-9a-fA-F]{3,8}\b' src/app/features/finder/home-intro.component.ts src/app/features/about/about.component.scss; echo "grep exit $?"
+  # expect: no matches, then "grep exit 1" (tokens only)
+  MB=$(git merge-base main HEAD) || { echo "BLOCKED: no merge base with main"; exit 1; }
+  git diff --name-only "$MB" -- . ':(exclude)ralphloop/task.md' ':(exclude)ralphloop/activity.md' | sort
+  # expect exactly these 8 lines:
+  #   public/robots.txt
+  #   public/sitemap.xml
+  #   src/app/core/services/geolocation.service.ts
+  #   src/app/features/about/about.component.html
+  #   src/app/features/about/about.component.scss
+  #   src/app/features/finder/finder.component.html
+  #   src/app/features/finder/finder.component.ts
+  #   src/app/features/finder/home-intro.component.ts
+  git status --porcelain -- . ':(exclude)ralphloop/task.md' ':(exclude)ralphloop/activity.md'
+  # expect: nothing
+  bash ralphloop/app-check.sh
+  # expect: ends with "CONSOLE CHECK PASSED" (on a lone net::ERR_NETWORK_CHANGED, run it once more)
+  ```
+  Re-read the design's §5.4, §5.5 and §7, and run `style-task.md`'s self-check.
+
+- [ ] **Step 4: Commit.** `git commit -m "Task 17: the home intro, a calmer location prompt, About's story, robots.txt and sitemap.xml (SEO design §5.4–5.5)"`
+
+**QC (for Shawn, in the browser):**
+- Open the home page in a private window and say **Block** to location: the page starts with "Every public campground near you, on one map." and the intro, then a calm (not red) "Allow location…" with the coordinate boxes. Allow location: the map and list come up as before.
+- About Us reads well: "Why this exists" and its three paragraphs, then the contact email, the Help link and the OpenStreetMap credit.
+- `/robots.txt` and `/sitemap.xml` open in the browser.
+
+---
+
+## Task 18: A page for each state (SEO design §5.5–5.6)
+
+> Added 2026-12-05 (same design as Task 16). Task 17 is done and merged. Frontend only: the pages read the existing `nearest_campgrounds` RPC. Read the design's §5.6 and §7 first (§5.6 as amended 2026-12-05: the rows come through a route resolver at prerender time, not a separate Node script). Adds `/campgrounds/<state>` for the 50 states and DC, prerendered with the state's whole campground list, counts by agency, links to neighbouring states, JSON-LD and a browser-only map; a "Browse by state" grid on the home page; "Open <State> in the finder" (`/?state=UT`); and the 51 pages in the sitemap. **Run this task with `doloop.sh` only, never `chain.sh`:** merging to `main` deploys to production.
+
+**Files:** Create: `src/app/core/us-states.ts`, `src/app/features/state/state-pages.service.ts`, `src/app/features/state/state-page.component.ts`, `src/app/features/state/state-page.component.html`, `src/app/features/state/state-page.component.scss`. Modify: `src/app/app.routes.ts`, `src/app/app.routes.server.ts`, `src/app/shared/ui/campground-map/campground-map.component.ts`, `src/app/features/finder/finder.component.ts`, `src/app/features/finder/home-intro.component.ts`, `public/sitemap.xml`. No other file.
+
+**Interfaces:** Consumes: `CampgroundsService.getNearest` (all pages of `nearest_campgrounds`, which leaves out 0,0 and retired rows; Tasks 5, 13), `hasLocation` and `Campground` (Task 5), `<app-campground-map>` (Task 5) and its `viewDetails` output, `PageSeo`/`SITE_URL`/`data.seo` and the title strategy (Task 16), `ALL_STATES`, `selectedStates`, `pendingFit`, `loadParks`, `loadNearest(coords)` (the Finder, Tasks 6, 13–14), `<app-home-intro>` (Task 17), `rt-*` classes. Produces: `UsState` (with `center`), `US_STATES`, `STATE_BY_SLUG`, `STATE_BY_CODE`; `StatePagesService`, `buildStatePage`, `statePageResolver`, `stateSeoResolver`, `stateTitleResolver`; the route `campgrounds/:state`; the map's `tripActions` input (default `true`); the Finder's `?state=<code>`; the home page's `nav.by-state`.
+
+**Why each piece:**
+- **The rows come from the same RPC the Finder uses** (all agencies, any distance, `state_filter` = the state), so a state page's count always equals what the Finder shows for that state.
+- **TransferState:** the prerender puts the rows in the page, so the browser draws the page from them without asking Supabase again (`seo-check` case 16). A prerender that can't load a state's rows **fails the build**, so an empty page never ships; in the browser a failed load shows a message instead.
+- **A state with no campgrounds** keeps its page (the home grid links all 51) but gets `noindex` (no `seo`), so a thin page isn't indexed.
+- **"Open <State> in the finder" (`/?state=UT`; Shawn, 2026-12-06)** shows every campground in that state at once. A visitor who already allows location searches from where they are; anyone else from the middle of the state, so no location prompt appears and the state's middle is never saved as a visitor's location (Lisa, 2026-12-08, code review). Filters remembered from an earlier visit don't apply, and `?state` leaves the address once read (an unknown code too), so a reload or the visitor's next filter isn't pulled back to the state.
+- **`tripActions = false` on state pages:** the popups' "Add to trip…" needs the Finder's trip picker, which a state page doesn't have.
+- **The title drops " | Campsites"** when it's over 60 characters (design §7).
+- **Page weight:** a big state's page carries its list three times (the list, the JSON-LD and the hand-off), California's about 850 KB of HTML (about 100 KB gzipped). Accepted for launch (decisions file D6).
+
+**Check script:** `ralphloop/seo-check.mjs … 18` (see Task 16) adds: **10** every state's page is prerendered, h1 "Campgrounds in <State>", the title, description start and canonical, no robots tag (or `noindex` with no campgrounds); **11** each page lists exactly the rows `nearest_campgrounds` returns for its state, "By who runs them" counts match per agency, and Utah's intro is exactly the design's sentence; **12** Utah's JSON-LD: one `ItemList` whose items match the list, each a `Campground` in `UT`; **13** nearby links (Utah: Arizona, Colorado, Idaho, Nevada, Wyoming; DC: Maryland, Virginia); **14** the OpenStreetMap credit exactly when a page lists a State campground; **15** the raw home page's "Browse by state" holds the 51 links in order; **16** in the browser, Utah's page boots without asking Supabase for its rows, with one h1, the list and a map, and signed-in popups offer no "Add to trip…"; **17** with location blocked and filters remembered from an earlier visit (NPS only, Yosemite, near me 50 miles, California), "Open Utah in the finder" (`/?state=UT`) searches at once from a point in Utah: Utah only, every agency, every park, any distance, no location prompt, and `?state` leaves the address; with location allowed, the same link searches Utah from the visitor (Minneapolis) and the tab remembers the visitor's location, not Utah's middle; `/?state=zz` loses `?state` too; **18** `/campgrounds/narnia` is a raw 404 and "Page not found" in the browser; **19** no sideways scroll at 390px on Utah's page or the home page; and case 8's sitemap now expects the 51 state pages too.
+
+- [ ] **Step 1: Prove the check fails, then add the state pages.**
+  **First, the red check.** Write the local environment (Global Constraints, **Local settings**). Then, **only if `src/` still matches `main`** (on a retry or a resumed step it has already changed, so skip to "Then"):
+  ```bash
+  MB=$(git merge-base main HEAD) || { echo "BLOCKED: no merge base with main"; exit 1; }
+  if git diff --quiet "$MB" -- src/ public/; then
+    for i in 1 2 3; do npx ng build --configuration production,local && break; echo "build failed (try $i)"; sleep 20; done
+    node ralphloop/seo-check.mjs dist/campsite-finder/browser 18; echo "exit $?"
+  else
+    echo "app already changed: red check skipped"
+  fi
+  # expect (first run): lines starting "PASS 1" to "PASS 7", "FAIL 8 sitemap.xml", "PASS 9 share image", "FAIL 10 state pages prerendered", "FAIL 11" to "FAIL 17", "PASS 18 unknown state", "PASS 19 no sideways scroll at 390px" and "FAIL 20 no console errors" (until this task, every state page is the 404 page), then "SEO CHECK (task 18) FAILED: 10 of 20.", then "exit 1"
+  ```
+  If the check ends `exit 2` (an `ERROR` line, such as `net::ERR_NETWORK_CHANGED` on Ralph), run the `node ralphloop/seo-check.mjs …` line **once more**. Anything else, `exit 2` twice, or three failed builds: stop and write a `BLOCKED:` line (rule 6).
+
+  **Then:**
+  1. Create `src/app/core/us-states.ts` (neighbours share a land border; Alaska, Hawaii and DC have their nearest instead; `center` is about the middle of each state):
+     ```ts
+     /** A state page's state (design 2026-11-30, §5.6): its code (campgrounds.state), name, URL slug and neighbors. */
+     export interface UsState {
+       code: string;
+       name: string;
+       slug: string;
+       /** States it shares a border with (corners don't count); Alaska, Hawaii and DC: the nearest. Codes. */
+       near: string[];
+       /** About the middle of the state: where "Open <state> in the finder" measures distances from. */
+       center: { lat: number; lng: number };
+     }
+
+     const STATES: [code: string, name: string, near: string, lat: number, lng: number][] = [
+       ['AL', 'Alabama', 'FL GA MS TN', 32.8, -86.8],
+       ['AK', 'Alaska', 'WA', 64.2, -152.5],
+       ['AZ', 'Arizona', 'CA NM NV UT', 34.3, -111.7],
+       ['AR', 'Arkansas', 'LA MO MS OK TN TX', 34.9, -92.4],
+       ['CA', 'California', 'AZ NV OR', 37.2, -119.5],
+       ['CO', 'Colorado', 'KS NE NM OK UT WY', 39.0, -105.5],
+       ['CT', 'Connecticut', 'MA NY RI', 41.6, -72.7],
+       ['DE', 'Delaware', 'MD NJ PA', 39.0, -75.5],
+       ['DC', 'District of Columbia', 'MD VA', 38.9, -77.03],
+       ['FL', 'Florida', 'AL GA', 28.6, -82.4],
+       ['GA', 'Georgia', 'AL FL NC SC TN', 32.7, -83.4],
+       ['HI', 'Hawaii', 'CA', 20.8, -156.3],
+       ['ID', 'Idaho', 'MT NV OR UT WA WY', 44.4, -114.6],
+       ['IL', 'Illinois', 'IA IN KY MO WI', 40.0, -89.2],
+       ['IN', 'Indiana', 'IL KY MI OH', 39.9, -86.3],
+       ['IA', 'Iowa', 'IL MN MO NE SD WI', 42.1, -93.5],
+       ['KS', 'Kansas', 'CO MO NE OK', 38.5, -98.4],
+       ['KY', 'Kentucky', 'IL IN MO OH TN VA WV', 37.5, -85.3],
+       ['LA', 'Louisiana', 'AR MS TX', 31.1, -92.0],
+       ['ME', 'Maine', 'NH', 45.4, -69.2],
+       ['MD', 'Maryland', 'DC DE PA VA WV', 39.0, -76.8],
+       ['MA', 'Massachusetts', 'CT NH NY RI VT', 42.3, -71.8],
+       ['MI', 'Michigan', 'IN OH WI', 44.3, -85.4],
+       ['MN', 'Minnesota', 'IA ND SD WI', 46.3, -94.3],
+       ['MS', 'Mississippi', 'AL AR LA TN', 32.7, -89.7],
+       ['MO', 'Missouri', 'AR IA IL KS KY NE OK TN', 38.4, -92.5],
+       ['MT', 'Montana', 'ID ND SD WY', 47.0, -109.6],
+       ['NE', 'Nebraska', 'CO IA KS MO SD WY', 41.5, -99.8],
+       ['NV', 'Nevada', 'AZ CA ID OR UT', 39.3, -116.6],
+       ['NH', 'New Hampshire', 'MA ME VT', 43.7, -71.6],
+       ['NJ', 'New Jersey', 'DE NY PA', 40.1, -74.7],
+       ['NM', 'New Mexico', 'AZ CO OK TX', 34.4, -106.1],
+       ['NY', 'New York', 'CT MA NJ PA VT', 42.9, -75.5],
+       ['NC', 'North Carolina', 'GA SC TN VA', 35.6, -79.4],
+       ['ND', 'North Dakota', 'MN MT SD', 47.5, -100.5],
+       ['OH', 'Ohio', 'IN KY MI PA WV', 40.3, -82.8],
+       ['OK', 'Oklahoma', 'AR CO KS MO NM TX', 35.6, -97.5],
+       ['OR', 'Oregon', 'CA ID NV WA', 43.9, -120.6],
+       ['PA', 'Pennsylvania', 'DE MD NJ NY OH WV', 40.9, -77.8],
+       ['RI', 'Rhode Island', 'CT MA', 41.7, -71.5],
+       ['SC', 'South Carolina', 'GA NC', 33.9, -80.9],
+       ['SD', 'South Dakota', 'IA MN MT ND NE WY', 44.4, -100.2],
+       ['TN', 'Tennessee', 'AL AR GA KY MO MS NC VA', 35.9, -86.4],
+       ['TX', 'Texas', 'AR LA NM OK', 31.5, -99.3],
+       ['UT', 'Utah', 'AZ CO ID NV WY', 39.3, -111.7],
+       ['VT', 'Vermont', 'MA NH NY', 44.1, -72.7],
+       ['VA', 'Virginia', 'DC KY MD NC TN WV', 37.5, -78.9],
+       ['WA', 'Washington', 'ID OR', 47.4, -120.5],
+       ['WV', 'West Virginia', 'KY MD OH PA VA', 38.6, -80.6],
+       ['WI', 'Wisconsin', 'IA IL MI MN', 44.6, -89.9],
+       ['WY', 'Wyoming', 'CO ID MT NE SD UT', 43.0, -107.6],
+     ];
+
+     /** The 50 states and DC, by name; the state pages, the home page's grid and the sitemap use this list. */
+     export const US_STATES: UsState[] = STATES.map(([code, name, near, lat, lng]) => ({
+       code,
+       name,
+       slug: name.toLowerCase().replace(/ /g, '-'),
+       near: near.split(' '),
+       center: { lat, lng },
+     }));
+
+     export const STATE_BY_SLUG = new Map(US_STATES.map((s) => [s.slug, s]));
+     export const STATE_BY_CODE = new Map(US_STATES.map((s) => [s.code, s]));
+     ```
+  2. Create `src/app/features/state/state-pages.service.ts`:
+     ```ts
+     import { inject, Injectable, makeStateKey, PLATFORM_ID, TransferState } from '@angular/core';
+     import { isPlatformBrowser } from '@angular/common';
+     import { ResolveFn } from '@angular/router';
+     import { CampgroundsService } from '../../core/services/campgrounds.service';
+     import { PageSeo } from '../../core/seo';
+     import { STATE_BY_SLUG, UsState } from '../../core/us-states';
+
+     /** The agencies, in the finder's order (it breaks ties between equal counts). */
+     const AGENCIES = ['NPS', 'USFS', 'BLM', 'USACE', 'FWS', 'STATE'];
+
+     /** Display names (design 2026-11-30, §7). */
+     export const AGENCY_NAMES: Record<string, string> = {
+       NPS: 'National Park Service',
+       USFS: 'Forest Service',
+       BLM: 'Bureau of Land Management',
+       USACE: 'Army Corps of Engineers',
+       FWS: 'Fish & Wildlife Service',
+       STATE: 'State parks & forests',
+     };
+
+     /** The intro sentence's pieces ("217 in national forests") and the description's places. */
+     const PHRASES: Record<string, (n: number) => string> = {
+       USFS: (n) => `${n} in national forests`,
+       BLM: (n) => `${n} on BLM land`,
+       STATE: (n) => `${n} state park${n === 1 ? '' : 's'}`,
+       NPS: (n) => `${n} in national parks`,
+       USACE: (n) => `${n} at Army Corps lakes`,
+       FWS: (n) => `${n} on wildlife refuges`,
+     };
+     const PLACES: Record<string, string> = {
+       USFS: 'national forests',
+       BLM: 'BLM land',
+       STATE: 'state parks',
+       NPS: 'national parks',
+       USACE: 'Army Corps lakes',
+       FWS: 'wildlife refuges',
+     };
+
+     /** Any point: the state filter picks the rows; the order is by name. */
+     const CENTER = { lat: 39.8, lng: -98.6 };
+     /** The finder's "All": half the earth's circumference. */
+     const EVERYWHERE_METERS = 20038000;
+     const TITLE_MAX = 60;
+
+     /** One campground on a state page: only what the page shows, so the prerendered page stays small. */
+     export interface StateCampground {
+       id: string;
+       name: string;
+       agency: string;
+       lat: number;
+       lng: number;
+       reservationUrl: string | null;
+       directionsUrl: string | null;
+     }
+
+     export interface AgencyCount {
+       agency: string;
+       name: string;
+       count: number;
+     }
+
+     export interface StatePage {
+       state: UsState;
+       /** By name. */
+       campgrounds: StateCampground[];
+       /** Agencies with at least one campground, most first. */
+       counts: AgencyCount[];
+       intro: string;
+       /** Undefined when the state has no campgrounds: the page gets noindex. */
+       seo: PageSeo | undefined;
+       /** The browser couldn't load the rows. */
+       failed: boolean;
+     }
+
+     function joinAnd(parts: string[]): string {
+       return parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+     }
+
+     /** The page's words, from its rows (design 2026-11-30, §5.6 and §7). */
+     export function buildStatePage(state: UsState, campgrounds: StateCampground[], failed = false): StatePage {
+       const n = campgrounds.length;
+       const counts = AGENCIES.map((agency) => ({
+         agency,
+         name: AGENCY_NAMES[agency],
+         count: campgrounds.filter((c) => c.agency === agency).length,
+       }))
+         .filter((c) => c.count > 0)
+         .sort((a, b) => b.count - a.count || AGENCIES.indexOf(a.agency) - AGENCIES.indexOf(b.agency));
+       if (n === 0) {
+         return {
+           state,
+           campgrounds,
+           counts,
+           intro: `Campsites doesn't list any public campgrounds in ${state.name} yet.`,
+           seo: undefined,
+           failed,
+         };
+       }
+       const intro =
+         `Campsites lists ${n} public campground${n === 1 ? '' : 's'} in ${state.name}: ` +
+         `${joinAnd(counts.map((c) => PHRASES[c.agency](c.count)))}. ` +
+         'Pick a spot on the map or start from your location to see the closest ones first.';
+       const full = `Campgrounds in ${state.name}: ${n} Federal & State Sites | Campsites`;
+       const title = full.length <= TITLE_MAX ? full : full.slice(0, full.lastIndexOf(' | '));
+       const places = joinAnd(counts.slice(0, 3).map((c) => PLACES[c.agency]));
+       const description = `Map of ${n} public campgrounds in ${state.name}: ${places}. With links to book and directions.`;
+       return { state, campgrounds, counts, intro, seo: { title, description }, failed };
+     }
+
+     /**
+      * Loads a state's rows once per app: while prerendering from Supabase (and hands them to the browser in
+      * the page, as TransferState), in the browser from that hand-off or, after a link inside the app, from
+      * Supabase. A prerender that can't load them fails the build, so an empty page never ships.
+      */
+     @Injectable({ providedIn: 'root' })
+     export class StatePagesService {
+       private readonly campgrounds = inject(CampgroundsService);
+       private readonly transfer = inject(TransferState);
+       private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+       private readonly pages = new Map<string, Promise<StatePage>>();
+
+       load(state: UsState): Promise<StatePage> {
+         let page = this.pages.get(state.code);
+         if (!page) {
+           page = this.fetch(state);
+           this.pages.set(state.code, page);
+         }
+         return page;
+       }
+
+       private async fetch(state: UsState): Promise<StatePage> {
+         const key = makeStateKey<StateCampground[]>(`state-campgrounds-${state.code}`);
+         const handed = this.transfer.get(key, null);
+         if (handed) return buildStatePage(state, handed);
+         try {
+           const rows = await this.campgrounds.getNearest(CENTER, AGENCIES, EVERYWHERE_METERS, [state.code]);
+           const list: StateCampground[] = rows
+             .map((c) => ({
+               id: c.id,
+               name: c.name,
+               agency: c.agency,
+               lat: c.lat,
+               lng: c.lng,
+               reservationUrl: c.reservationUrl || null,
+               directionsUrl: c.directionsUrl || null,
+             }))
+             .sort((a, b) => a.name.localeCompare(b.name, 'en') || a.id.localeCompare(b.id));
+           if (!this.isBrowser) this.transfer.set(key, list);
+           return buildStatePage(state, list);
+         } catch (err) {
+           if (!this.isBrowser) throw err;
+           this.pages.delete(state.code);
+           return buildStatePage(state, [], true);
+         }
+       }
+     }
+
+     function stateOf(slug: string | null): UsState {
+       const state = slug ? STATE_BY_SLUG.get(slug) : undefined;
+       if (!state) throw new Error(`no state page for "${slug}"`); // the route's canMatch lets only known slugs in
+       return state;
+     }
+
+     export const statePageResolver: ResolveFn<StatePage> = (route) =>
+       inject(StatePagesService).load(stateOf(route.paramMap.get('state')));
+
+     export const stateSeoResolver: ResolveFn<PageSeo | undefined> = (route) => {
+       const pages = inject(StatePagesService);
+       return pages.load(stateOf(route.paramMap.get('state'))).then((page) => page.seo);
+     };
+
+     export const stateTitleResolver: ResolveFn<string> = (route) =>
+       `Campgrounds in ${stateOf(route.paramMap.get('state')).name}`;
+     ```
+  3. Create `src/app/features/state/state-page.component.ts`:
+     ```ts
+     import { Component, computed, DestroyRef, DOCUMENT, inject } from '@angular/core';
+     import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+     import { ActivatedRoute, RouterLink } from '@angular/router';
+     import { map } from 'rxjs';
+     import { Campground, hasLocation } from '../../core/models/campground.model';
+     import { SITE_URL } from '../../core/seo';
+     import { STATE_BY_CODE } from '../../core/us-states';
+     import { CampgroundMapComponent } from '../../shared/ui/campground-map/campground-map.component';
+     import { AGENCY_NAMES, StateCampground, StatePage } from './state-pages.service';
+
+     const JSON_LD_ID = 'state-page-json-ld';
+
+     /** The shared map takes whole campgrounds; a state page has only what it shows. */
+     function forMap(c: StateCampground, state: string): Campground {
+       return {
+         id: c.id,
+         parkCode: null,
+         name: c.name,
+         description: '',
+         lat: c.lat,
+         lng: c.lng,
+         agency: c.agency,
+         state,
+         amenities: {},
+         fees: [],
+         reservationUrl: c.reservationUrl ?? '',
+         directionsUrl: c.directionsUrl ?? '',
+         images: [],
+         contact: null,
+         distanceMeters: 0,
+         retired: false,
+       };
+     }
+
+     /**
+      * A state's landing page (design 2026-11-30, §5.6): what a search for "campgrounds in <state>" lands on.
+      * Prerendered for every state; the map draws only in the browser.
+      */
+     @Component({
+       selector: 'app-state-page',
+       imports: [RouterLink, CampgroundMapComponent],
+       templateUrl: './state-page.component.html',
+       styleUrl: './state-page.component.scss',
+     })
+     export class StatePageComponent {
+       private readonly document = inject(DOCUMENT);
+       protected readonly agencyNames = AGENCY_NAMES;
+       protected readonly page = toSignal(inject(ActivatedRoute).data.pipe(map((d) => d['page'] as StatePage)), {
+         requireSync: true,
+       });
+       protected readonly near = computed(() => this.page().state.near.map((code) => STATE_BY_CODE.get(code)!));
+       protected readonly mapCampgrounds = computed(() =>
+         this.page()
+           .campgrounds.filter(hasLocation)
+           .map((c) => forMap(c, this.page().state.code)),
+       );
+       protected readonly hasStateRows = computed(() => this.page().campgrounds.some((c) => c.agency === 'STATE'));
+
+       constructor() {
+         // Search engines read the list as JSON-LD too; the prerendered page carries it, and the app keeps it current.
+         inject(ActivatedRoute)
+           .data.pipe(takeUntilDestroyed())
+           .subscribe((d) => this.writeJsonLd(d['page'] as StatePage));
+         inject(DestroyRef).onDestroy(() => this.document.getElementById(JSON_LD_ID)?.remove());
+       }
+
+       protected directions(c: StateCampground): string | null {
+         if (!hasLocation(c)) return null;
+         return c.directionsUrl || `https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}`;
+       }
+
+       /** The map's "View details": bring that campground's row into view. */
+       protected show(id: string): void {
+         const row = this.document.getElementById(`cg-${id}`);
+         row?.scrollIntoView({ block: 'center' });
+         row?.focus({ preventScroll: true });
+       }
+
+       private writeJsonLd(page: StatePage): void {
+         const url = `${SITE_URL}/campgrounds/${page.state.slug}`;
+         const data = {
+           '@context': 'https://schema.org',
+           '@type': 'ItemList',
+           name: `Campgrounds in ${page.state.name}`,
+           url,
+           numberOfItems: page.campgrounds.length,
+           itemListElement: page.campgrounds.map((c, i) => ({
+             '@type': 'ListItem',
+             position: i + 1,
+             item: {
+               '@type': 'Campground',
+               name: c.name,
+               url: c.reservationUrl || url,
+               ...(hasLocation(c) ? { geo: { '@type': 'GeoCoordinates', latitude: c.lat, longitude: c.lng } } : {}),
+               address: { '@type': 'PostalAddress', addressRegion: page.state.code, addressCountry: 'US' },
+             },
+           })),
+         };
+         let script = this.document.getElementById(JSON_LD_ID);
+         if (!script) {
+           script = this.document.createElement('script');
+           script.id = JSON_LD_ID;
+           script.setAttribute('type', 'application/ld+json');
+           this.document.head.appendChild(script);
+         }
+         script.textContent = JSON.stringify(data).replace(/</g, '\\u003c');
+       }
+     }
+     ```
+  4. Create `src/app/features/state/state-page.component.html`:
+     ```html
+     <article class="rt-content state-page">
+       <header class="state-head">
+         <h1 class="rt-title">Campgrounds in {{ page().state.name }}</h1>
+         <p class="intro">{{ page().intro }}</p>
+         @if (page().failed) {
+           <p class="rt-message rt-message--error">Couldn't load the campgrounds. Try again.</p>
+         }
+         @if (page().counts.length) {
+           <p class="by-agency">
+             <span class="rt-label">By who runs them:</span>
+             @for (c of page().counts; track c.agency) {
+               <span class="agency-count">{{ c.name }} {{ c.count }}</span>
+               @if (!$last) {
+                 <span aria-hidden="true"> · </span>
+               }
+             }
+           </p>
+         }
+         <div class="actions">
+           <a class="rt-btn rt-btn--cherry rt-btn--shadow" routerLink="/" [queryParams]="{ state: page().state.code }"
+             >Open {{ page().state.name }} in the finder</a
+           >
+         </div>
+         <p class="nearby">
+           <span class="rt-label">Nearby:</span>
+           @for (s of near(); track s.code) {
+             <a [routerLink]="['/campgrounds', s.slug]">{{ s.name }}</a>
+             @if (!$last) {
+               <span>, </span>
+             }
+           }
+         </p>
+       </header>
+
+       @if (mapCampgrounds().length) {
+         <div class="rt-map-frame state-map">
+           @defer {
+             <app-campground-map
+               [campgrounds]="mapCampgrounds()"
+               [fitToCampgrounds]="true"
+               [tripActions]="false"
+               (viewDetails)="show($event)"
+             />
+           }
+         </div>
+       }
+
+       @if (page().campgrounds.length) {
+         <section class="state-list">
+           <h2 class="rt-heading">All {{ page().campgrounds.length }} campgrounds in {{ page().state.name }}</h2>
+           <ul>
+             @for (c of page().campgrounds; track c.id) {
+               <li [id]="'cg-' + c.id" tabindex="-1">
+                 <span class="name">{{ c.name }}</span>
+                 <span class="rt-tag rt-tag--outline">{{ agencyNames[c.agency] }}</span>
+                 <span class="links">
+                   @if (c.reservationUrl) {
+                     <a [href]="c.reservationUrl" target="_blank" rel="noopener">{{
+                       c.agency === 'STATE' ? 'Visit website' : 'Reserve on recreation.gov'
+                     }}</a>
+                   }
+                   @if (directions(c); as href) {
+                     <a [href]="href" target="_blank" rel="noopener">Directions</a>
+                   }
+                 </span>
+               </li>
+             }
+           </ul>
+         </section>
+       }
+
+       @if (hasStateRows()) {
+         <p class="credits">
+           State campground data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors,
+           available under the Open Database License.
+         </p>
+       }
+     </article>
+     ```
+  5. Create `src/app/features/state/state-page.component.scss`:
+     ```scss
+     :host {
+       display: block;
+     }
+
+     .state-head {
+       display: flex;
+       flex-direction: column;
+       gap: 12px;
+       max-width: 760px;
+
+       p {
+         margin: 0;
+         line-height: 1.5;
+       }
+     }
+
+     .rt-title {
+       font-size: 36px;
+       line-height: 1.1;
+     }
+
+     .actions {
+       display: flex;
+       flex-wrap: wrap;
+       gap: 12px;
+     }
+
+     .state-map {
+       height: 420px;
+     }
+
+     .state-list ul {
+       list-style: none;
+       margin: 12px 0 0;
+       padding: 0;
+     }
+
+     .state-list li {
+       display: flex;
+       flex-wrap: wrap;
+       align-items: baseline;
+       gap: 6px 12px;
+       padding: 10px 0;
+       border-bottom: 2px dashed var(--rt-ink);
+     }
+
+     .name {
+       font-weight: 700;
+     }
+
+     .links {
+       display: flex;
+       gap: 12px;
+       margin-left: auto;
+     }
+
+     .credits {
+       margin: 0;
+       font-size: 14px;
+     }
+
+     @media (max-width: 900px) {
+       .rt-title {
+         font-size: 28px;
+       }
+
+       .state-map {
+         height: 45vh;
+       }
+
+       .links {
+         margin-left: 0;
+       }
+     }
+     ```
+  6. In `src/app/shared/ui/campground-map/campground-map.component.ts`, replace:
+     ```ts
+       readonly allowLocationPick = input(false);
+     ```
+     with:
+     ```ts
+       readonly allowLocationPick = input(false);
+       /** Offer "Add to trip…" in popups (signed in). A state page has no trip picker, so it turns this off. */
+       readonly tripActions = input(true);
+     ```
+  7. In `src/app/shared/ui/campground-map/campground-map.component.ts`, replace:
+     ```ts
+         if (this.supabase.session() && !c.retired) {
+     ```
+     with:
+     ```ts
+         if (this.supabase.session() && !c.retired && this.tripActions()) {
+     ```
+  8. In `src/app/app.routes.ts`, replace:
+     ```ts
+     import { PageSeo } from './core/seo';
+     ```
+     with:
+     ```ts
+     import { PageSeo } from './core/seo';
+     import { STATE_BY_SLUG } from './core/us-states';
+     import {
+       statePageResolver,
+       stateSeoResolver,
+       stateTitleResolver,
+     } from './features/state/state-pages.service';
+     ```
+  9. In `src/app/app.routes.ts`, replace:
+     ```ts
+       {
+         path: '**',
+     ```
+     with:
+     ```ts
+       {
+         // A state's landing page (design 2026-11-30, §5.6); an unknown state falls through to "Page not found".
+         path: 'campgrounds/:state',
+         canMatch: [(_route: unknown, segments: { path: string }[]) => STATE_BY_SLUG.has(segments[1]?.path ?? '')],
+         title: stateTitleResolver,
+         resolve: { page: statePageResolver, seo: stateSeoResolver },
+         loadComponent: () => import('./features/state/state-page.component').then((m) => m.StatePageComponent),
+       },
+       {
+         path: '**',
+     ```
+  10. Replace the whole of `src/app/app.routes.server.ts` with:
+     ```ts
+     import { RenderMode, ServerRoute } from '@angular/ssr';
+     import { US_STATES } from './core/us-states';
+
+     export const serverRoutes: ServerRoute[] = [
+       { path: '', renderMode: RenderMode.Prerender },
+       { path: 'about', renderMode: RenderMode.Prerender },
+       { path: 'help', renderMode: RenderMode.Prerender },
+       {
+         path: 'campgrounds/:state',
+         renderMode: RenderMode.Prerender,
+         getPrerenderParams: async () => US_STATES.map((s) => ({ state: s.slug })),
+       },
+       { path: '**', renderMode: RenderMode.Client },
+     ];
+     ```
+
+  Check: `rm -rf dist && npx ng build --configuration production,local` prints "Prerendered 54 static routes." (on "Prerendered 3", the route or the server routes are missing).
+
+- [ ] **Step 2: "Open in the finder", the home page's state grid, and the sitemap.**
+  1. In `src/app/features/finder/finder.component.ts`, replace:
+     ```ts
+     import { RouterLink } from '@angular/router';
+     ```
+     with:
+     ```ts
+     import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+     ```
+  2. In `src/app/features/finder/finder.component.ts`, replace:
+     ```ts
+     import { HomeIntroComponent } from './home-intro.component';
+     ```
+     with:
+     ```ts
+     import { HomeIntroComponent } from './home-intro.component';
+     import { STATE_BY_CODE, UsState } from '../../core/us-states';
+     ```
+  3. In `src/app/features/finder/finder.component.ts`, replace:
+     ```ts
+       private readonly finderState = inject(FinderStateService);
+     ```
+     with:
+     ```ts
+       private readonly finderState = inject(FinderStateService);
+       private readonly route = inject(ActivatedRoute);
+       private readonly router = inject(Router);
+     ```
+  4. In `src/app/features/finder/finder.component.ts`, replace:
+     ```ts
+         if (!this.isBrowser) return;
+         const saved = this.finderState.snapshot();
+     ```
+     with:
+     ```ts
+         if (!this.isBrowser) return;
+         // ?state (a state page's "Open <state> in the finder") leaves the address once read, valid or not,
+         // so a reload or a later filter change isn't pulled back to the state.
+         const stateParam = this.route.snapshot.queryParamMap.get('state');
+         if (stateParam !== null) {
+           void this.router.navigate([], { queryParams: { state: null }, queryParamsHandling: 'merge', replaceUrl: true });
+         }
+         const linked = STATE_BY_CODE.get(stateParam?.toUpperCase() ?? '');
+         if (linked && ALL_STATES.includes(linked.code)) {
+           this.openState(linked);
+           return;
+         }
+         const saved = this.finderState.snapshot();
+     ```
+  5. In `src/app/features/finder/finder.component.ts`, replace:
+     ```ts
+       private async loadParks(saved: string[] | null): Promise<void> {
+     ```
+     with:
+     ```ts
+       /**
+        * "Open <state> in the finder" (design 2026-11-30, §5.6; Shawn, 2026-12-06): every campground in that
+        * state, at any distance, with the map fitted to them. A visitor who already allows location searches
+        * from where they are; anyone else from the middle of the state, so no location prompt appears and the
+        * state's middle never stands in for a known location. Filters remembered from an earlier visit don't apply.
+        */
+       private openState(state: UsState): void {
+         this.selectedStates.set([state.code]);
+         this.pendingFit = true;
+         this.parksLoaded = this.loadParks(null);
+         void this.geolocation
+           .checkPermissionState()
+           .then((permission) => this.loadNearest(permission === 'granted' ? undefined : state.center));
+       }
+
+       private async loadParks(saved: string[] | null): Promise<void> {
+     ```
+  6. Replace the whole of `src/app/features/finder/home-intro.component.ts` with:
+     ```ts
+     import { Component } from '@angular/core';
+     import { RouterLink } from '@angular/router';
+     import { US_STATES } from '../../core/us-states';
+
+     /**
+      * The home page's welcome text (design 2026-11-30, §5.5 and §7). The Finder shows it until it has
+      * results: while it finds the visitor's location, when location is blocked, and in the prerendered
+      * page search engines read. Once results come, the map and list have the page as before. The Finder's
+      * status (the location prompt or "Finding campgrounds…") is projected in right after the intro.
+      */
+     @Component({
+       selector: 'app-home-intro',
+       imports: [RouterLink],
+       template: `
+         <section class="home-intro">
+           <h1 class="rt-title">Every public campground near you, on one map.</h1>
+           <p>
+             Campsites shows 7,000+ campgrounds run by the National Park Service, the Forest Service, the Bureau of
+             Land Management, the Army Corps of Engineers and all 50 state park systems. Allow location and the
+             closest ones come up first, with the miles to each.
+           </p>
+           <p>
+             Narrow it down by who runs the campground, which state or national park it's in, and how far you want to
+             drive. Most listings link straight to Recreation.gov or the state park's site to book, and every one has
+             directions.
+           </p>
+           <p>Free to use. Sign up to save favorites, keep notes, and plan trips with several stops.</p>
+         </section>
+         <ng-content />
+         <nav class="by-state" aria-labelledby="by-state-heading">
+           <h2 class="rt-heading" id="by-state-heading">Browse by state</h2>
+           <ul>
+             @for (s of states; track s.code) {
+               <li><a [routerLink]="['/campgrounds', s.slug]">{{ s.name }}</a></li>
+             }
+           </ul>
+         </nav>
+       `,
+       styles: `
+         :host {
+           display: block;
+         }
+         .home-intro {
+           padding: 24px 32px 0;
+           max-width: 720px;
+         }
+         .rt-title {
+           font-size: 32px;
+           line-height: 1.1;
+           margin-bottom: 12px;
+         }
+         p {
+           margin: 0 0 10px;
+           line-height: 1.5;
+         }
+         .by-state {
+           padding: 8px 32px 32px;
+           max-width: 960px;
+         }
+         .by-state ul {
+           list-style: none;
+           margin: 12px 0 0;
+           padding: 0;
+           display: grid;
+           grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+           gap: 6px 16px;
+         }
+         @media (max-width: 900px) {
+           .home-intro {
+             padding: 16px 16px 0;
+           }
+           .by-state {
+             padding: 8px 16px 24px;
+           }
+           .rt-title {
+             font-size: 26px;
+           }
+         }
+       `,
+     })
+     export class HomeIntroComponent {
+       protected readonly states = US_STATES;
+     }
+     ```
+  7. Replace the whole of `public/sitemap.xml` with:
+     ```xml
+     <?xml version="1.0" encoding="UTF-8"?>
+     <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+       <url><loc>https://campsites.forgeoutdoors.app/</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/about</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/help</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/alabama</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/alaska</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/arizona</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/arkansas</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/california</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/colorado</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/connecticut</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/delaware</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/district-of-columbia</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/florida</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/georgia</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/hawaii</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/idaho</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/illinois</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/indiana</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/iowa</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/kansas</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/kentucky</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/louisiana</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/maine</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/maryland</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/massachusetts</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/michigan</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/minnesota</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/mississippi</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/missouri</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/montana</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/nebraska</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/nevada</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/new-hampshire</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/new-jersey</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/new-mexico</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/new-york</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/north-carolina</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/north-dakota</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/ohio</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/oklahoma</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/oregon</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/pennsylvania</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/rhode-island</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/south-carolina</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/south-dakota</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/tennessee</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/texas</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/utah</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/vermont</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/virginia</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/washington</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/west-virginia</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/wisconsin</loc></url>
+       <url><loc>https://campsites.forgeoutdoors.app/campgrounds/wyoming</loc></url>
+     </urlset>
+     ```
+
+- [ ] **Step 3: Verify.**
+  ```bash
+  npx ng lint
+  # expect: "All files pass linting."
+  rm -rf dist && for i in 1 2 3; do npx ng build --configuration production,local && break; echo "build failed (try $i)"; sleep 20; done
+  # expect: "Application bundle generation complete" and "Prerendered 54 static routes." within three tries, no errors (the existing warnings are fine: the initial budget, now about 825–831 kB, and "Module 'leaflet' … is not ESM" twice; "Inlining of fonts failed" is a network blip, retried)
+  node ralphloop/seo-check.mjs dist/campsite-finder/browser 18; echo "exit $?"
+  # expect: 20 lines starting PASS, then "SEO CHECK (task 18) PASSED: all 20.", then "exit 0" (on "exit 2", run it once more, as in Step 1)
+  node ralphloop/header-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "HEADER CHECK PASSED: 7 of 7.", then "exit 0"
+  node ralphloop/help-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "HELP CHECK PASSED: all 7.", then "exit 0" (Task 15 unchanged; on "exit 2", run it once more)
+  node ralphloop/saved-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "SAVED CHECK PASSED: all 7.", then "exit 0" (Task 14 unchanged; on "exit 2", run it once more)
+  node ralphloop/state-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "STATE CHECK PASSED: all 8.", then "exit 0" (Task 13 unchanged; on "exit 2", run it once more)
+  node ralphloop/map-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "MAP CHECK PASSED: 6 of 6.", then "exit 0" (Task 12 unchanged; on "exit 2", run it once more)
+  node ralphloop/scroll-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "SCROLL CHECK PASSED: 5 of 5.", then "exit 0" (Task 10 unchanged; case 3 at 390px failed once in 13 runs while this plan was checked (Task 16, then four passes), so on a lone FAIL 3 run it once more; FAIL twice in a row is BLOCKED)
+  ls dist/campsite-finder/browser/campgrounds | wc -l
+  # expect: 51
+  grep -nE '#[0-9a-fA-F]{3,8}\b' src/app/features/state/state-page.component.scss src/app/features/finder/home-intro.component.ts; echo "grep exit $?"
+  # expect: no matches, then "grep exit 1" (tokens only)
+  MB=$(git merge-base main HEAD) || { echo "BLOCKED: no merge base with main"; exit 1; }
+  git diff --name-only "$MB" -- . ':(exclude)ralphloop/task.md' ':(exclude)ralphloop/activity.md' | sort
+  # expect exactly these 11 lines:
+  #   public/sitemap.xml
+  #   src/app/app.routes.server.ts
+  #   src/app/app.routes.ts
+  #   src/app/core/us-states.ts
+  #   src/app/features/finder/finder.component.ts
+  #   src/app/features/finder/home-intro.component.ts
+  #   src/app/features/state/state-page.component.html
+  #   src/app/features/state/state-page.component.scss
+  #   src/app/features/state/state-page.component.ts
+  #   src/app/features/state/state-pages.service.ts
+  #   src/app/shared/ui/campground-map/campground-map.component.ts
+  git status --porcelain -- . ':(exclude)ralphloop/task.md' ':(exclude)ralphloop/activity.md'
+  # expect: nothing
+  bash ralphloop/app-check.sh
+  # expect: ends with "CONSOLE CHECK PASSED" (on a lone net::ERR_NETWORK_CHANGED, run it once more)
+  ```
+  Re-read the design's §5.6 and §7, and run `style-task.md`'s self-check.
+
+- [ ] **Step 4: Commit.** `git commit -m "Task 18: a page for each state (SEO design §5.5–5.6)"`
+
+**QC (for Shawn, in the browser):**
+- The home page (location blocked) ends with "Browse by state": 51 links. Open Utah: the heading, a sentence of counts, "By who runs them", nearby states, a map, and the full list with Reserve/Website and Directions links.
+- On the map, a campground's "View details" scrolls the list to it. Signed in, the popup has no "Add to trip…".
+- "Open Utah in the finder" shows all of Utah's campgrounds in the Finder right away, even with location blocked and even if you'd set other filters before; the address bar then shows just the site's address.
+- Try a small state (Delaware, Rhode Island) and DC: the page reads sensibly. View source on a state page: the list is in the source.
+
+**Launch checks (design §8). Not part of this task and not for the loop or ratify: Lisa runs them after Task 18's PR is merged and live on `campsites.forgeoutdoors.app`; Lisa runs the commands, Shawn the browser tools.**
+- `curl -s` of `/`, `/about`, `/help` and `/campgrounds/utah` shows each page's h1 and body text; Utah's count matches the Finder's for Utah.
+- `curl -sI /robots.txt` is `text/plain`; `/sitemap.xml` passes a sitemap validator; `curl -sI /nope` answers `404`.
+- Lighthouse (Chrome DevTools → Lighthouse → SEO) scores 95+ on `/`, `/about`, `/help` and `/campgrounds/utah`.
+- Google's Rich Results Test reads `/campgrounds/utah`'s JSON-LD with no errors.
+- LinkedIn's Post Inspector shows the home page's title and the share image.
+- Then Shawn submits the sitemap in Search Console and Bing (design §5.7).
+
+---
+
+## Task 19: The header says "Campsites", once (spec 2, change #8)
+
+> Added 2026-12-07 (Shawn, 2026-12-07: the header must never show both "Campsites" and "Finder", nor "Campsites" twice). Task 18 is done and merged. Frontend only. Read spec 2's **Change #8** first. The header's first nav link reads "Campsites" instead of "Finder", and the separate CAMPSITES section label goes, so the word appears once at every width (the brand link's screen-reader label drops it too); the not-found page's button reads "Back to Campsites"; Help's first how-to opens "Open the Campsite Finder." **Run this task with `doloop.sh` only, never `chain.sh`:** merging to `main` deploys to production.
+
+**Files:** Modify: `src/app/app.html`, `src/app/app.scss`, `src/app/features/not-found/not-found.component.html`, `src/app/features/help/help.component.html`. No other file.
+
+**Interfaces:** Consumes: the header (Task 11: `.brand`, `.section-label`, `.nav-link`; Task 15: the pills' tightening between 640px and 1300px), the not-found page (Task 2), Help's first how-to (Task 15). Produces: a header whose only "Campsites", visible or read aloud, is its first nav link; no `.section-label` anywhere.
+
+**Why each piece:**
+- **Help's "Open the Campsite Finder." is plain text,** not bold: on the Help page bold means a label on screen, and `help-check` case 4 requires every bold name to be one. The old bold "Finder" would fail it once the link is renamed.
+- **The pills' tightening (640–1300px) stays:** without the label the header has more room, so it can only fit better; `header-check` case 7 still proves one row.
+- **The brand link's `aria-label` becomes "Forge Outdoors, home"** (Lisa, 2026-12-08, plan review): a screen reader would otherwise hear "Campsites" twice in the header.
+- **Nothing else that says "Finder" changes:** the search title "Campground Finder: …", Help's other mentions, Favorites' empty text and the state pages' button stay (Shawn, 2026-12-07).
+
+**Check script:** `ralphloop/seo-check.mjs … 19` (see Task 16) adds **21**: at 1440, 1280, 1024 and 390px signed out and at 1440px signed in, there's no section label, the header's words (visible, plus its `aria-label` and `title` values) hold "Campsites" exactly once and never "Finder", and its first nav link reads "Campsites" and goes to `/`; the not-found page's button reads "Back to Campsites"; Help's first how-to begins "Open the Campsite Finder." and Help has no bold "Finder". `header-check.mjs` case 2 no longer requires the label (Lisa, in this plan's PR), so it passes before and after this task.
+
+- [ ] **Step 1: Prove the check fails, then rename the header link, drop "Campsites" from the brand's label and remove the section label.**
+  **First, the red check.** Write the local environment (Global Constraints, **Local settings**). Then, **only if `src/` still matches `main`** (on a retry or a resumed step it has already changed, so skip to "Then"):
+  ```bash
+  MB=$(git merge-base main HEAD) || { echo "BLOCKED: no merge base with main"; exit 1; }
+  if git diff --quiet "$MB" -- src/ public/; then
+    for i in 1 2 3; do npx ng build --configuration production,local && break; echo "build failed (try $i)"; sleep 20; done
+    node ralphloop/seo-check.mjs dist/campsite-finder/browser 19; echo "exit $?"
+  else
+    echo "app already changed: red check skipped"
+  fi
+  # expect (first run): lines starting "PASS 1" to "PASS 20", then "FAIL 21 the header says Campsites once", then "SEO CHECK (task 19) FAILED: 1 of 21.", then "exit 1"
+  ```
+  If the check ends `exit 2` (an `ERROR` line, such as `net::ERR_NETWORK_CHANGED` on Ralph), run the `node ralphloop/seo-check.mjs …` line **once more**. Anything else, `exit 2` twice, or three failed builds: stop and write a `BLOCKED:` line (rule 6).
+
+  **Then:**
+  1. In `src/app/app.html`, replace:
+     ```html
+       <a class="brand" routerLink="/" aria-label="Forge Outdoors Campsites, home">
+     ```
+     with:
+     ```html
+       <a class="brand" routerLink="/" aria-label="Forge Outdoors, home">
+     ```
+  2. In `src/app/app.html`, delete these lines:
+     ```html
+       <span class="section-label">Campsites</span>
+     ```
+  3. In `src/app/app.html`, replace:
+     ```html
+         <a class="nav-link" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Finder</a>
+     ```
+     with:
+     ```html
+         <a class="nav-link" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Campsites</a>
+     ```
+  4. In `src/app/app.scss`, delete these lines:
+     ```scss
+     .section-label {
+       padding: 4px 12px;
+       border: 3px solid var(--rt-ink);
+       border-radius: 999px;
+       background: var(--rt-mustard);
+       color: var(--rt-ink);
+       font-family: var(--rt-display);
+       font-size: 15px;
+       line-height: 1.2;
+       letter-spacing: 2px;
+       text-transform: uppercase;
+       white-space: nowrap;
+     }
+
+     ```
+  5. In `src/app/app.scss`, delete these lines:
+     ```scss
+     /* Between phone and wide screens the static section label gives way, so the header keeps one row. */
+     @media (640px < width < 1240px) {
+       .section-label {
+         display: none;
+       }
+     }
+
+     ```
+  6. In `src/app/app.scss`, replace:
+     ```scss
+     /* The pills tighten a little below 1300px (room for the Help "?", spec 2 change #7): from 1240px
+        the section label is back, and the admin's header needs the room up to about 1265px. */
+     ```
+     with:
+     ```scss
+     /* The pills tighten a little below 1300px (room for the Help "?", spec 2 change #7), so the
+        admin's header keeps one row. */
+     ```
+  7. In `src/app/app.scss`, delete these lines:
+     ```scss
+
+       .section-label {
+         padding: 3px 10px;
+         border-width: 2px;
+         font-size: 11px;
+         letter-spacing: 2px;
+       }
+     ```
+
+- [ ] **Step 2: The not-found button and Help's first how-to.**
+  1. In `src/app/features/not-found/not-found.component.html`, replace:
+     ```html
+         <a class="rt-btn rt-btn--cherry" routerLink="/">Back to the Finder</a>
+     ```
+     with:
+     ```html
+         <a class="rt-btn rt-btn--cherry" routerLink="/">Back to Campsites</a>
+     ```
+  2. In `src/app/features/help/help.component.html`, replace:
+     ```html
+           <li>Open the <strong>Finder</strong>. When your browser asks to use your location, choose <strong>Allow</strong>. The nearest campgrounds are listed first, with how many miles away they are.</li>
+     ```
+     with:
+     ```html
+           <li>Open the Campsite Finder. When your browser asks to use your location, choose <strong>Allow</strong>. The nearest campgrounds are listed first, with how many miles away they are.</li>
+     ```
+
+- [ ] **Step 3: Verify.**
+  ```bash
+  npx ng lint
+  # expect: "All files pass linting."
+  rm -rf dist && for i in 1 2 3; do npx ng build --configuration production,local && break; echo "build failed (try $i)"; sleep 20; done
+  # expect: "Application bundle generation complete" and "Prerendered 54 static routes." within three tries, no errors (the existing warnings are fine: the initial budget, now about 825–831 kB, and "Module 'leaflet' … is not ESM" twice; "Inlining of fonts failed" is a network blip, retried)
+  node ralphloop/seo-check.mjs dist/campsite-finder/browser 19; echo "exit $?"
+  # expect: 21 lines starting PASS, then "SEO CHECK (task 19) PASSED: all 21.", then "exit 0" (on "exit 2", run it once more, as in Step 1)
+  node ralphloop/header-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "HEADER CHECK PASSED: 7 of 7.", then "exit 0"
+  node ralphloop/help-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "HELP CHECK PASSED: all 7.", then "exit 0" (Task 15 unchanged; on "exit 2", run it once more)
+  node ralphloop/saved-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "SAVED CHECK PASSED: all 7.", then "exit 0" (Task 14 unchanged; on "exit 2", run it once more)
+  node ralphloop/state-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "STATE CHECK PASSED: all 8.", then "exit 0" (Task 13 unchanged; on "exit 2", run it once more)
+  node ralphloop/map-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "MAP CHECK PASSED: 6 of 6.", then "exit 0" (Task 12 unchanged; on "exit 2", run it once more)
+  node ralphloop/scroll-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "SCROLL CHECK PASSED: 5 of 5.", then "exit 0" (Task 10 unchanged; case 3 at 390px failed once in 13 runs while this plan was checked (Task 16, then four passes), so on a lone FAIL 3 run it once more; FAIL twice in a row is BLOCKED)
+  grep -rn 'section-label' src/; echo "grep exit $?"
+  # expect: no matches, then "grep exit 1"
+  MB=$(git merge-base main HEAD) || { echo "BLOCKED: no merge base with main"; exit 1; }
+  git diff --name-only "$MB" -- . ':(exclude)ralphloop/task.md' ':(exclude)ralphloop/activity.md' | sort
+  # expect exactly these 4 lines:
+  #   src/app/app.html
+  #   src/app/app.scss
+  #   src/app/features/help/help.component.html
+  #   src/app/features/not-found/not-found.component.html
+  git status --porcelain -- . ':(exclude)ralphloop/task.md' ':(exclude)ralphloop/activity.md'
+  # expect: nothing
+  bash ralphloop/app-check.sh
+  # expect: ends with "CONSOLE CHECK PASSED" (on a lone net::ERR_NETWORK_CHANGED, run it once more)
+  ```
+  Re-read spec 2's **Change #8**, and run `style-task.md`'s self-check.
+
+- [ ] **Step 4: Commit.** `git commit -m "Task 19: the header says Campsites, once (spec 2, change #8)"`
+
+**QC (for Shawn, in the browser):**
+- The header reads "Forge Outdoors", then CAMPSITES · FAVORITES · TRIPS · ABOUT US, then "?" and Sign in. "Campsites" appears once and "Finder" never, on a wide screen, a laptop and a phone. Lisa sends screenshots of the header at 1440, 1280, 1024 and 390px with the preview.
+- A made-up address shows "Page not found" with **Back to Campsites**.
+- Help's first how-to starts "Open the Campsite Finder."
+
+---
+
 ## Out of Scope (this plan)
 
 - V1.1's own Supabase cloud project, its Vercel site, and production settings (by hand, later, when V1.1 is ready).
 - Unit and end-to-end tests (dropped).
 - Any change to the database, edge functions or their tests.
 - V1.2 ideas: showing campground attributes to users, moderator powers, and a dark palette.
+- Tasks 16–18 leave out: the domain move, Search Console, Bing and analytics (by hand, others and Shawn; design §5.1, §5.7); the real share image (others; Lisa's placeholder ships in `public/`); national park pages (February) and state + agency pages (design non-goals); hydration; rebuilding after each OpenStreetMap sync; and any database change.
+- Task 19 leaves out: the search title "Campground Finder: …", Help's other mentions of the Finder, Favorites' empty text, the state pages' "Open <State> in the finder" and the code names (Shawn, 2026-12-07).
 - Task 15 leaves out: screenshots, search, videos, interactive tours, tips that pop up on other pages, and help text inside other pages (design non-goals).
 - Task 14 leaves out: sharing saved filters, alerts, a default filter on open, renaming, reordering, saving a location or map position, an advanced search page with OR between filter sets (design non-goals), and every database change (hand-written, `0028`, PR #61).
 - Task 13 leaves out: the sync itself and every database change (hand-written, `0025`–`0026`, PR #56), an admin screen for sync runs, a "Website" label for OSM links (they use the existing Reserve button), state-park boundaries for campgrounds with no operator tag (design phase 2), and showing amenities on the card.
@@ -4605,6 +6449,80 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
 ---
 
 ## Self-Review Notes
+
+Tasks 16–19 (Lisa, 2026-12-05; Task 19 added 2026-12-07; ralph-architect; decisions in `docs/superpowers/reviews/2026-12-05-architect-decisions.md`):
+- **Every file was built and judged before it went in here.** A throwaway stack on Ralph (`cs-seo`, ports 55340–55349, from `main` `174e53e`'s migrations, dev seed) and a scratch clone held four branches: `main` plus this PR's check files, then Task 16, Task 17 and Task 18, each applied on top of the one before.
+  - **Task 16:** lint clean; "Prerendered 3 static routes."; seo 4 of 4; header 7, help 7, saved 7, state 8, map 6, console (16 loads).
+  - **Task 17:** lint clean; seo 10 of 10; header 7, help 7, saved 7, state 8 (on the rerun), map 6, scroll 5, console.
+  - **Task 18:** lint clean; "Prerendered 54 static routes."; seo 20 of 20; header 7, help 7, saved 7, state 8, map 6, scroll 5 (four runs), console.
+  - **Scroll check:** case 3 (390px) failed once on the Task 16 build's first run, then passed four times in a row; `main` passed 3 of 3. Hence decision D16 (one rerun of a lone FAIL 3).
+- **The plan's own text reproduces the tested files.** A script read every Create / Replace / delete item of Tasks 16–18 out of this file, applied them in order to `main`'s files, and compared the results with the three tested trees: identical. `package.json` comes from Step 1's `npm install` of exactly the three versions. Hashes (sha256, first 12):
+  - **Task 16:** `angular.json` fddbda67029b; `package.json` 03a5ec1d895d; `src/app/app.config.server.ts` 9129061403d0; `src/app/app.routes.server.ts` 9d0a5a0d85e8; `src/app/app.routes.ts` 6909842b6a97; `src/app/core/seo.ts` b4f6c5e96d84; `src/app/core/services/brand-title.strategy.ts` c7c5d45d6eb5; `src/app/core/services/supabase.service.ts` 233008f212ca; `src/app/features/finder/finder.component.html` 8ab2134cbe7c; `src/app/features/finder/finder.component.ts` 825692b9053c; `src/main.server.ts` 1cfa1f92716e; `vercel.json` d04bb074d06d.
+  - **Task 17:** `public/robots.txt` 90861569e3ce; `public/sitemap.xml` 428dbe304cea; `src/app/core/services/geolocation.service.ts` 51b553e1775d; `src/app/features/about/about.component.html` 0522b6388b47; `src/app/features/about/about.component.scss` 80266f73e91f; `src/app/features/finder/finder.component.html` 2717df937bf6; `src/app/features/finder/finder.component.ts` 5c914d2f1f00; `src/app/features/finder/home-intro.component.ts` a4985c522480.
+  - **Task 18:** `public/sitemap.xml` 6fb561d2229d; `src/app/app.routes.server.ts` 35c60c3acd33; `src/app/app.routes.ts` 2610accaed40; `src/app/core/us-states.ts` ee5c66fbd45d; `src/app/features/finder/finder.component.ts` e24bcf411370; `src/app/features/finder/home-intro.component.ts` 9eab30ca61c6; `src/app/features/state/state-page.component.html` 7e0400d80a25; `src/app/features/state/state-page.component.scss` 60a304f987d0; `src/app/features/state/state-page.component.ts` bdaf05db996c; `src/app/features/state/state-pages.service.ts` a3bae871d72f; `src/app/shared/ui/campground-map/campground-map.component.ts` 2135ff257cd6.
+  - **Task 19:** `src/app/app.html` 957dfb4d2b00; `src/app/app.scss` 47c7738e90c4; `src/app/features/help/help.component.html` 904b066e570e; `src/app/features/not-found/not-found.component.html` 4aa263cbb579.
+  - **This PR's check files:** `ralphloop/seo-check.mjs` 0608c02f5375; `ralphloop/serve-spa.mjs` f76b18d5015e; `ralphloop/console-check.mjs` 8dc6aecd273e; `ralphloop/header-check.mjs` 869a8e2bc10e; `ralphloop/help-check.mjs` dda5e1087c86; `public/og-image.png` c2e201bfe84f.
+- **The red checks are real** (each on the build the task starts from):
+  - `main` + this PR fails `seo-check 16` cases 1–3 (3 of 4, exit 1);
+  - Task 16 fails `seo-check 17` cases 4–8 (5 of 10);
+  - Task 17 fails `seo-check 18` cases 8, 10–17 and 20 (10 of 20; until Task 18 every state page is the 404 page).
+  - The Task 18 red run first stopped with exit 2: case 17 clicked a link that doesn't exist yet. Fixed in the check, so a missing link is case 17's FAIL.
+- **Break-tests on Task 18's build, each change alone:**
+  - B2, the catch-all without `"status": 404` → cases 2 and 18;
+  - B3, a denied location as a plain error → case 5;
+  - B4, Wyoming missing from the sitemap → case 8;
+  - B5, the state map without `[tripActions]="false"` → case 16;
+  - B6, no TransferState hand-off → case 16 (one RPC on boot);
+  - B8, Idaho missing from Utah's neighbours → case 13;
+  - B9, the OpenStreetMap credit on every page → case 14.
+  - **Two got through at first, and the check was strengthened:**
+    - B1, share tags left behind when leaving a public page: case 3 opened `/login` fresh. It now goes there with the header's "Sign in" from Help and checks `og:title` and `twitter:title` too.
+    - B7, `showOnlyState` leaving "near me" on: case 17 ran with no remembered filters. It now plants a remembered near-me, 50-mile, California filter first.
+    - Rerun: B1 → case 3, B7 → case 17 (max distance 80467 m); Task 16 4 of 4, Task 18 20 of 20, `main` still 3 of 4 FAIL.
+    - In that rerun, Task 16's and Task 18's first runs each stopped with exit 2 and passed on the rerun the steps allow. The error text wasn't kept. Four more runs on Task 16's build all passed on the first try.
+- **Found and fixed while checking:**
+  - Prerendering timed out and hit "window is not defined": the Supabase client is now inert on the server, the Finder returns early, and the map is in `@defer`.
+  - `npm` refused `@angular/ssr` against the installed router: three pinned versions.
+  - The location prompt was red in headless Chrome (the permission reads "prompt", not "denied"): the style now follows `LocationDeniedError` (D11).
+  - A plain `ng build` fails: the Global Constraints now name the configuration.
+  - `angular.json` was reformatted by the first install: the step now adds two lines only.
+- **Code review (`/code-review` medium, 2026-12-06; 2 important, 4 nits, 1 pre-existing):**
+  - `seo-check`'s expected rows are now paged in id order (the RPC orders by distance only).
+  - `serve-spa` throws on a `vercel.json` that doesn't parse. It still reads it from the current directory, because the gate runs the loop's own copy of the script. It matches routes regardless of case, as Vercel does, and answers a bad percent-encoding with 400, not 500.
+  - Case 8 counts `/` as prerendered only with a filled `<app-root>` and an `index.csr.html`.
+  - The check cites the spec in the repo.
+  - Task 16 says header case 1 and help case 2 fail on `main` until it merges.
+  - The same tie risk in the app's own paging is decision D17.
+  - Rerun after the fixes: `main` + this PR still fails seo 16 cases 1–3; Task 16 4 of 4, Task 17 10 of 10, Task 18 20 of 20 (all on the first try); Task 17 still fails seo 18 cases 8, 10–17 and 20; Task 18's console check passed on its rerun (one `net::ERR_NETWORK_CHANGED`), map 6 of 6.
+- **Plan adversary round 1** (`docs/superpowers/reviews/2026-12-06-plan-adversary-r1.md`; 1 High, 2 Med, 3 Low): all fixed.
+  - **F1:** `ratify-prompt.md` rejected any `vercel.json` change and "new features". It now accepts exactly the content a task's own steps write, and the features CLAUDE.md lists.
+  - **F2:** with location blocked, "Open Utah in the finder" ran no search. Shawn picked A (D18): it searches at once from the middle of the state (`UsState.center`), and case 17 runs with location blocked.
+  - **F3:** saved agency and park filters survived the link, and `?state` stayed in the address. Shawn picked A (D19): the link shows everything in the state, and `?state` leaves the address. Case 17 plants NPS only, Yosemite and near me 50 miles first.
+  - **F4:** the dev seed has no campgrounds in DC, Delaware or Rhode Island. Shawn chose to keep them (D20, "Keep them, noindex"): they keep their `noindex` pages, in the grid and the sitemap. Production's per-state counts weren't read (Lisa's read access was refused).
+  - **F5:** Task 16's QC confirms the status codes with `curl -sI`, and Task 18 ends with the design's launch checks (§8).
+  - **F6:** D17 no longer claims case 11 catches the paging tie; it's a choice for Shawn.
+  - Rerun after the fixes: red then green for each task; the nine first breaks plus b10 (`?state` stays) and b11 (asks for location) are all caught; loop tests 541 of 541.
+- **Task 19 (Shawn, 2026-12-07), checked on Ralph:**
+  - Red: `t18` fails seo 19 at case 21 only (1 of 21), and still passes seo 18 (20 of 20).
+  - Green: `t19` passes lint, seo 19 (21 of 21), header 7 of 7, help 7, saved 7, state 8, map 6, scroll 5 and console (16 loads), all on the first try.
+  - Header case 2, relaxed, passes on Task 16 and Task 18 builds (7 of 7).
+  - Breaks caught by case 21: b12 (the label stays: "Campsites" twice) and b13 (the link reads "Finder").
+  - Screenshots at 1440, 1280, 1024 and 390px, and 1440px signed in, show "Campsites" once and "Finder" nowhere; the not-found page shows **Back to Campsites**.
+- **Plan adversary round 2** (`docs/superpowers/reviews/2026-12-07-plan-adversary-r2.md`; 0 High, 0 Med, 4 Low; round 1's six all fixed): all four handled.
+  - **F1:** the brand link's `aria-label` said "Forge Outdoors Campsites, home", so a screen reader heard "Campsites" twice. Task 19 makes it "Forge Outdoors, home", and case 21 counts `aria-label` and `title` words too (Shawn's rule, 2026-12-07: "Campsites" once).
+  - **F2:** spec 2 Change #8 now says its Help line lifts Change #6's "'Campsite Finder' no longer appears" for that one line (Shawn's wording, 2026-12-07).
+  - **F3:** Task 18's launch checks are marked as not part of the task and not for the loop or ratify: Lisa runs them after the merge.
+  - **F4:** D20 was Shawn's "Keep them, noindex"; the note above now says so without option letters.
+- **Code review (2026-12-08, `/code-review` of the round-1 commit):**
+  - A state link searched from the middle of the state even for a visitor who allows location, and saved that point as their location for the tab. Task 18's `openState` now searches from the visitor when permission is already granted, else from the state's middle (spec 2 §5.6 amended). Case 17 adds the located run (search and saved location at Minneapolis).
+  - `/?state=zz` kept `?state` in the address: it now leaves for any value, and case 17 checks it.
+  - Ratify's `vercel.json` exception names Task 16 only (Campsites CLAUDE.md hard rule 2).
+  - Stale "section label" comments in `header-check` (case 4) and `help-check` (case 1) say "until Task 19".
+  - Kept: Help's "Open the Campsite Finder." is Shawn's own wording (2026-12-07), even though Task 11 retired "Campsite Finder" from the UI.
+  - Rerun after the fixes (Ralph, 2026-12-08): Task 16 4 of 4 and header 7 of 7; Task 17 10 of 10 and still fails seo 18 (10 of 20); Task 18 20 of 20, fails seo 19 at case 21 only, and passes lint, header, help, saved, state, map, scroll and console; Task 19 21 of 21 and the same eight. All on the first try.
+  - Breaks caught: b10 (`?state` stays) and b16 (`?state=zz` stays) by case 17; b11 (asks for location) by case 17; b14 (middle of the state even with location allowed) by case 17's located run, search and saved location; b15 (the brand's label keeps "Campsites") by case 21 at all five sizes. Loop tests 541 of 541.
+- **Measured:** the initial bundle grows from 813 kB (`main`) to 825 kB (Task 16) and 831 kB (Task 18). State pages are about 390 KB of HTML for Utah and 850 KB for California (D6). The dev seed's counts differ from production's; case 11 takes them from the RPC, so it holds for either.
+- **Parse:** `check-task-md.sh` says PARSE OK. Tasks 2–15 are fully ticked and skipped, as intended. Tasks 16–19 each have 4 open steps, 12–13 `# expect:` lines, a commit step and QC.
 
 Task 15 (Lisa, 2026-11-29, ralph-architect; decisions in `docs/superpowers/reviews/2026-11-29-architect-decisions.md`):
 - **Every file was built and judged before it went in here**, and the three new files are generated from the tested ones. Steps 1–2 were applied to `main` (`07f0ad4`) on a throwaway stack on Ralph (553xx, dev seed): lint clean; `app-check.sh` CONSOLE CHECK PASSED (16 loads, `/help` included); help 7/7, header 7/7, saved 7/7, state 8, map 6, scroll 5. Applying the snippet edits to `main`'s `app.scss`, `app.html` and `about.component.html` reproduces the tested files byte for byte. Then `src/` was put back to `main`. Hashes (sha256, first 12): `src/app/features/help/help.component.ts` 796d544b8baf; `src/app/features/help/help.component.html` 8a6036fa4d4a; `src/app/features/help/help.component.scss` 62417a2cb218; `src/app/app.html` 53bf156b821d; `src/app/app.scss` 33fd8ab7c69b; `src/app/app.routes.ts` d7d063a477bd; `src/app/features/about/about.component.ts` 46f6a49eec64; `src/app/features/about/about.component.html` da6d8054e021; `src/app/features/about/about.component.scss` f88bd629fa24; `ralphloop/help-check.mjs` c234b0ad619a; 
