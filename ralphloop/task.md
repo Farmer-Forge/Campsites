@@ -4778,7 +4778,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
 
   Check: `rm -rf dist && npx ng build --configuration production,local` prints "Prerendered 3 static routes.", and `ls dist/campsite-finder/browser/index.html dist/campsite-finder/browser/index.csr.html dist/campsite-finder/browser/about/index.html dist/campsite-finder/browser/help/index.html` lists all four.
 
-- [ ] **Step 2: The search tags and the Vercel routes.**
+- [x] **Step 2: The search tags and the Vercel routes.**
   1. Create `src/app/core/seo.ts`:
      ```ts
      /** The site's address: canonical links and share tags point here (design 2026-11-30, §5.3). */

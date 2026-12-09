@@ -351,3 +351,7 @@ RATIFIED: Task 15
 ## Task 16, call 1
 - Step 1: red check gave FAIL 1–3, PASS 20, exit 1 as expected. Installed @angular/ssr/platform-server/router (package.json diff as planned), added server entry, server config, server routes, platform guards in SupabaseService and Finder, and @defer around the map. angular.json's indentation differs from the plan snippet, so I matched the real file. No python on the worker, so edits were scripted in node.
 - Verified: build prints "Prerendered 3 static routes."; all four html files exist; app-check.sh "CONSOLE CHECK PASSED: 16 page loads".
+
+## Task 16, call 2
+- Step 2: added core/seo.ts, rewrote BrandTitleStrategy (public tags for routes with data.seo, noindex otherwise), added HOME/ABOUT/HELP_SEO route data, and replaced vercel.json with the plan's exact content.
+- Verified: app-check.sh passes (lint, production build, CONSOLE CHECK PASSED 16 page loads).

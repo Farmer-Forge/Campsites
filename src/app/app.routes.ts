@@ -2,10 +2,29 @@ import { Routes } from '@angular/router';
 import { adminGuard } from './core/guards/admin.guard';
 import { authGuard } from './core/guards/auth.guard';
 import { guestGuard } from './core/guards/guest.guard';
+import { PageSeo } from './core/seo';
+
+/** The public pages' search tags (design 2026-11-30, §7). */
+const HOME_SEO: PageSeo = {
+  title: 'Campground Finder: Federal & State Campgrounds Near You',
+  description:
+    'Find public campgrounds near you on one free map: national parks, national forests, state parks, BLM and Army Corps sites in all 50 states.',
+};
+const ABOUT_SEO: PageSeo = {
+  title: 'About Campsites · Forge Outdoors',
+  description:
+    'A free campground map built by one camper who got tired of checking five websites. Federal and state campgrounds, sorted by distance.',
+};
+const HELP_SEO: PageSeo = {
+  title: 'How to Use Campsites · Forge Outdoors',
+  description:
+    'Find campgrounds near you, filter by agency and distance, save favorites, and plan multi-stop camping trips. Quick how-tos.',
+};
 
 export const routes: Routes = [
   {
     path: '',
+    data: { seo: HOME_SEO },
     loadComponent: () => import('./features/finder/finder.component').then((m) => m.FinderComponent),
   },
   {
@@ -63,11 +82,13 @@ export const routes: Routes = [
   {
     path: 'about',
     title: 'About Us',
+    data: { seo: ABOUT_SEO },
     loadComponent: () => import('./features/about/about.component').then((m) => m.AboutComponent),
   },
   {
     path: 'help',
     title: 'Help',
+    data: { seo: HELP_SEO },
     loadComponent: () => import('./features/help/help.component').then((m) => m.HelpComponent),
   },
   {
