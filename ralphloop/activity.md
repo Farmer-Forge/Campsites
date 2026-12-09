@@ -347,3 +347,7 @@ What I tried to break: this task adds no data access and no guards, so the user-
 
 For the person merging: a merge to main deploys to production (the task says doloop only). Do the QC list in the browser, especially following two or three how-tos word for word on the Finder.
 RATIFIED: Task 15
+
+## Task 16, call 1
+- Step 1: red check gave FAIL 1–3, PASS 20, exit 1 as expected. Installed @angular/ssr/platform-server/router (package.json diff as planned), added server entry, server config, server routes, platform guards in SupabaseService and Finder, and @defer around the map. angular.json's indentation differs from the plan snippet, so I matched the real file. No python on the worker, so edits were scripted in node.
+- Verified: build prints "Prerendered 3 static routes."; all four html files exist; app-check.sh "CONSOLE CHECK PASSED: 16 page loads".

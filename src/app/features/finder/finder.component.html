@@ -221,16 +221,18 @@
 } @else {
   <div class="rt-map-layout" [class.rt-map-layout--max]="mapSize.maximized()">
     <div class="rt-map-frame">
-      <app-campground-map
-        [campgrounds]="results()"
-        [selectedId]="selected()?.id ?? null"
-        [searchLocation]="searchLocation()"
-        [allowLocationPick]="true"
-        [fitToCampgrounds]="fitResults()"
-        (viewDetails)="viewDetails($event)"
-        (addToTrip)="addToTrip($event)"
-        (locationPick)="pickLocation($event)"
-      />
+      @defer {
+        <app-campground-map
+          [campgrounds]="results()"
+          [selectedId]="selected()?.id ?? null"
+          [searchLocation]="searchLocation()"
+          [allowLocationPick]="true"
+          [fitToCampgrounds]="fitResults()"
+          (viewDetails)="viewDetails($event)"
+          (addToTrip)="addToTrip($event)"
+          (locationPick)="pickLocation($event)"
+        />
+      }
     </div>
     <div class="rt-side">
       <div class="list-header">
