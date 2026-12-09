@@ -5,8 +5,9 @@
 //
 //   node ralphloop/seo-check.mjs dist/campsite-finder/browser <16|17|18|19>
 //
-// It judges the cases of the task given and of the tasks before it, plus case 20 (console errors)
-// always. "Raw" means the HTML the server sends, read without running any JavaScript (what a
+// It judges the cases of the task given and of the tasks run before it, plus case 20 (console
+// errors) always. The run order is 16, 19, 17, 18 (Shawn, 2026-12-08: the header fix goes live
+// first), so "… 19" judges Task 16's cases and 21, and "… 17" and "… 18" include 21. "Raw" means the HTML the server sends, read without running any JavaScript (what a
 // search engine reads); "in the browser" means headless Chromium. The server is serve-spa.mjs,
 // which answers as vercel.json's routes say.
 //
@@ -85,6 +86,9 @@ const { chromium } = require('playwright');
 
 const BUILD_DIR = process.argv[2];
 const TASK = Number(process.argv[3]);
+// Tasks in the order they run; done(n): task n runs at or before TASK, so its cases are judged.
+const RUN_ORDER = [16, 19, 17, 18];
+const done = (n) => RUN_ORDER.indexOf(n) <= RUN_ORDER.indexOf(TASK);
 const API = process.env.SUPABASE_URL;
 const ANON = process.env.SUPABASE_ANON_KEY;
 if (!BUILD_DIR || ![16, 17, 18, 19].includes(TASK) || !API || !ANON) {
@@ -359,7 +363,7 @@ try {
   }
 
   // ---- Task 17 ----
-  if (TASK >= 17) {
+  if (done(17)) {
     for (const p of ['/robots.txt', '/sitemap.xml', '/og-image.png']) await get(p);
     const ctx = await newContext(browser, WIDE, { located: false });
     const page = await open(ctx, base, '/', 'case5 / blocked');
@@ -384,7 +388,7 @@ try {
   }
 
   // ---- Task 18 ----
-  if (TASK >= 18) {
+  if (done(18)) {
     for (const s of STATES) await get(`/campgrounds/${s.slug}`);
     await get('/campgrounds/narnia');
     results.rows = {};
@@ -495,7 +499,7 @@ try {
   }
 
   // ---- Task 19 ----
-  if (TASK >= 19) {
+  if (done(19)) {
     await get('/help');
     const camper = await signIn(CAMPER);
     results.header = {};
@@ -588,7 +592,7 @@ function publicTags(path, want, bad) {
   judge(3, 'tags in the browser', bad);
 }
 
-if (TASK >= 17) {
+if (done(17)) {
   {
     const h = raw['/'].html;
     const bad = [];
@@ -632,7 +636,7 @@ if (TASK >= 17) {
   }
   {
     const r = raw['/sitemap.xml'];
-    const want = ['/', '/about', '/help', ...(TASK >= 18 ? STATES.map((s) => `/campgrounds/${s.slug}`) : [])];
+    const want = ['/', '/about', '/help', ...(done(18) ? STATES.map((s) => `/campgrounds/${s.slug}`) : [])];
     const locs = [...r.html.matchAll(/<url>\s*<loc>([^<]*)<\/loc>\s*<\/url>/g)].map((m) => decode(m[1]));
     const bad = [];
     if (r.status !== 200 || !/xml/.test(r.type)) bad.push(`${r.status} ${r.type}`);
@@ -653,7 +657,7 @@ if (TASK >= 17) {
   }
 }
 
-if (TASK >= 18) {
+if (done(18)) {
   const counts = (rows) =>
     AGENCIES.map((a) => ({ a, n: rows.filter((r) => r.agency === a).length }))
       .filter((c) => c.n > 0)
@@ -809,7 +813,7 @@ if (TASK >= 18) {
   }
   judge(20, 'no console errors', real);
 }
-if (TASK >= 19) {
+if (done(19)) {
   const bad = [];
   for (const [k, h] of Object.entries(results.header)) {
     if (h.label) bad.push(`${k}: the CAMPSITES section label is still there`);
