@@ -360,3 +360,10 @@ RATIFIED: Task 15
 - Step 3 (Verify): ng lint clean; production build OK with "Prerendered 3 static routes."; seo-check 16 passed all 4, header-check 7/7, help-check 7/7, saved-check 7/7, state-check 8/8, map-check 6/6, scroll-check 5/5 (all exit 0); the three prerendered/shell files exist; the diff lists exactly the 13 planned files; no uncommitted app files; app-check.sh "CONSOLE CHECK PASSED: 16 page loads".
 
 RESTORED: Task 16, call 3 changed 3 line(s) of task.md outside its own section; they were put back.
+
+## Task 16, call 4
+- Step 4 (Commit): checkpoint commits already hold all 13 planned files (confirmed in `git log main..HEAD --stat`); nothing to commit, no empty commit made. Step ticked.
+
+TASK 16 COMPLETE
+
+RESTORED: Task 16, call 4 changed 3 line(s) of task.md outside its own section; they were put back.

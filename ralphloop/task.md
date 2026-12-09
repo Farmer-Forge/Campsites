@@ -5000,7 +5000,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
   ```
   Re-read the design's §5.2–5.4 and §7, and run `style-task.md`'s self-check.
 
-- [ ] **Step 4: Commit.** `git commit -m "Task 16: prerendered public pages with search tags (SEO design §5.2–5.4)"`
+- [x] **Step 4: Commit.** `git commit -m "Task 16: prerendered public pages with search tags (SEO design §5.2–5.4)"`
 
 **QC (for Shawn, in the browser):**
 - On the Vercel preview, every page looks and works as before: the Finder finds you, the map, Favorites, Trips, Account and Admin. Reload a deep link (a trip, `/account`) while signed in: it opens as before.
