@@ -347,3 +347,33 @@ What I tried to break: this task adds no data access and no guards, so the user-
 
 For the person merging: a merge to main deploys to production (the task says doloop only). Do the QC list in the browser, especially following two or three how-tos word for word on the Finder.
 RATIFIED: Task 15
+
+## Task 16, call 1
+- Step 1: red check gave FAIL 1–3, PASS 20, exit 1 as expected. Installed @angular/ssr/platform-server/router (package.json diff as planned), added server entry, server config, server routes, platform guards in SupabaseService and Finder, and @defer around the map. angular.json's indentation differs from the plan snippet, so I matched the real file. No python on the worker, so edits were scripted in node.
+- Verified: build prints "Prerendered 3 static routes."; all four html files exist; app-check.sh "CONSOLE CHECK PASSED: 16 page loads".
+
+## Task 16, call 2
+- Step 2: added core/seo.ts, rewrote BrandTitleStrategy (public tags for routes with data.seo, noindex otherwise), added HOME/ABOUT/HELP_SEO route data, and replaced vercel.json with the plan's exact content.
+- Verified: app-check.sh passes (lint, production build, CONSOLE CHECK PASSED 16 page loads).
+
+## Task 16, call 3
+- Step 3 (Verify): ng lint clean; production build OK with "Prerendered 3 static routes."; seo-check 16 passed all 4, header-check 7/7, help-check 7/7, saved-check 7/7, state-check 8/8, map-check 6/6, scroll-check 5/5 (all exit 0); the three prerendered/shell files exist; the diff lists exactly the 13 planned files; no uncommitted app files; app-check.sh "CONSOLE CHECK PASSED: 16 page loads".
+
+RESTORED: Task 16, call 3 changed 3 line(s) of task.md outside its own section; they were put back.
+
+## Task 16, call 4
+- Step 4 (Commit): checkpoint commits already hold all 13 planned files (confirmed in `git log main..HEAD --stat`); nothing to commit, no empty commit made. Step ticked.
+
+TASK 16 COMPLETE
+
+RESTORED: Task 16, call 4 changed 3 line(s) of task.md outside its own section; they were put back.
+
+## Task 16, ratify
+What I ran (Step 3, as written): ng lint ("All files pass linting."); rm -rf dist + ng build -c production,local ("Prerendered 3 static routes.", only the expected budget (825 kB) and leaflet ESM warnings); seo-check 16 (PASS 1, 2, 3, 20, "PASSED: all 4", exit 0); header-check 7/7; help-check 7/7; saved-check 7/7; state-check 8/8; map-check 6/6; scroll-check 5/5 (all exit 0); the three build files exist; app-check.sh exit 0, "CONSOLE CHECK PASSED: 16 page loads". The whole-tree diff from main lists exactly the 13 allowed files plus ralphloop/task.md, where only Task 16's four checkboxes were ticked. git status was clean apart from the pre-existing activity.md mark. I didn't read the activity log.
+
+Diff review: every new and changed source file matches the plan's code word for word (seo.ts, brand-title.strategy.ts, app.routes.ts SEO data, app.routes.server.ts, app.config.server.ts, main.server.ts, supabase.service.ts guard, finder isBrowser guard and @defer map, the angular.json server/outputMode lines). I pulled vercel.json's content out of the plan's Step 2.7 and diffed it against the file: identical, byte for byte. package.json changes only router ^22.2.0 -> ^22.2.3 and adds platform-server ^22.2.3 and ssr ^22.2.4. The lock changes match an npm install of those packages: platform-server, ssr, xhr2, and "dev": true dropped from beasties' tree. No changes to supabase/, scripts/write-env.mjs, config.toml or environment.ts, no committed environment.local.ts, no silenced errors, no test edits.
+
+What I tried to break: in the raw prerendered HTML, / , /about and /help carry their §7 titles and canonicals with no robots tag, and index.csr.html is an empty <app-root> shell. The anon key isn't in any HTML file (it's in the JS bundle, as before). In the production build through serve-spa, which uses vercel.json's routes, signed in as pat: deep-link reloads of /account, /trips/<pat's trip id>, the same with a trailing slash, and /favorites all open with a 200 and their content, with noindex. /admin as pat is redirected to the Finder. /login while signed in goes to the Finder. /trips/x/y gives a 404 with "Page not found" and noindex. /about and / rebuild in the browser to one h1 with the signed-in header, the Finder loads results (4692), and public pages have no robots tag. Admin: /admin and /admin/ open the Admin page. The only console error was the deliberate 404 resource on /trips/x/y. Nothing failed.
+
+For the person merging: the QC items still need the Vercel preview by hand (curl -sI status codes for /no-such-page = 404, and /favorites, /trips/x and /login = 200), because the local checks only mimic Vercel's routing through serve-spa.mjs.
+RATIFIED: Task 16

@@ -4611,7 +4611,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
 
 **Check script:** `ralphloop/seo-check.mjs` (Lisa, 2026-12-04; the loop's, so never edit it). `node ralphloop/seo-check.mjs <build> <16|17|18>` judges the cases of that task and the tasks before it, plus case 20 (no console errors) always. "Raw" means the HTML the server sends, read without JavaScript, as a search engine does. Task 16's cases: **1** raw tags: `/about` and `/help` carry their exact title, description, canonical link (`https://campsites.forgeoutdoors.app` + path), the six `og:` and four `twitter:` tags, no robots tag, and their h1; `/` carries its title, description and canonical; **2** served like Vercel: `/about` and `/help` are prerendered (200, their h1 in the raw HTML); `/favorites`, `/trips/1`, `/account`, `/admin`, `/login`, `/signup`, `/forgot-password` and `/reset-password` get the client shell with a 200; `/no-such-page` gets the shell with a 404; **3** tags in the browser: `/about` boots to one header and one h1; clicking the header's "?" moves the title, description and canonical to Help's; then its header "Sign in" (inside the app) leaves `/login` with `noindex` and no description, canonical, `og:title` or `twitter:title`; `/no-such-page` has `noindex` and the title "Page not found · Campsites · Forge Outdoors". `header-check.mjs` case 1 and `help-check.mjs` case 2 now expect the new public titles, and `console-check.mjs` ignores `/no-such-page`'s own 404 (all three changed by Lisa in this plan's PR; until this task merges, header case 1 and help case 2 fail on `main`, as expected). Exit 0 all pass, 1 a case fails, 2 the check couldn't run.
 
-- [ ] **Step 1: Prove the check fails, then prerender the public pages.**
+- [x] **Step 1: Prove the check fails, then prerender the public pages.**
   **First, the red check.** Write the local environment (Global Constraints, **Local settings**). Then, **only if `src/` still matches `main`** (on a retry or a resumed step it has already changed, so skip to "Then"):
   ```bash
   MB=$(git merge-base main HEAD) || { echo "BLOCKED: no merge base with main"; exit 1; }
@@ -4778,7 +4778,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
 
   Check: `rm -rf dist && npx ng build --configuration production,local` prints "Prerendered 3 static routes.", and `ls dist/campsite-finder/browser/index.html dist/campsite-finder/browser/index.csr.html dist/campsite-finder/browser/about/index.html dist/campsite-finder/browser/help/index.html` lists all four.
 
-- [ ] **Step 2: The search tags and the Vercel routes.**
+- [x] **Step 2: The search tags and the Vercel routes.**
   1. Create `src/app/core/seo.ts`:
      ```ts
      /** The site's address: canonical links and share tags point here (design 2026-11-30, §5.3). */
@@ -4955,7 +4955,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
      }
      ```
 
-- [ ] **Step 3: Verify.**
+- [x] **Step 3: Verify.**
   ```bash
   npx ng lint
   # expect: "All files pass linting."
@@ -5000,7 +5000,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
   ```
   Re-read the design's §5.2–5.4 and §7, and run `style-task.md`'s self-check.
 
-- [ ] **Step 4: Commit.** `git commit -m "Task 16: prerendered public pages with search tags (SEO design §5.2–5.4)"`
+- [x] **Step 4: Commit.** `git commit -m "Task 16: prerendered public pages with search tags (SEO design §5.2–5.4)"`
 
 **QC (for Shawn, in the browser):**
 - On the Vercel preview, every page looks and works as before: the Finder finds you, the map, Favorites, Trips, Account and Admin. Reload a deep link (a trip, `/account`) while signed in: it opens as before.

@@ -1,7 +1,12 @@
 {
   "buildCommand": "node scripts/write-env.mjs && npm run build",
   "outputDirectory": "dist/campsite-finder/browser",
-  "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
+  "routes": [
+    { "handle": "filesystem" },
+    {
+      "src": "/(favorites|trips|trips/[^/]+|account|admin|login|signup|forgot-password|reset-password)/?",
+      "dest": "/index.csr.html"
+    },
+    { "src": "/.*", "dest": "/index.csr.html", "status": 404 }
   ]
 }

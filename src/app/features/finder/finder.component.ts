@@ -1,5 +1,5 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
+import { Component, computed, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
+import { isPlatformBrowser, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MultiSelect } from 'primeng/multiselect';
@@ -52,6 +52,7 @@ function saveErrorText(err: unknown, name: string): string {
   styleUrl: './finder.component.scss',
 })
 export class FinderComponent implements OnInit {
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly campgroundsService = inject(CampgroundsService);
   private readonly geolocation = inject(GeolocationService);
   private readonly finderState = inject(FinderStateService);
@@ -133,6 +134,8 @@ export class FinderComponent implements OnInit {
   );
 
   ngOnInit(): void {
+    // Prerendering (no browser): no location, storage or data; the page is drawn in its loading state.
+    if (!this.isBrowser) return;
     const saved = this.finderState.snapshot();
     if (!saved) {
       this.parksLoaded = this.loadParks(null);
