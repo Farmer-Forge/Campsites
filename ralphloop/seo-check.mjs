@@ -253,6 +253,10 @@ async function signIn({ email, password }) {
   if (!res.ok) throw new Error(`sign-in as ${email} failed: HTTP ${res.status}`);
   const s = await res.json();
   s.expires_at ??= Math.floor(Date.now() / 1000) + s.expires_in;
+  // Wake the API. After about 30 quiet seconds PostgREST sometimes rejects one of a page's first
+  // calls with a new token (401 PGRST303 "JWT issued at future", a known PostgREST bug), which
+  // case 20 then reports. The answer here is ignored; case 20 still sees any 401 the app gets.
+  await fetch(`${API}/rest/v1/users?select=id&limit=1`, { headers: { apikey: ANON, Authorization: `Bearer ${s.access_token}` } }).then((r) => r.text());
   return s;
 }
 
