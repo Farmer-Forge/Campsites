@@ -5108,7 +5108,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
        }
      ```
 
-- [ ] **Step 2: The not-found button and Help's first how-to.**
+- [x] **Step 2: The not-found button and Help's first how-to.**
   1. In `src/app/features/not-found/not-found.component.html`, replace:
      ```html
          <a class="rt-btn rt-btn--cherry" routerLink="/">Back to the Finder</a>

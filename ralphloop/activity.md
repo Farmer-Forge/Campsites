@@ -381,3 +381,7 @@ RATIFIED: Task 16
 ## Task 19, call 1
 - Step 1: red check ran first (PASS 1, 2, 3, 20; FAIL 21; exit 1, as expected). Then made the 7 edits in app.html and app.scss (brand aria-label, section label removed, first nav link "Campsites", the three .section-label CSS blocks, the comment reworded). Nothing else changed.
 - Verified: `grep section-label src/` has no matches; app-check.sh passes (lint, build, CONSOLE CHECK PASSED 16 page loads). Case 21 still fails until Step 2 (not-found button and Help text), which is expected.
+
+## Task 19, call 2
+- Step 2: not-found button now "Back to Campsites"; Help first how-to now plain "Open the Campsite Finder."
+- Verified: seo-check 19 passed all 5 (after one net::ERR_NETWORK_CHANGED retry); app-check.sh CONSOLE CHECK PASSED.
