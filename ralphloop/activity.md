@@ -385,3 +385,6 @@ RATIFIED: Task 16
 ## Task 19, call 2
 - Step 2: not-found button now "Back to Campsites"; Help first how-to now plain "Open the Campsite Finder."
 - Verified: seo-check 19 passed all 5 (after one net::ERR_NETWORK_CHANGED retry); app-check.sh CONSOLE CHECK PASSED.
+
+## Task 19, call 3
+- Step 3 (Verify): ng lint clean; production build OK; seo-check 19 passed all 5; header-check 7/7 (first run exit 2 on a font-load blip, rerun passed); help-check 7/7; saved-check 7/7; state-check 8/8; map-check 6/6; scroll-check 5/5; no `section-label` in src/; diff lists exactly the 4 planned files; no uncommitted app files; app-check.sh "CONSOLE CHECK PASSED: 16 page loads".

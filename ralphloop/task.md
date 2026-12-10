@@ -5126,7 +5126,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
            <li>Open the Campsite Finder. When your browser asks to use your location, choose <strong>Allow</strong>. The nearest campgrounds are listed first, with how many miles away they are.</li>
      ```
 
-- [ ] **Step 3: Verify.**
+- [x] **Step 3: Verify.**
   ```bash
   npx ng lint
   # expect: "All files pass linting."
