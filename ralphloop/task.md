@@ -5162,7 +5162,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
   ```
   Re-read spec 2's **Change #8**, and run `style-task.md`'s self-check.
 
-- [ ] **Step 4: Commit.** `git commit -m "Task 19: the header says Campsites, once (spec 2, change #8)"`
+- [x] **Step 4: Commit.** `git commit -m "Task 19: the header says Campsites, once (spec 2, change #8)"`
 
 **QC (for Shawn, in the browser):**
 - The header reads "Forge Outdoors", then CAMPSITES · FAVORITES · TRIPS · ABOUT US, then "?" and Sign in. "Campsites" appears once and "Finder" never, on a wide screen, a laptop and a phone. Lisa sends screenshots of the header at 1440, 1280, 1024 and 390px with the preview.
