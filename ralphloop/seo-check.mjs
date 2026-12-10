@@ -505,16 +505,17 @@ try {
   // ---- Task 19 ----
   if (done(19)) {
     await get('/help');
-    const camper = await signIn(CAMPER);
     results.header = {};
     const sizes = [
       ['1440', { width: 1440, height: 900 }, null],
       ['1280', WIDE, null],
       ['1024', { width: 1024, height: 800 }, null],
       ['390', PHONE, null],
-      ['signed in 1440', { width: 1440, height: 900 }, camper],
+      ['signed in 1440', { width: 1440, height: 900 }, CAMPER],
     ];
-    for (const [k, viewport, session] of sizes) {
+    for (const [k, viewport, who] of sizes) {
+      // Signed in here, right before the page that uses it, so the API is still awake (see signIn).
+      const session = who && (await signIn(who));
       const ctx = await newContext(browser, viewport, { session, located: false });
       results.header[k] = await (await open(ctx, base, '/about', `case21 /about ${k}`)).evaluate(HEADER_WORDS);
       if (k === '1280') {
