@@ -1,6 +1,6 @@
 # Campsite Finder V1.1 Implementation Plan
 
-> **For the loop:** `ralphloop/doloop.sh` (or `ralphloop/chain.sh`) works through this file task by task, one worker call per unchecked `- [ ]` step, one PR per task. Task 1 is manual infrastructure and stays checked. Tasks 2–9 build the app. Task 10 (added 2026-11-14) fixes bug 5 in the built app. Task 11 (added 2026-11-16) rebrands the shell as Forge Outdoors · Campsites (spec 2, change #6). Task 12 (added 2026-11-21) adds a switch to maximize or reduce the map (spec 3, change #13). Task 13 (added 2026-11-26) shows state-run and retired campgrounds (spec 3, change #14), on top of the hand-written database change `0025`–`0026`. Task 14 (added 2026-11-27) adds saved filters and the Park option "Not in a national park" (spec 3, change #15), on top of the hand-written `0028`. Task 15 (added 2026-11-29) adds a Help page and the header "?" (spec 2 change #7, spec 9 Help). Tasks 16–18 (added 2026-12-05) make the public pages findable by search engines (the SEO launch design): prerendering and search tags (16); the home intro, a calmer location prompt, About's story, `robots.txt` and `sitemap.xml` (17); and a page for each state (18). Task 19 (added 2026-12-07) makes the header say "Campsites" once (spec 2, change #8).
+> **For the loop:** `ralphloop/doloop.sh` (or `ralphloop/chain.sh`) works through this file task by task, one worker call per unchecked `- [ ]` step, one PR per task. Task 1 is manual infrastructure and stays checked. Tasks 2–9 build the app. Task 10 (added 2026-11-14) fixes bug 5 in the built app. Task 11 (added 2026-11-16) rebrands the shell as Forge Outdoors · Campsites (spec 2, change #6). Task 12 (added 2026-11-21) adds a switch to maximize or reduce the map (spec 3, change #13). Task 13 (added 2026-11-26) shows state-run and retired campgrounds (spec 3, change #14), on top of the hand-written database change `0025`–`0026`. Task 14 (added 2026-11-27) adds saved filters and the Park option "Not in a national park" (spec 3, change #15), on top of the hand-written `0028`. Task 15 (added 2026-11-29) adds a Help page and the header "?" (spec 2 change #7, spec 9 Help). Tasks 16–18 (added 2026-12-05) make the public pages findable by search engines (the SEO launch design): prerendering and search tags (16); the home intro, a calmer location prompt, About's story, `robots.txt` and `sitemap.xml` (17); and a page for each state (18). Task 19 (added 2026-12-07) makes the header say "Campsites" once (spec 2, change #8); it runs right after Task 16, so the order is 16, 19, 17, 18 (Shawn, 2026-12-08).
 >
 > **Specs (binding, all approved by Shawn):** read the one a task names before its first step.
 > - `docs/superpowers/specs/2026-10-24-schema-contract-design.md` (spec 1: the database you build on, unchanged);
@@ -4609,7 +4609,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
 - **`vercel.json`'s `routes`:** files first (the prerendered pages, `index.csr.html`, assets), then the client-only pages get the shell with a 200, then anything else gets the shell with a **404**, which the app draws as "Page not found". `ralphloop/serve-spa.mjs` (the checks' server) reads these same routes, so the checks see what Vercel serves.
 - **The build must use `--configuration production,local`** from now on (Global Constraints): prerendering makes a Supabase client, and the committed `environment.ts` has no URL, so a plain `npx ng build` fails with "supabaseUrl is required". On Vercel, `scripts/write-env.mjs` fills it in first, as before.
 
-**Check script:** `ralphloop/seo-check.mjs` (Lisa, 2026-12-04; the loop's, so never edit it). `node ralphloop/seo-check.mjs <build> <16|17|18>` judges the cases of that task and the tasks before it, plus case 20 (no console errors) always. "Raw" means the HTML the server sends, read without JavaScript, as a search engine does. Task 16's cases: **1** raw tags: `/about` and `/help` carry their exact title, description, canonical link (`https://campsites.forgeoutdoors.app` + path), the six `og:` and four `twitter:` tags, no robots tag, and their h1; `/` carries its title, description and canonical; **2** served like Vercel: `/about` and `/help` are prerendered (200, their h1 in the raw HTML); `/favorites`, `/trips/1`, `/account`, `/admin`, `/login`, `/signup`, `/forgot-password` and `/reset-password` get the client shell with a 200; `/no-such-page` gets the shell with a 404; **3** tags in the browser: `/about` boots to one header and one h1; clicking the header's "?" moves the title, description and canonical to Help's; then its header "Sign in" (inside the app) leaves `/login` with `noindex` and no description, canonical, `og:title` or `twitter:title`; `/no-such-page` has `noindex` and the title "Page not found · Campsites · Forge Outdoors". `header-check.mjs` case 1 and `help-check.mjs` case 2 now expect the new public titles, and `console-check.mjs` ignores `/no-such-page`'s own 404 (all three changed by Lisa in this plan's PR; until this task merges, header case 1 and help case 2 fail on `main`, as expected). Exit 0 all pass, 1 a case fails, 2 the check couldn't run.
+**Check script:** `ralphloop/seo-check.mjs` (Lisa, 2026-12-04; the loop's, so never edit it). `node ralphloop/seo-check.mjs <build> <16|17|18|19>` judges the cases of that task and of the tasks run before it (the order is 16, 19, 17, 18), plus case 20 (no console errors) always. "Raw" means the HTML the server sends, read without JavaScript, as a search engine does. Task 16's cases: **1** raw tags: `/about` and `/help` carry their exact title, description, canonical link (`https://campsites.forgeoutdoors.app` + path), the six `og:` and four `twitter:` tags, no robots tag, and their h1; `/` carries its title, description and canonical; **2** served like Vercel: `/about` and `/help` are prerendered (200, their h1 in the raw HTML); `/favorites`, `/trips/1`, `/account`, `/admin`, `/login`, `/signup`, `/forgot-password` and `/reset-password` get the client shell with a 200; `/no-such-page` gets the shell with a 404; **3** tags in the browser: `/about` boots to one header and one h1; clicking the header's "?" moves the title, description and canonical to Help's; then its header "Sign in" (inside the app) leaves `/login` with `noindex` and no description, canonical, `og:title` or `twitter:title`; `/no-such-page` has `noindex` and the title "Page not found · Campsites · Forge Outdoors". `header-check.mjs` case 1 and `help-check.mjs` case 2 now expect the new public titles, and `console-check.mjs` ignores `/no-such-page`'s own 404 (all three changed by Lisa in this plan's PR; until this task merges, header case 1 and help case 2 fail on `main`, as expected). Exit 0 all pass, 1 a case fails, 2 the check couldn't run.
 
 - [x] **Step 1: Prove the check fails, then prerender the public pages.**
   **First, the red check.** Write the local environment (Global Constraints, **Local settings**). Then, **only if `src/` still matches `main`** (on a retry or a resumed step it has already changed, so skip to "Then"):
@@ -5009,9 +5009,171 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
 
 ---
 
+## Task 19: The header says "Campsites", once (spec 2, change #8)
+
+> Added 2026-12-07 (Shawn, 2026-12-07: the header must never show both "Campsites" and "Finder", nor "Campsites" twice). Task 16 is done and merged. **This task runs right after Task 16, before Tasks 17 and 18** (Shawn, 2026-12-08: the header fix goes live first). Frontend only. Read spec 2's **Change #8** first. The header's first nav link reads "Campsites" instead of "Finder", and the separate CAMPSITES section label goes, so the word appears once at every width (the brand link's screen-reader label drops it too); the not-found page's button reads "Back to Campsites"; Help's first how-to opens "Open the Campsite Finder." **Run this task with `doloop.sh` only, never `chain.sh`:** merging to `main` deploys to production.
+
+**Files:** Modify: `src/app/app.html`, `src/app/app.scss`, `src/app/features/not-found/not-found.component.html`, `src/app/features/help/help.component.html`. No other file.
+
+**Interfaces:** Consumes: the header (Task 11: `.brand`, `.section-label`, `.nav-link`; Task 15: the pills' tightening between 640px and 1300px), the not-found page (Task 2), Help's first how-to (Task 15). Produces: a header whose only "Campsites", visible or read aloud, is its first nav link; no `.section-label` anywhere.
+
+**Why each piece:**
+- **Help's "Open the Campsite Finder." is plain text,** not bold: on the Help page bold means a label on screen, and `help-check` case 4 requires every bold name to be one. The old bold "Finder" would fail it once the link is renamed.
+- **The pills' tightening (640–1300px) stays:** without the label the header has more room, so it can only fit better; `header-check` case 7 still proves one row.
+- **The brand link's `aria-label` becomes "Forge Outdoors, home"** (Lisa, 2026-12-08, plan review): a screen reader would otherwise hear "Campsites" twice in the header.
+- **Nothing else that says "Finder" changes:** the search title "Campground Finder: …", Help's other mentions, Favorites' empty text and the state pages' button stay (Shawn, 2026-12-07).
+
+**Check script:** `ralphloop/seo-check.mjs … 19` (see Task 16) adds **21**: at 1440, 1280, 1024 and 390px signed out and at 1440px signed in, there's no section label, the header's words (visible, plus its `aria-label` and `title` values) hold "Campsites" exactly once and never "Finder", and its first nav link reads "Campsites" and goes to `/`; the not-found page's button reads "Back to Campsites"; Help's first how-to begins "Open the Campsite Finder." and Help has no bold "Finder". Run order is 16, 19, 17, 18, so `… 19` judges Task 16's cases 1–3, 20 and 21 (5 in all), and Tasks 17 and 18 keep judging 21. `header-check.mjs` case 2 no longer requires the label (Lisa, in this plan's PR), so it passes before and after this task.
+
+- [ ] **Step 1: Prove the check fails, then rename the header link, drop "Campsites" from the brand's label and remove the section label.**
+  **First, the red check.** Write the local environment (Global Constraints, **Local settings**). Then, **only if `src/` still matches `main`** (on a retry or a resumed step it has already changed, so skip to "Then"):
+  ```bash
+  MB=$(git merge-base main HEAD) || { echo "BLOCKED: no merge base with main"; exit 1; }
+  if git diff --quiet "$MB" -- src/ public/; then
+    for i in 1 2 3; do npx ng build --configuration production,local && break; echo "build failed (try $i)"; sleep 20; done
+    node ralphloop/seo-check.mjs dist/campsite-finder/browser 19; echo "exit $?"
+  else
+    echo "app already changed: red check skipped"
+  fi
+  # expect (first run): lines starting "PASS 1", "PASS 2", "PASS 3" and "PASS 20 no console errors", then "FAIL 21 the header says Campsites once", then "SEO CHECK (task 19) FAILED: 1 of 5.", then "exit 1"
+  ```
+  If the check ends `exit 2` (an `ERROR` line, such as `net::ERR_NETWORK_CHANGED` on Ralph), run the `node ralphloop/seo-check.mjs …` line **once more**. Anything else, `exit 2` twice, or three failed builds: stop and write a `BLOCKED:` line (rule 6).
+
+  **Then:**
+  1. In `src/app/app.html`, replace:
+     ```html
+       <a class="brand" routerLink="/" aria-label="Forge Outdoors Campsites, home">
+     ```
+     with:
+     ```html
+       <a class="brand" routerLink="/" aria-label="Forge Outdoors, home">
+     ```
+  2. In `src/app/app.html`, delete these lines:
+     ```html
+       <span class="section-label">Campsites</span>
+     ```
+  3. In `src/app/app.html`, replace:
+     ```html
+         <a class="nav-link" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Finder</a>
+     ```
+     with:
+     ```html
+         <a class="nav-link" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Campsites</a>
+     ```
+  4. In `src/app/app.scss`, delete these lines:
+     ```scss
+     .section-label {
+       padding: 4px 12px;
+       border: 3px solid var(--rt-ink);
+       border-radius: 999px;
+       background: var(--rt-mustard);
+       color: var(--rt-ink);
+       font-family: var(--rt-display);
+       font-size: 15px;
+       line-height: 1.2;
+       letter-spacing: 2px;
+       text-transform: uppercase;
+       white-space: nowrap;
+     }
+
+     ```
+  5. In `src/app/app.scss`, delete these lines:
+     ```scss
+     /* Between phone and wide screens the static section label gives way, so the header keeps one row. */
+     @media (640px < width < 1240px) {
+       .section-label {
+         display: none;
+       }
+     }
+
+     ```
+  6. In `src/app/app.scss`, replace:
+     ```scss
+     /* The pills tighten a little below 1300px (room for the Help "?", spec 2 change #7): from 1240px
+        the section label is back, and the admin's header needs the room up to about 1265px. */
+     ```
+     with:
+     ```scss
+     /* The pills tighten a little below 1300px (room for the Help "?", spec 2 change #7), so the
+        admin's header keeps one row. */
+     ```
+  7. In `src/app/app.scss`, delete these lines:
+     ```scss
+
+       .section-label {
+         padding: 3px 10px;
+         border-width: 2px;
+         font-size: 11px;
+         letter-spacing: 2px;
+       }
+     ```
+
+- [ ] **Step 2: The not-found button and Help's first how-to.**
+  1. In `src/app/features/not-found/not-found.component.html`, replace:
+     ```html
+         <a class="rt-btn rt-btn--cherry" routerLink="/">Back to the Finder</a>
+     ```
+     with:
+     ```html
+         <a class="rt-btn rt-btn--cherry" routerLink="/">Back to Campsites</a>
+     ```
+  2. In `src/app/features/help/help.component.html`, replace:
+     ```html
+           <li>Open the <strong>Finder</strong>. When your browser asks to use your location, choose <strong>Allow</strong>. The nearest campgrounds are listed first, with how many miles away they are.</li>
+     ```
+     with:
+     ```html
+           <li>Open the Campsite Finder. When your browser asks to use your location, choose <strong>Allow</strong>. The nearest campgrounds are listed first, with how many miles away they are.</li>
+     ```
+
+- [ ] **Step 3: Verify.**
+  ```bash
+  npx ng lint
+  # expect: "All files pass linting."
+  rm -rf dist && for i in 1 2 3; do npx ng build --configuration production,local && break; echo "build failed (try $i)"; sleep 20; done
+  # expect: "Application bundle generation complete" and "Prerendered 3 static routes." within three tries, no errors (the existing warnings are fine: the initial budget, now about 825–831 kB, and "Module 'leaflet' … is not ESM" twice; "Inlining of fonts failed" is a network blip, retried)
+  node ralphloop/seo-check.mjs dist/campsite-finder/browser 19; echo "exit $?"
+  # expect: 5 lines starting PASS, then "SEO CHECK (task 19) PASSED: all 5.", then "exit 0" (on "exit 2", run it once more, as in Step 1)
+  node ralphloop/header-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "HEADER CHECK PASSED: 7 of 7.", then "exit 0"
+  node ralphloop/help-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "HELP CHECK PASSED: all 7.", then "exit 0" (Task 15 unchanged; on "exit 2", run it once more)
+  node ralphloop/saved-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "SAVED CHECK PASSED: all 7.", then "exit 0" (Task 14 unchanged; on "exit 2", run it once more)
+  node ralphloop/state-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "STATE CHECK PASSED: all 8.", then "exit 0" (Task 13 unchanged; on "exit 2", run it once more)
+  node ralphloop/map-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "MAP CHECK PASSED: 6 of 6.", then "exit 0" (Task 12 unchanged; on "exit 2", run it once more)
+  node ralphloop/scroll-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "SCROLL CHECK PASSED: 5 of 5.", then "exit 0" (Task 10 unchanged; case 3 at 390px failed once in 13 runs while this plan was checked (Task 16, then four passes), so on a lone FAIL 3 run it once more; FAIL twice in a row is BLOCKED)
+  grep -rn 'section-label' src/; echo "grep exit $?"
+  # expect: no matches, then "grep exit 1"
+  MB=$(git merge-base main HEAD) || { echo "BLOCKED: no merge base with main"; exit 1; }
+  git diff --name-only "$MB" -- . ':(exclude)ralphloop/task.md' ':(exclude)ralphloop/activity.md' | sort
+  # expect exactly these 4 lines:
+  #   src/app/app.html
+  #   src/app/app.scss
+  #   src/app/features/help/help.component.html
+  #   src/app/features/not-found/not-found.component.html
+  git status --porcelain -- . ':(exclude)ralphloop/task.md' ':(exclude)ralphloop/activity.md'
+  # expect: nothing
+  bash ralphloop/app-check.sh
+  # expect: ends with "CONSOLE CHECK PASSED" (on a lone net::ERR_NETWORK_CHANGED, run it once more)
+  ```
+  Re-read spec 2's **Change #8**, and run `style-task.md`'s self-check.
+
+- [ ] **Step 4: Commit.** `git commit -m "Task 19: the header says Campsites, once (spec 2, change #8)"`
+
+**QC (for Shawn, in the browser):**
+- The header reads "Forge Outdoors", then CAMPSITES · FAVORITES · TRIPS · ABOUT US, then "?" and Sign in. "Campsites" appears once and "Finder" never, on a wide screen, a laptop and a phone. Lisa sends screenshots of the header at 1440, 1280, 1024 and 390px with the preview.
+- A made-up address shows "Page not found" with **Back to Campsites**.
+- Help's first how-to starts "Open the Campsite Finder."
+
+---
+
 ## Task 17: The home page's intro, a calmer location prompt, About's story, robots.txt and sitemap.xml (SEO design §5.4–5.5)
 
-> Added 2026-12-05 (same design as Task 16). Task 16 is done and merged. Frontend only. Read the design's §5.4, §5.5 and §7 first. The home page gets an h1 and three paragraphs that show until the Finder has results (while it locates you, when location is blocked, and in the prerendered page); a denied location becomes a calm prompt instead of a red error; About Us gets its story; `robots.txt` and `sitemap.xml` are served. **Run this task with `doloop.sh` only, never `chain.sh`:** merging to `main` deploys to production.
+> Added 2026-12-05 (same design as Task 16). Tasks 16 and 19 are done and merged (Task 19 runs before this one; Shawn, 2026-12-08). Frontend only. Read the design's §5.4, §5.5 and §7 first. The home page gets an h1 and three paragraphs that show until the Finder has results (while it locates you, when location is blocked, and in the prerendered page); a denied location becomes a calm prompt instead of a red error; About Us gets its story; `robots.txt` and `sitemap.xml` are served. **Run this task with `doloop.sh` only, never `chain.sh`:** merging to `main` deploys to production.
 
 **Files:** Create: `src/app/features/finder/home-intro.component.ts`, `public/robots.txt`, `public/sitemap.xml`. Modify: `src/app/features/finder/finder.component.ts`, `src/app/features/finder/finder.component.html`, `src/app/core/services/geolocation.service.ts`, `src/app/features/about/about.component.html`, `src/app/features/about/about.component.scss`. No other file.
 
@@ -5033,7 +5195,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
   else
     echo "app already changed: red check skipped"
   fi
-  # expect (first run): lines starting "PASS 1", "PASS 2", "PASS 3", "FAIL 4 raw home intro", "FAIL 5 location blocked", "FAIL 6 raw About Us", "FAIL 7 robots.txt", "FAIL 8 sitemap.xml", "PASS 9 share image" and "PASS 20 no console errors", then "SEO CHECK (task 17) FAILED: 5 of 10.", then "exit 1"
+  # expect (first run): lines starting "PASS 1", "PASS 2", "PASS 3", "FAIL 4 raw home intro", "FAIL 5 location blocked", "FAIL 6 raw About Us", "FAIL 7 robots.txt", "FAIL 8 sitemap.xml", "PASS 9 share image", "PASS 20 no console errors" and "PASS 21 the header says Campsites once", then "SEO CHECK (task 17) FAILED: 5 of 11.", then "exit 1"
   ```
   If the check ends `exit 2` (an `ERROR` line, such as `net::ERR_NETWORK_CHANGED` on Ralph), run the `node ralphloop/seo-check.mjs …` line **once more**. Anything else, `exit 2` twice, or three failed builds: stop and write a `BLOCKED:` line (rule 6).
 
@@ -5315,7 +5477,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
   rm -rf dist && for i in 1 2 3; do npx ng build --configuration production,local && break; echo "build failed (try $i)"; sleep 20; done
   # expect: "Application bundle generation complete" and "Prerendered 3 static routes." within three tries, no errors (the existing warnings are fine: the initial budget, now about 825–831 kB, and "Module 'leaflet' … is not ESM" twice; "Inlining of fonts failed" is a network blip, retried)
   node ralphloop/seo-check.mjs dist/campsite-finder/browser 17; echo "exit $?"
-  # expect: 10 lines starting PASS, then "SEO CHECK (task 17) PASSED: all 10.", then "exit 0" (on "exit 2", run it once more, as in Step 1)
+  # expect: 11 lines starting PASS, then "SEO CHECK (task 17) PASSED: all 11.", then "exit 0" (on "exit 2", run it once more, as in Step 1)
   node ralphloop/header-check.mjs dist/campsite-finder/browser; echo "exit $?"
   # expect: "HEADER CHECK PASSED: 7 of 7.", then "exit 0"
   node ralphloop/help-check.mjs dist/campsite-finder/browser; echo "exit $?"
@@ -5388,7 +5550,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
   else
     echo "app already changed: red check skipped"
   fi
-  # expect (first run): lines starting "PASS 1" to "PASS 7", "FAIL 8 sitemap.xml", "PASS 9 share image", "FAIL 10 state pages prerendered", "FAIL 11" to "FAIL 17", "PASS 18 unknown state", "PASS 19 no sideways scroll at 390px" and "FAIL 20 no console errors" (until this task, every state page is the 404 page), then "SEO CHECK (task 18) FAILED: 10 of 20.", then "exit 1"
+  # expect (first run): lines starting "PASS 1" to "PASS 7", "FAIL 8 sitemap.xml", "PASS 9 share image", "FAIL 10 state pages prerendered", "FAIL 11" to "FAIL 17", "PASS 18 unknown state", "PASS 19 no sideways scroll at 390px" and "FAIL 20 no console errors" (until this task, every state page is the 404 page) and "PASS 21 the header says Campsites once", then "SEO CHECK (task 18) FAILED: 10 of 21.", then "exit 1"
   ```
   If the check ends `exit 2` (an `ERROR` line, such as `net::ERR_NETWORK_CHANGED` on Ralph), run the `node ralphloop/seo-check.mjs …` line **once more**. Anything else, `exit 2` twice, or three failed builds: stop and write a `BLOCKED:` line (rule 6).
 
@@ -6213,7 +6375,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
   rm -rf dist && for i in 1 2 3; do npx ng build --configuration production,local && break; echo "build failed (try $i)"; sleep 20; done
   # expect: "Application bundle generation complete" and "Prerendered 54 static routes." within three tries, no errors (the existing warnings are fine: the initial budget, now about 825–831 kB, and "Module 'leaflet' … is not ESM" twice; "Inlining of fonts failed" is a network blip, retried)
   node ralphloop/seo-check.mjs dist/campsite-finder/browser 18; echo "exit $?"
-  # expect: 20 lines starting PASS, then "SEO CHECK (task 18) PASSED: all 20.", then "exit 0" (on "exit 2", run it once more, as in Step 1)
+  # expect: 21 lines starting PASS, then "SEO CHECK (task 18) PASSED: all 21.", then "exit 0" (on "exit 2", run it once more, as in Step 1)
   node ralphloop/header-check.mjs dist/campsite-finder/browser; echo "exit $?"
   # expect: "HEADER CHECK PASSED: 7 of 7.", then "exit 0"
   node ralphloop/help-check.mjs dist/campsite-finder/browser; echo "exit $?"
@@ -6269,168 +6431,6 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
 
 ---
 
-## Task 19: The header says "Campsites", once (spec 2, change #8)
-
-> Added 2026-12-07 (Shawn, 2026-12-07: the header must never show both "Campsites" and "Finder", nor "Campsites" twice). Task 18 is done and merged. Frontend only. Read spec 2's **Change #8** first. The header's first nav link reads "Campsites" instead of "Finder", and the separate CAMPSITES section label goes, so the word appears once at every width (the brand link's screen-reader label drops it too); the not-found page's button reads "Back to Campsites"; Help's first how-to opens "Open the Campsite Finder." **Run this task with `doloop.sh` only, never `chain.sh`:** merging to `main` deploys to production.
-
-**Files:** Modify: `src/app/app.html`, `src/app/app.scss`, `src/app/features/not-found/not-found.component.html`, `src/app/features/help/help.component.html`. No other file.
-
-**Interfaces:** Consumes: the header (Task 11: `.brand`, `.section-label`, `.nav-link`; Task 15: the pills' tightening between 640px and 1300px), the not-found page (Task 2), Help's first how-to (Task 15). Produces: a header whose only "Campsites", visible or read aloud, is its first nav link; no `.section-label` anywhere.
-
-**Why each piece:**
-- **Help's "Open the Campsite Finder." is plain text,** not bold: on the Help page bold means a label on screen, and `help-check` case 4 requires every bold name to be one. The old bold "Finder" would fail it once the link is renamed.
-- **The pills' tightening (640–1300px) stays:** without the label the header has more room, so it can only fit better; `header-check` case 7 still proves one row.
-- **The brand link's `aria-label` becomes "Forge Outdoors, home"** (Lisa, 2026-12-08, plan review): a screen reader would otherwise hear "Campsites" twice in the header.
-- **Nothing else that says "Finder" changes:** the search title "Campground Finder: …", Help's other mentions, Favorites' empty text and the state pages' button stay (Shawn, 2026-12-07).
-
-**Check script:** `ralphloop/seo-check.mjs … 19` (see Task 16) adds **21**: at 1440, 1280, 1024 and 390px signed out and at 1440px signed in, there's no section label, the header's words (visible, plus its `aria-label` and `title` values) hold "Campsites" exactly once and never "Finder", and its first nav link reads "Campsites" and goes to `/`; the not-found page's button reads "Back to Campsites"; Help's first how-to begins "Open the Campsite Finder." and Help has no bold "Finder". `header-check.mjs` case 2 no longer requires the label (Lisa, in this plan's PR), so it passes before and after this task.
-
-- [ ] **Step 1: Prove the check fails, then rename the header link, drop "Campsites" from the brand's label and remove the section label.**
-  **First, the red check.** Write the local environment (Global Constraints, **Local settings**). Then, **only if `src/` still matches `main`** (on a retry or a resumed step it has already changed, so skip to "Then"):
-  ```bash
-  MB=$(git merge-base main HEAD) || { echo "BLOCKED: no merge base with main"; exit 1; }
-  if git diff --quiet "$MB" -- src/ public/; then
-    for i in 1 2 3; do npx ng build --configuration production,local && break; echo "build failed (try $i)"; sleep 20; done
-    node ralphloop/seo-check.mjs dist/campsite-finder/browser 19; echo "exit $?"
-  else
-    echo "app already changed: red check skipped"
-  fi
-  # expect (first run): lines starting "PASS 1" to "PASS 20", then "FAIL 21 the header says Campsites once", then "SEO CHECK (task 19) FAILED: 1 of 21.", then "exit 1"
-  ```
-  If the check ends `exit 2` (an `ERROR` line, such as `net::ERR_NETWORK_CHANGED` on Ralph), run the `node ralphloop/seo-check.mjs …` line **once more**. Anything else, `exit 2` twice, or three failed builds: stop and write a `BLOCKED:` line (rule 6).
-
-  **Then:**
-  1. In `src/app/app.html`, replace:
-     ```html
-       <a class="brand" routerLink="/" aria-label="Forge Outdoors Campsites, home">
-     ```
-     with:
-     ```html
-       <a class="brand" routerLink="/" aria-label="Forge Outdoors, home">
-     ```
-  2. In `src/app/app.html`, delete these lines:
-     ```html
-       <span class="section-label">Campsites</span>
-     ```
-  3. In `src/app/app.html`, replace:
-     ```html
-         <a class="nav-link" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Finder</a>
-     ```
-     with:
-     ```html
-         <a class="nav-link" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Campsites</a>
-     ```
-  4. In `src/app/app.scss`, delete these lines:
-     ```scss
-     .section-label {
-       padding: 4px 12px;
-       border: 3px solid var(--rt-ink);
-       border-radius: 999px;
-       background: var(--rt-mustard);
-       color: var(--rt-ink);
-       font-family: var(--rt-display);
-       font-size: 15px;
-       line-height: 1.2;
-       letter-spacing: 2px;
-       text-transform: uppercase;
-       white-space: nowrap;
-     }
-
-     ```
-  5. In `src/app/app.scss`, delete these lines:
-     ```scss
-     /* Between phone and wide screens the static section label gives way, so the header keeps one row. */
-     @media (640px < width < 1240px) {
-       .section-label {
-         display: none;
-       }
-     }
-
-     ```
-  6. In `src/app/app.scss`, replace:
-     ```scss
-     /* The pills tighten a little below 1300px (room for the Help "?", spec 2 change #7): from 1240px
-        the section label is back, and the admin's header needs the room up to about 1265px. */
-     ```
-     with:
-     ```scss
-     /* The pills tighten a little below 1300px (room for the Help "?", spec 2 change #7), so the
-        admin's header keeps one row. */
-     ```
-  7. In `src/app/app.scss`, delete these lines:
-     ```scss
-
-       .section-label {
-         padding: 3px 10px;
-         border-width: 2px;
-         font-size: 11px;
-         letter-spacing: 2px;
-       }
-     ```
-
-- [ ] **Step 2: The not-found button and Help's first how-to.**
-  1. In `src/app/features/not-found/not-found.component.html`, replace:
-     ```html
-         <a class="rt-btn rt-btn--cherry" routerLink="/">Back to the Finder</a>
-     ```
-     with:
-     ```html
-         <a class="rt-btn rt-btn--cherry" routerLink="/">Back to Campsites</a>
-     ```
-  2. In `src/app/features/help/help.component.html`, replace:
-     ```html
-           <li>Open the <strong>Finder</strong>. When your browser asks to use your location, choose <strong>Allow</strong>. The nearest campgrounds are listed first, with how many miles away they are.</li>
-     ```
-     with:
-     ```html
-           <li>Open the Campsite Finder. When your browser asks to use your location, choose <strong>Allow</strong>. The nearest campgrounds are listed first, with how many miles away they are.</li>
-     ```
-
-- [ ] **Step 3: Verify.**
-  ```bash
-  npx ng lint
-  # expect: "All files pass linting."
-  rm -rf dist && for i in 1 2 3; do npx ng build --configuration production,local && break; echo "build failed (try $i)"; sleep 20; done
-  # expect: "Application bundle generation complete" and "Prerendered 54 static routes." within three tries, no errors (the existing warnings are fine: the initial budget, now about 825–831 kB, and "Module 'leaflet' … is not ESM" twice; "Inlining of fonts failed" is a network blip, retried)
-  node ralphloop/seo-check.mjs dist/campsite-finder/browser 19; echo "exit $?"
-  # expect: 21 lines starting PASS, then "SEO CHECK (task 19) PASSED: all 21.", then "exit 0" (on "exit 2", run it once more, as in Step 1)
-  node ralphloop/header-check.mjs dist/campsite-finder/browser; echo "exit $?"
-  # expect: "HEADER CHECK PASSED: 7 of 7.", then "exit 0"
-  node ralphloop/help-check.mjs dist/campsite-finder/browser; echo "exit $?"
-  # expect: "HELP CHECK PASSED: all 7.", then "exit 0" (Task 15 unchanged; on "exit 2", run it once more)
-  node ralphloop/saved-check.mjs dist/campsite-finder/browser; echo "exit $?"
-  # expect: "SAVED CHECK PASSED: all 7.", then "exit 0" (Task 14 unchanged; on "exit 2", run it once more)
-  node ralphloop/state-check.mjs dist/campsite-finder/browser; echo "exit $?"
-  # expect: "STATE CHECK PASSED: all 8.", then "exit 0" (Task 13 unchanged; on "exit 2", run it once more)
-  node ralphloop/map-check.mjs dist/campsite-finder/browser; echo "exit $?"
-  # expect: "MAP CHECK PASSED: 6 of 6.", then "exit 0" (Task 12 unchanged; on "exit 2", run it once more)
-  node ralphloop/scroll-check.mjs dist/campsite-finder/browser; echo "exit $?"
-  # expect: "SCROLL CHECK PASSED: 5 of 5.", then "exit 0" (Task 10 unchanged; case 3 at 390px failed once in 13 runs while this plan was checked (Task 16, then four passes), so on a lone FAIL 3 run it once more; FAIL twice in a row is BLOCKED)
-  grep -rn 'section-label' src/; echo "grep exit $?"
-  # expect: no matches, then "grep exit 1"
-  MB=$(git merge-base main HEAD) || { echo "BLOCKED: no merge base with main"; exit 1; }
-  git diff --name-only "$MB" -- . ':(exclude)ralphloop/task.md' ':(exclude)ralphloop/activity.md' | sort
-  # expect exactly these 4 lines:
-  #   src/app/app.html
-  #   src/app/app.scss
-  #   src/app/features/help/help.component.html
-  #   src/app/features/not-found/not-found.component.html
-  git status --porcelain -- . ':(exclude)ralphloop/task.md' ':(exclude)ralphloop/activity.md'
-  # expect: nothing
-  bash ralphloop/app-check.sh
-  # expect: ends with "CONSOLE CHECK PASSED" (on a lone net::ERR_NETWORK_CHANGED, run it once more)
-  ```
-  Re-read spec 2's **Change #8**, and run `style-task.md`'s self-check.
-
-- [ ] **Step 4: Commit.** `git commit -m "Task 19: the header says Campsites, once (spec 2, change #8)"`
-
-**QC (for Shawn, in the browser):**
-- The header reads "Forge Outdoors", then CAMPSITES · FAVORITES · TRIPS · ABOUT US, then "?" and Sign in. "Campsites" appears once and "Finder" never, on a wide screen, a laptop and a phone. Lisa sends screenshots of the header at 1440, 1280, 1024 and 390px with the preview.
-- A made-up address shows "Page not found" with **Back to Campsites**.
-- Help's first how-to starts "Open the Campsite Finder."
-
----
-
 ## Out of Scope (this plan)
 
 - V1.1's own Supabase cloud project, its Vercel site, and production settings (by hand, later, when V1.1 is ready).
@@ -6461,7 +6461,7 @@ Tasks 16–19 (Lisa, 2026-12-05; Task 19 added 2026-12-07; ralph-architect; deci
   - **Task 17:** `public/robots.txt` 90861569e3ce; `public/sitemap.xml` 428dbe304cea; `src/app/core/services/geolocation.service.ts` 51b553e1775d; `src/app/features/about/about.component.html` 0522b6388b47; `src/app/features/about/about.component.scss` 80266f73e91f; `src/app/features/finder/finder.component.html` 2717df937bf6; `src/app/features/finder/finder.component.ts` 5c914d2f1f00; `src/app/features/finder/home-intro.component.ts` a4985c522480.
   - **Task 18:** `public/sitemap.xml` 6fb561d2229d; `src/app/app.routes.server.ts` 35c60c3acd33; `src/app/app.routes.ts` 2610accaed40; `src/app/core/us-states.ts` ee5c66fbd45d; `src/app/features/finder/finder.component.ts` e24bcf411370; `src/app/features/finder/home-intro.component.ts` 9eab30ca61c6; `src/app/features/state/state-page.component.html` 7e0400d80a25; `src/app/features/state/state-page.component.scss` 60a304f987d0; `src/app/features/state/state-page.component.ts` bdaf05db996c; `src/app/features/state/state-pages.service.ts` a3bae871d72f; `src/app/shared/ui/campground-map/campground-map.component.ts` 2135ff257cd6.
   - **Task 19:** `src/app/app.html` 957dfb4d2b00; `src/app/app.scss` 47c7738e90c4; `src/app/features/help/help.component.html` 904b066e570e; `src/app/features/not-found/not-found.component.html` 4aa263cbb579.
-  - **This PR's check files:** `ralphloop/seo-check.mjs` 0608c02f5375; `ralphloop/serve-spa.mjs` f76b18d5015e; `ralphloop/console-check.mjs` 8dc6aecd273e; `ralphloop/header-check.mjs` 869a8e2bc10e; `ralphloop/help-check.mjs` dda5e1087c86; `public/og-image.png` c2e201bfe84f.
+  - **This PR's check files:** `ralphloop/seo-check.mjs` 6466c99deb1f; `ralphloop/serve-spa.mjs` f76b18d5015e; `ralphloop/console-check.mjs` 8dc6aecd273e; `ralphloop/header-check.mjs` 869a8e2bc10e; `ralphloop/help-check.mjs` dda5e1087c86; `public/og-image.png` c2e201bfe84f.
 - **The red checks are real** (each on the build the task starts from):
   - `main` + this PR fails `seo-check 16` cases 1–3 (3 of 4, exit 1);
   - Task 16 fails `seo-check 17` cases 4–8 (5 of 10);
@@ -6521,8 +6521,15 @@ Tasks 16–19 (Lisa, 2026-12-05; Task 19 added 2026-12-07; ralph-architect; deci
   - Kept: Help's "Open the Campsite Finder." is Shawn's own wording (2026-12-07), even though Task 11 retired "Campsite Finder" from the UI.
   - Rerun after the fixes (Ralph, 2026-12-08): Task 16 4 of 4 and header 7 of 7; Task 17 10 of 10 and still fails seo 18 (10 of 20); Task 18 20 of 20, fails seo 19 at case 21 only, and passes lint, header, help, saved, state, map, scroll and console; Task 19 21 of 21 and the same eight. All on the first try.
   - Breaks caught: b10 (`?state` stays) and b16 (`?state=zz` stays) by case 17; b11 (asks for location) by case 17; b14 (middle of the state even with location allowed) by case 17's located run, search and saved location; b15 (the brand's label keeps "Campsites") by case 21 at all five sizes. Loop tests 541 of 541.
+- **Run order 16, 19, 17, 18 (Shawn, 2026-12-08, after Task 16 merged as #66):** the header fix goes live before the state pages.
+  - Task 19 touches only `app.html`, `app.scss`, the not-found page and Help, and Tasks 17 and 18 touch none of them, so every task's code is unchanged. Only the order of the sections and the tested trees change: Task 16 + 19, then + 17, then + 18 (= the old final tree with the header).
+  - `seo-check` judges the cases of the tasks run up to the one given (`RUN_ORDER`), not by number. Task 19's red is now 1 of 5; Task 17's 5 of 11; Task 18's 10 of 21.
+  - `check-task-md.sh`'s only FAIL is the task numbering (19 before 17 and 18), on purpose (D21); `doloop.sh` goes by file order.
+  - Rerun on Ralph (2026-12-09): Task 16 4 of 4, then Task 19's red 1 of 5 and green 5 of 5, Task 17's red 5 of 11 and green 11 of 11, Task 18's red 10 of 21 and green 21 of 21 (on its second try; the first couldn't run). Lint, header, help, saved, state, map, scroll and console pass on all three trees. A link reading "Finder" is caught.
+  - **An intermittent 401, found in that rerun:** Task 19's red sometimes failed case 20 too (6 of 12 runs). The local API (PostgREST) sometimes rejects one of a page's first calls with a new token after 30 or more quiet seconds (`PGRST303` "JWT issued at future", a known PostgREST bug). In the gateway logs it hit 0 of 799 calls after under 30 quiet seconds and 7 of 36 after longer. It's older than this plan and isn't Task 16's doing. `seo-check` now wakes the API right after it signs in: 0 of 8 runs, against 4 of 8 without, taken in turn.
 - **Measured:** the initial bundle grows from 813 kB (`main`) to 825 kB (Task 16) and 831 kB (Task 18). State pages are about 390 KB of HTML for Utah and 850 KB for California (D6). The dev seed's counts differ from production's; case 11 takes them from the RPC, so it holds for either.
-- **Parse:** `check-task-md.sh` says PARSE OK. Tasks 2–15 are fully ticked and skipped, as intended. Tasks 16–19 each have 4 open steps, 12–13 `# expect:` lines, a commit step and QC.
+- **Code review of the reorder (2026-12-09):** the final checks of Tasks 19, 17 and 18 still expected the old order's counts (21, 10 and 20 cases, and 54 pages for Task 19). They now say 5, 11 and 21 cases, and 3 pages. `seo-check` signs in right before the signed-in header page. Counts in the notes dated before 2026-12-08 are the old order's.
+- **Parse:** apart from the deliberate numbering FAIL (D21), `check-task-md.sh` passes. Tasks 2–16 are fully ticked and skipped, as intended (Task 16 merged as #66). Tasks 19, 17 and 18 each have 4 open steps, 12–15 `# expect:` lines, a commit step and QC.
 
 Task 15 (Lisa, 2026-11-29, ralph-architect; decisions in `docs/superpowers/reviews/2026-11-29-architect-decisions.md`):
 - **Every file was built and judged before it went in here**, and the three new files are generated from the tested ones. Steps 1–2 were applied to `main` (`07f0ad4`) on a throwaway stack on Ralph (553xx, dev seed): lint clean; `app-check.sh` CONSOLE CHECK PASSED (16 loads, `/help` included); help 7/7, header 7/7, saved 7/7, state 8, map 6, scroll 5. Applying the snippet edits to `main`'s `app.scss`, `app.html` and `about.component.html` reproduces the tested files byte for byte. Then `src/` was put back to `main`. Hashes (sha256, first 12): `src/app/features/help/help.component.ts` 796d544b8baf; `src/app/features/help/help.component.html` 8a6036fa4d4a; `src/app/features/help/help.component.scss` 62417a2cb218; `src/app/app.html` 53bf156b821d; `src/app/app.scss` 33fd8ab7c69b; `src/app/app.routes.ts` d7d063a477bd; `src/app/features/about/about.component.ts` 46f6a49eec64; `src/app/features/about/about.component.html` da6d8054e021; `src/app/features/about/about.component.scss` f88bd629fa24; `ralphloop/help-check.mjs` c234b0ad619a; 
