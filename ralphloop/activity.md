@@ -377,3 +377,7 @@ What I tried to break: in the raw prerendered HTML, / , /about and /help carry t
 
 For the person merging: the QC items still need the Vercel preview by hand (curl -sI status codes for /no-such-page = 404, and /favorites, /trips/x and /login = 200), because the local checks only mimic Vercel's routing through serve-spa.mjs.
 RATIFIED: Task 16
+
+## Task 19, call 1
+- Step 1: red check ran first (PASS 1, 2, 3, 20; FAIL 21; exit 1, as expected). Then made the 7 edits in app.html and app.scss (brand aria-label, section label removed, first nav link "Campsites", the three .section-label CSS blocks, the comment reworded). Nothing else changed.
+- Verified: `grep section-label src/` has no matches; app-check.sh passes (lint, build, CONSOLE CHECK PASSED 16 page loads). Case 21 still fails until Step 2 (not-found button and Help text), which is expected.

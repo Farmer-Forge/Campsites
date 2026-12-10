@@ -5025,7 +5025,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
 
 **Check script:** `ralphloop/seo-check.mjs … 19` (see Task 16) adds **21**: at 1440, 1280, 1024 and 390px signed out and at 1440px signed in, there's no section label, the header's words (visible, plus its `aria-label` and `title` values) hold "Campsites" exactly once and never "Finder", and its first nav link reads "Campsites" and goes to `/`; the not-found page's button reads "Back to Campsites"; Help's first how-to begins "Open the Campsite Finder." and Help has no bold "Finder". Run order is 16, 19, 17, 18, so `… 19` judges Task 16's cases 1–3, 20 and 21 (5 in all), and Tasks 17 and 18 keep judging 21. `header-check.mjs` case 2 no longer requires the label (Lisa, in this plan's PR), so it passes before and after this task.
 
-- [ ] **Step 1: Prove the check fails, then rename the header link, drop "Campsites" from the brand's label and remove the section label.**
+- [x] **Step 1: Prove the check fails, then rename the header link, drop "Campsites" from the brand's label and remove the section label.**
   **First, the red check.** Write the local environment (Global Constraints, **Local settings**). Then, **only if `src/` still matches `main`** (on a retry or a resumed step it has already changed, so skip to "Then"):
   ```bash
   MB=$(git merge-base main HEAD) || { echo "BLOCKED: no merge base with main"; exit 1; }

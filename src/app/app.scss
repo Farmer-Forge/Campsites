@@ -42,20 +42,6 @@
   white-space: nowrap;
 }
 
-.section-label {
-  padding: 4px 12px;
-  border: 3px solid var(--rt-ink);
-  border-radius: 999px;
-  background: var(--rt-mustard);
-  color: var(--rt-ink);
-  font-family: var(--rt-display);
-  font-size: 15px;
-  line-height: 1.2;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
 .nav-main {
   display: flex;
   flex-wrap: wrap;
@@ -117,15 +103,8 @@
   flex-direction: column;
 }
 
-/* Between phone and wide screens the static section label gives way, so the header keeps one row. */
-@media (640px < width < 1240px) {
-  .section-label {
-    display: none;
-  }
-}
-
-/* The pills tighten a little below 1300px (room for the Help "?", spec 2 change #7): from 1240px
-   the section label is back, and the admin's header needs the room up to about 1265px. */
+/* The pills tighten a little below 1300px (room for the Help "?", spec 2 change #7), so the
+   admin's header keeps one row. */
 @media (640px < width < 1300px) {
   .nav-link,
   .nav-pill:not(.nav-help) {
@@ -165,12 +144,5 @@
   .wordmark {
     font-size: 30px;
     text-shadow: 2px 2px 0 var(--rt-cherry);
-  }
-
-  .section-label {
-    padding: 3px 10px;
-    border-width: 2px;
-    font-size: 11px;
-    letter-spacing: 2px;
   }
 }
