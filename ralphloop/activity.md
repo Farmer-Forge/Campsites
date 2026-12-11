@@ -427,3 +427,8 @@ RATIFIED: Task 19
 
 ## Task 17, call 3
 - Step 3 (Verify): ng lint clean; production build prerendered 3 routes; seo-check 17 passed all 11; header 7/7, help 7/7, saved 7/7, state 8/8, map 6/6, scroll 5/5 (all first try); no "Location access was denied" left; no hex colors in the new files; diff lists exactly the 8 planned files; no uncommitted app files; app-check.sh CONSOLE CHECK PASSED (16 page loads).
+
+## Task 17, call 4
+- Step 4 (Commit): checkpoint commits already hold all 8 planned files (home-intro.component.ts, finder.component.html/.ts, geolocation.service.ts, about html/scss, robots.txt, sitemap.xml; confirmed in `git log main..HEAD --stat`); nothing to commit, no empty commit made. Step ticked.
+
+TASK 17 COMPLETE

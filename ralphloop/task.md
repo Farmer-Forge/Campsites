@@ -5521,7 +5521,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
   ```
   Re-read the design's §5.4, §5.5 and §7, and run `style-task.md`'s self-check.
 
-- [ ] **Step 4: Commit.** `git commit -m "Task 17: the home intro, a calmer location prompt, About's story, robots.txt and sitemap.xml (SEO design §5.4–5.5)"`
+- [x] **Step 4: Commit.** `git commit -m "Task 17: the home intro, a calmer location prompt, About's story, robots.txt and sitemap.xml (SEO design §5.4–5.5)"`
 
 **QC (for Shawn, in the browser):**
 - Open the home page in a private window and say **Block** to location: the page starts with "Every public campground near you, on one map." and the intro, then a calm (not red) "Allow location…" with the coordinate boxes. Allow location: the map and list come up as before.
