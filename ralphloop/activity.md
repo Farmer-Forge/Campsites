@@ -456,3 +456,6 @@ RATIFIED: Task 17
 ## Task 18, call 2
 - Step 2: applied the plan's edits to finder.component.ts (?state handling + openState), replaced home-intro.component.ts (adds "Browse by state" grid) and public/sitemap.xml (53 urls), via a node script that reads the plan's code blocks.
 - Verified: ng lint clean; app-check.sh CONSOLE CHECK PASSED; seo-check 18 PASSED all 21 (incl. 8, 15, 17).
+
+## Task 18, call 3
+- Step 3 (Verify): ng lint clean; production build done; seo-check 18 passed all 21; header 7/7, help 7/7, saved 7/7, state 8/8, map 6/6, scroll 5/5 (all first try); 51 dirs under dist/.../campgrounds; no hex colors in the new scss/home-intro; diff lists exactly the 11 planned files; no uncommitted app files; app-check.sh CONSOLE CHECK PASSED (16 page loads).
