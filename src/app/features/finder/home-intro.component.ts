@@ -1,4 +1,6 @@
 import { Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { US_STATES } from '../../core/us-states';
 
 /**
  * The home page's welcome text (design 2026-11-30, §5.5 and §7). The Finder shows it until it has
@@ -8,6 +10,7 @@ import { Component } from '@angular/core';
  */
 @Component({
   selector: 'app-home-intro',
+  imports: [RouterLink],
   template: `
     <section class="home-intro">
       <h1 class="rt-title">Every public campground near you, on one map.</h1>
@@ -24,6 +27,14 @@ import { Component } from '@angular/core';
       <p>Free to use. Sign up to save favorites, keep notes, and plan trips with several stops.</p>
     </section>
     <ng-content />
+    <nav class="by-state" aria-labelledby="by-state-heading">
+      <h2 class="rt-heading" id="by-state-heading">Browse by state</h2>
+      <ul>
+        @for (s of states; track s.code) {
+          <li><a [routerLink]="['/campgrounds', s.slug]">{{ s.name }}</a></li>
+        }
+      </ul>
+    </nav>
   `,
   styles: `
     :host {
@@ -42,9 +53,24 @@ import { Component } from '@angular/core';
       margin: 0 0 10px;
       line-height: 1.5;
     }
+    .by-state {
+      padding: 8px 32px 32px;
+      max-width: 960px;
+    }
+    .by-state ul {
+      list-style: none;
+      margin: 12px 0 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 6px 16px;
+    }
     @media (max-width: 900px) {
       .home-intro {
         padding: 16px 16px 0;
+      }
+      .by-state {
+        padding: 8px 16px 24px;
       }
       .rt-title {
         font-size: 26px;
@@ -52,4 +78,6 @@ import { Component } from '@angular/core';
     }
   `,
 })
-export class HomeIntroComponent {}
+export class HomeIntroComponent {
+  protected readonly states = US_STATES;
+}

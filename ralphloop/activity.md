@@ -452,3 +452,7 @@ RATIFIED: Task 17
 ## Task 18, call 1
 - Step 1: red check gave the expected 10 FAILs; then added us-states.ts, the state/ service, component (ts/html/scss), the map's `tripActions` input, the `campgrounds/:state` route and the prerender params (files extracted verbatim from the plan; no python on the worker, so edits were done with node).
 - Verified: ng lint clean; build prints "Prerendered 54 static routes."; seo-check 18 now passes 10–14, 16, 18–21 (8, 15, 17 are Step 2); app-check.sh CONSOLE CHECK PASSED.
+
+## Task 18, call 2
+- Step 2: applied the plan's edits to finder.component.ts (?state handling + openState), replaced home-intro.component.ts (adds "Browse by state" grid) and public/sitemap.xml (53 urls), via a node script that reads the plan's code blocks.
+- Verified: ng lint clean; app-check.sh CONSOLE CHECK PASSED; seo-check 18 PASSED all 21 (incl. 8, 15, 17).

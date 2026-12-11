@@ -1,13 +1,14 @@
 import { Component, computed, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
 import { isPlatformBrowser, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MultiSelect } from 'primeng/multiselect';
 import { Campground } from '../../core/models/campground.model';
 import { CampgroundsService, Coordinates } from '../../core/services/campgrounds.service';
 import { FinderStateService } from '../../core/services/finder-state.service';
 import { GeolocationService, LocationDeniedError } from '../../core/services/geolocation.service';
 import { HomeIntroComponent } from './home-intro.component';
+import { STATE_BY_CODE, UsState } from '../../core/us-states';
 import { CampgroundMapComponent } from '../../shared/ui/campground-map/campground-map.component';
 import { CampgroundTableComponent } from '../../shared/ui/campground-table/campground-table.component';
 import { MapSizeService } from '../../core/services/map-size.service';
@@ -65,6 +66,8 @@ export class FinderComponent implements OnInit {
   private readonly campgroundsService = inject(CampgroundsService);
   private readonly geolocation = inject(GeolocationService);
   private readonly finderState = inject(FinderStateService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   protected readonly mapSize = inject(MapSizeService);
   protected readonly supabase = inject(SupabaseService);
   protected readonly savedFilters = inject(SavedFiltersService);
@@ -147,6 +150,17 @@ export class FinderComponent implements OnInit {
   ngOnInit(): void {
     // Prerendering (no browser): no location, storage or data; the page is drawn in its loading state.
     if (!this.isBrowser) return;
+    // ?state (a state page's "Open <state> in the finder") leaves the address once read, valid or not,
+    // so a reload or a later filter change isn't pulled back to the state.
+    const stateParam = this.route.snapshot.queryParamMap.get('state');
+    if (stateParam !== null) {
+      void this.router.navigate([], { queryParams: { state: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    }
+    const linked = STATE_BY_CODE.get(stateParam?.toUpperCase() ?? '');
+    if (linked && ALL_STATES.includes(linked.code)) {
+      this.openState(linked);
+      return;
+    }
     const saved = this.finderState.snapshot();
     if (!saved) {
       this.parksLoaded = this.loadParks(null);
@@ -164,6 +178,21 @@ export class FinderComponent implements OnInit {
     }
     this.parksLoaded = this.loadParks(saved.parks);
     void this.parksLoaded.then(() => this.loadNearest(saved.location));
+  }
+
+  /**
+   * "Open <state> in the finder" (design 2026-11-30, §5.6; Shawn, 2026-12-06): every campground in that
+   * state, at any distance, with the map fitted to them. A visitor who already allows location searches
+   * from where they are; anyone else from the middle of the state, so no location prompt appears and the
+   * state's middle never stands in for a known location. Filters remembered from an earlier visit don't apply.
+   */
+  private openState(state: UsState): void {
+    this.selectedStates.set([state.code]);
+    this.pendingFit = true;
+    this.parksLoaded = this.loadParks(null);
+    void this.geolocation
+      .checkPermissionState()
+      .then((permission) => this.loadNearest(permission === 'granted' ? undefined : state.center));
   }
 
   private async loadParks(saved: string[] | null): Promise<void> {

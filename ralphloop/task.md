@@ -6158,7 +6158,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
 
   Check: `rm -rf dist && npx ng build --configuration production,local` prints "Prerendered 54 static routes." (on "Prerendered 3", the route or the server routes are missing).
 
-- [ ] **Step 2: "Open in the finder", the home page's state grid, and the sitemap.**
+- [x] **Step 2: "Open in the finder", the home page's state grid, and the sitemap.**
   1. In `src/app/features/finder/finder.component.ts`, replace:
      ```ts
      import { RouterLink } from '@angular/router';
