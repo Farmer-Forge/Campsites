@@ -432,3 +432,19 @@ RATIFIED: Task 19
 - Step 4 (Commit): checkpoint commits already hold all 8 planned files (home-intro.component.ts, finder.component.html/.ts, geolocation.service.ts, about html/scss, robots.txt, sitemap.xml; confirmed in `git log main..HEAD --stat`); nothing to commit, no empty commit made. Step ticked.
 
 TASK 17 COMPLETE
+
+## Task 17, ratify
+What I ran: I wrote the gitignored environment.local.ts and ran Step 3 exactly as written. `npx ng lint` reported "All files pass linting." The production,local build completed with "Prerendered 3 static routes." and only the known warnings (initial budget at 824.93 kB, leaflet not ESM). Every check script passed on its first run: seo-check 17 passed all 11 (cases 1-9, 20 and 21), header-check 7 of 7, help-check all 7, saved-check all 7, state-check all 8, map-check 6 of 6 and scroll-check 5 of 5. Both greps found nothing ("Location access was denied" and hex colours), each exiting 1. The changed-file list is exactly the 8 expected files, the porcelain status is clean, and `bash ralphloop/app-check.sh` ended with "CONSOLE CHECK PASSED: 16 page loads, no console errors." The prerendered index.html has the intro h1 and "Finding campgrounds near you".
+
+What I tried to break (Review Focus 4, a calm prompt hiding a real error): seo-check case 5 covers a denial followed by a failed search (stubbed 500), but not the other location errors. So I wrote my own Playwright script against the production build. It replaces navigator.geolocation.getCurrentPosition with a stub that returns error code 1, 2 or 3:
+- code 1 (denied): "Allow location to see the campgrounds closest to you first. ..." has class rt-message only, in ink colour (calm);
+- code 2 (unavailable): rt-message rt-message--error, in red;
+- code 3 (timeout): rt-message rt-message--error, in red.
+In all three the intro's h1 came first and there were no console errors. In the code, `locationDenied` is cleared at the start of every loadNearest. pageError is set in only two places, both inside loadNearest after that clear, so a stale prompt can't hide a later failure. The deviceError path (a location failure once results are already showing) is unchanged from main.
+
+Diff review: the diff matches the plan's text for every file, including robots.txt and sitemap.xml byte for byte, the verbatim HomeIntroComponent, the About story and SCSS, and the geolocation and Finder edits. Besides those, only the checkboxes in ralphloop/task.md changed. Nothing changed under supabase/, vercel.json, scripts/write-env.mjs, src/environments or the check scripts. There are no spec files, no silenced console errors and no private details. I didn't see the activity log's text.
+
+For the person merging: the story's `&.story` rule sits inside `.contact` before its existing `display: flex` declaration, exactly where the plan puts it. Sass may warn about declarations mixed with nested rules, but this build showed no such warning. Merging to main deploys to production, as the task notes.
+
+I changed nothing in the repository and made no changes to the database; only gitignored build output and environment.local.ts were rewritten.
+RATIFIED: Task 17
