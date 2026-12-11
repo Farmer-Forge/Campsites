@@ -6422,7 +6422,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
   ```
   Re-read the design's §5.6 and §7, and run `style-task.md`'s self-check.
 
-- [ ] **Step 4: Commit.** `git commit -m "Task 18: a page for each state (SEO design §5.5–5.6)"`
+- [x] **Step 4: Commit.** `git commit -m "Task 18: a page for each state (SEO design §5.5–5.6)"`
 
 **QC (for Shawn, in the browser):**
 - The home page (location blocked) ends with "Browse by state": 51 links. Open Utah: the heading, a sentence of counts, "By who runs them", nearby states, a map, and the full list with Reserve/Website and Directions links.

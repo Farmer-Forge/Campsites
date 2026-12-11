@@ -459,3 +459,8 @@ RATIFIED: Task 17
 
 ## Task 18, call 3
 - Step 3 (Verify): ng lint clean; production build done; seo-check 18 passed all 21; header 7/7, help 7/7, saved 7/7, state 8/8, map 6/6, scroll 5/5 (all first try); 51 dirs under dist/.../campgrounds; no hex colors in the new scss/home-intro; diff lists exactly the 11 planned files; no uncommitted app files; app-check.sh CONSOLE CHECK PASSED (16 page loads).
+
+## Task 18, call 4
+- Step 4 (Commit): checkpoint commits already hold all 11 planned files (state page component/service/us-states, routes, map, finder, home-intro, sitemap; confirmed in `git log main..HEAD --stat`); nothing to commit, no empty commit made. Step ticked.
+
+TASK 18 COMPLETE
