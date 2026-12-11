@@ -73,7 +73,7 @@ mkdir -p src/environments && printf "export const environment = {\n  production:
 1. **A page that breaks in Node or draws twice in the browser** (Task 16). Prerendering runs every public page's code with no `window`; the Supabase client, the Finder's start and the map are guarded. `seo-check` case 2 requires the prerendered pages, and case 3 one header and one h1 after the browser takes over.
 2. **Deep links that break on Vercel** (Task 16). `vercel.json` now serves files first, the client-only pages from `index.csr.html` with a 200, and anything else with a 404. `serve-spa.mjs` reads the same routes, so case 2 judges what Vercel will do; the Vercel preview is still checked by hand before the merge (QC).
 3. **Search tags that linger or go missing** (Task 16). Leaving a public page must drop its description, canonical and share tags and add `noindex`. Case 1 reads the raw tags; case 3 moves between pages in the browser.
-4. **A calm prompt that hides a real error** (Task 17). Only a denied location (`LocationDeniedError`, code 1) is drawn calmly; a timeout or an unavailable position stays an error. Case 5.
+4. **A calm prompt that hides a real error** (Task 17). Only a denied location (`LocationDeniedError`, code 1) is drawn calmly; a timeout or an unavailable position stays an error, and so does a search that fails after a denial (`locationDenied` is cleared when each search starts). Case 5.
 5. **State counts that don't match the Finder** (Task 18). Case 11 takes each state's rows from `nearest_campgrounds` itself, so 0,0 and retired rows match the app.
 6. **A state page that ships empty** (Task 18). A prerender that can't load a state's rows throws, which fails the build; the browser shows a message instead. Case 10 requires all 51 pages.
 7. **Breaking Tasks 10–15, or other pages** (Tasks 16–18). Each Step 3 reruns `header-check.mjs`, `help-check.mjs`, `saved-check.mjs`, `state-check.mjs`, `map-check.mjs` and `scroll-check.mjs`, plus `app-check.sh`.
@@ -5183,7 +5183,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
 - **The intro wraps the status area** (`<app-home-intro>` with the status as its content): the h1 and intro come first, then the prompt or "Finding campgrounds near you...", so the first text on the page is never an error (design §5.5). Once results come, the map and list have the page as before.
 - **The prompt's look follows the error's type,** not the browser's permission state: headless and first-time browsers report "prompt", not "denied", for a dismissed request. A `LocationDeniedError` (code 1) is drawn as plain text; a timeout or an unavailable position stays an error.
 
-**Check script:** `ralphloop/seo-check.mjs … 17` (see Task 16) adds: **4** raw home: the first h1 is "Every public campground near you, on one map.", then the intro's three paragraphs, all before "Finding campgrounds near you"; **5** location blocked (in the browser): the intro's h1 is the first heading of the page's main area, then "Allow location to see the campgrounds closest to you first.", not styled as an error, and the latitude box; **6** raw About Us: the h2 "Why this exists" and the story's three paragraphs, the contact email and the OpenStreetMap credit, and "Because it sounded fun." is gone; **7** `/robots.txt`: 200, `text/plain`, exactly the expected lines; **8** `/sitemap.xml`: 200, XML, a sitemaps.org `urlset` of exactly `/`, `/about` and `/help`, each prerendered; **9** `/og-image.png`: 200, `image/png`, 1200×630 (Lisa's placeholder, already in `public/`).
+**Check script:** `ralphloop/seo-check.mjs … 17` (see Task 16) adds: **4** raw home: the first h1 is "Every public campground near you, on one map.", then the intro's three paragraphs, all before "Finding campgrounds near you"; **5** location blocked (in the browser): the intro's h1 is the first heading of the page's main area, then "Allow location to see the campgrounds closest to you first.", not styled as an error, and the latitude box; a search from that box that then fails (a stubbed HTTP 500) is styled as an error; **6** raw About Us: the h2 "Why this exists" and the story's three paragraphs, the contact email and the OpenStreetMap credit, and "Because it sounded fun." is gone; **7** `/robots.txt`: 200, `text/plain`, exactly the expected lines; **8** `/sitemap.xml`: 200, XML, a sitemaps.org `urlset` of exactly `/`, `/about` and `/help`, each prerendered; **9** `/og-image.png`: 200, `image/png`, 1200×630 (Lisa's placeholder, already in `public/`).
 
 - [ ] **Step 1: Prove the check fails, then add the home intro and the calmer prompt.**
   **First, the red check.** Write the local environment (Global Constraints, **Local settings**). Then, **only if `src/` still matches `main`** (on a retry or a resumed step it has already changed, so skip to "Then"):
@@ -5302,7 +5302,16 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
            this.locationBlocked.set(blocked);
            this.locationDenied.set(err instanceof LocationDeniedError);
      ```
-  6. In `src/app/features/finder/finder.component.html`, replace:
+  6. In `src/app/features/finder/finder.component.ts`, replace:
+     ```ts
+         this.pageError.set(null);
+     ```
+     with (each search starts clean, so a later failure is never drawn as the prompt):
+     ```ts
+         this.pageError.set(null);
+         this.locationDenied.set(false);
+     ```
+  7. In `src/app/features/finder/finder.component.html`, replace:
      ```html
      @if (pageError(); as error) {
        <div class="status-area">
@@ -5348,7 +5357,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
          </div>
        </app-home-intro>
      ```
-  7. In `src/app/core/services/geolocation.service.ts`, replace:
+  8. In `src/app/core/services/geolocation.service.ts`, replace:
      ```ts
      const MANUAL_HINT = 'Enter your coordinates below to search manually.';
      ```
@@ -5359,7 +5368,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
      /** The visitor said no to location (or hasn't said yes): the Finder asks calmly instead of showing an error. */
      export class LocationDeniedError extends Error {}
      ```
-  8. In `src/app/core/services/geolocation.service.ts`, replace:
+  9. In `src/app/core/services/geolocation.service.ts`, replace:
      ```ts
              (error) => reject(new Error(this.messageFor(error))),
      ```
@@ -5368,7 +5377,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
              (error) =>
                reject(error.code === 1 ? new LocationDeniedError(this.messageFor(error)) : new Error(this.messageFor(error))),
      ```
-  9. In `src/app/core/services/geolocation.service.ts`, replace:
+  10. In `src/app/core/services/geolocation.service.ts`, replace:
      ```ts
              return `Location access was denied. ${MANUAL_HINT}`;
      ```
@@ -6458,10 +6467,10 @@ Tasks 16–19 (Lisa, 2026-12-05; Task 19 added 2026-12-07; ralph-architect; deci
   - **Scroll check:** case 3 (390px) failed once on the Task 16 build's first run, then passed four times in a row; `main` passed 3 of 3. Hence decision D16 (one rerun of a lone FAIL 3).
 - **The plan's own text reproduces the tested files.** A script read every Create / Replace / delete item of Tasks 16–18 out of this file, applied them in order to `main`'s files, and compared the results with the three tested trees: identical. `package.json` comes from Step 1's `npm install` of exactly the three versions. Hashes (sha256, first 12):
   - **Task 16:** `angular.json` fddbda67029b; `package.json` 03a5ec1d895d; `src/app/app.config.server.ts` 9129061403d0; `src/app/app.routes.server.ts` 9d0a5a0d85e8; `src/app/app.routes.ts` 6909842b6a97; `src/app/core/seo.ts` b4f6c5e96d84; `src/app/core/services/brand-title.strategy.ts` c7c5d45d6eb5; `src/app/core/services/supabase.service.ts` 233008f212ca; `src/app/features/finder/finder.component.html` 8ab2134cbe7c; `src/app/features/finder/finder.component.ts` 825692b9053c; `src/main.server.ts` 1cfa1f92716e; `vercel.json` d04bb074d06d.
-  - **Task 17:** `public/robots.txt` 90861569e3ce; `public/sitemap.xml` 428dbe304cea; `src/app/core/services/geolocation.service.ts` 51b553e1775d; `src/app/features/about/about.component.html` 0522b6388b47; `src/app/features/about/about.component.scss` 80266f73e91f; `src/app/features/finder/finder.component.html` 2717df937bf6; `src/app/features/finder/finder.component.ts` 5c914d2f1f00; `src/app/features/finder/home-intro.component.ts` a4985c522480.
-  - **Task 18:** `public/sitemap.xml` 6fb561d2229d; `src/app/app.routes.server.ts` 35c60c3acd33; `src/app/app.routes.ts` 2610accaed40; `src/app/core/us-states.ts` ee5c66fbd45d; `src/app/features/finder/finder.component.ts` e24bcf411370; `src/app/features/finder/home-intro.component.ts` 9eab30ca61c6; `src/app/features/state/state-page.component.html` 7e0400d80a25; `src/app/features/state/state-page.component.scss` 60a304f987d0; `src/app/features/state/state-page.component.ts` bdaf05db996c; `src/app/features/state/state-pages.service.ts` a3bae871d72f; `src/app/shared/ui/campground-map/campground-map.component.ts` 2135ff257cd6.
+  - **Task 17:** `public/robots.txt` 90861569e3ce; `public/sitemap.xml` 428dbe304cea; `src/app/core/services/geolocation.service.ts` 51b553e1775d; `src/app/features/about/about.component.html` 0522b6388b47; `src/app/features/about/about.component.scss` 80266f73e91f; `src/app/features/finder/finder.component.html` 2717df937bf6; `src/app/features/finder/finder.component.ts` e74de281e21e; `src/app/features/finder/home-intro.component.ts` a4985c522480.
+  - **Task 18:** `public/sitemap.xml` 6fb561d2229d; `src/app/app.routes.server.ts` 35c60c3acd33; `src/app/app.routes.ts` 2610accaed40; `src/app/core/us-states.ts` ee5c66fbd45d; `src/app/features/finder/finder.component.ts` bbd8d3ccfc8d; `src/app/features/finder/home-intro.component.ts` 9eab30ca61c6; `src/app/features/state/state-page.component.html` 7e0400d80a25; `src/app/features/state/state-page.component.scss` 60a304f987d0; `src/app/features/state/state-page.component.ts` bdaf05db996c; `src/app/features/state/state-pages.service.ts` a3bae871d72f; `src/app/shared/ui/campground-map/campground-map.component.ts` 2135ff257cd6.
   - **Task 19:** `src/app/app.html` 957dfb4d2b00; `src/app/app.scss` 47c7738e90c4; `src/app/features/help/help.component.html` 904b066e570e; `src/app/features/not-found/not-found.component.html` 4aa263cbb579.
-  - **This PR's check files:** `ralphloop/seo-check.mjs` 6466c99deb1f; `ralphloop/serve-spa.mjs` f76b18d5015e; `ralphloop/console-check.mjs` 8dc6aecd273e; `ralphloop/header-check.mjs` 869a8e2bc10e; `ralphloop/help-check.mjs` dda5e1087c86; `public/og-image.png` c2e201bfe84f.
+  - **This PR's check files:** `ralphloop/seo-check.mjs` 1faebb9bfd61; `ralphloop/serve-spa.mjs` f76b18d5015e; `ralphloop/console-check.mjs` 8dc6aecd273e; `ralphloop/header-check.mjs` 869a8e2bc10e; `ralphloop/help-check.mjs` dda5e1087c86; `public/og-image.png` c2e201bfe84f.
 - **The red checks are real** (each on the build the task starts from):
   - `main` + this PR fails `seo-check 16` cases 1–3 (3 of 4, exit 1);
   - Task 16 fails `seo-check 17` cases 4–8 (5 of 10);
@@ -6529,6 +6538,10 @@ Tasks 16–19 (Lisa, 2026-12-05; Task 19 added 2026-12-07; ralph-architect; deci
   - **An intermittent 401, found in that rerun:** Task 19's red sometimes failed case 20 too (6 of 12 runs). The local API (PostgREST) sometimes rejects one of a page's first calls with a new token after 30 or more quiet seconds (`PGRST303` "JWT issued at future", a known PostgREST bug). In the gateway logs it hit 0 of 799 calls after under 30 quiet seconds and 7 of 36 after longer. It's older than this plan and isn't Task 16's doing. `seo-check` now wakes the API right after it signs in: 0 of 8 runs, against 4 of 8 without, taken in turn.
 - **Measured:** the initial bundle grows from 813 kB (`main`) to 825 kB (Task 16) and 831 kB (Task 18). State pages are about 390 KB of HTML for Utah and 850 KB for California (D6). The dev seed's counts differ from production's; case 11 takes them from the RPC, so it holds for either.
 - **Code review of the reorder (2026-12-09):** the final checks of Tasks 19, 17 and 18 still expected the old order's counts (21, 10 and 20 cases, and 54 pages for Task 19). They now say 5, 11 and 21 cases, and 3 pages. `seo-check` signs in right before the signed-in header page. Counts in the notes dated before 2026-12-08 are the old order's.
+- **Ratify rejected Task 17's first run (2026-12-10), and the plan was wrong:** `locationDenied` was set on a denied location and never cleared, so a later search that failed was drawn as the calm prompt (Review Focus 4). Case 5 checked only the first prompt.
+  - **Fix:** Task 17 Step 1 item 6 clears `locationDenied` when each search starts. Case 5 now also fails a manual search after the denial.
+  - **On Ralph:** the rejected tree fails case 5 alone ("a failed search after the prompt is not styled as an error"); fixed, Task 17 passes 11 of 11 and Task 18 21 of 21. Lint, saved, state, map, scroll and console pass on both, header and help on Task 17. The red runs' case numbers and counts are unchanged.
+  - The plan's text still gives the tested files (`~/plans/tools/campsites-extract.py 17 18`: EXTRACT OK).
 - **Parse:** apart from the deliberate numbering FAIL (D21), `check-task-md.sh` passes. Tasks 2–16 are fully ticked and skipped, as intended (Task 16 merged as #66). Tasks 19, 17 and 18 each have 4 open steps, 12–15 `# expect:` lines, a commit step and QC.
 
 Task 15 (Lisa, 2026-11-29, ralph-architect; decisions in `docs/superpowers/reviews/2026-11-29-architect-decisions.md`):

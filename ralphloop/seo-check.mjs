@@ -30,7 +30,8 @@
 //      the intro's three paragraphs, all before "Finding campgrounds near you".
 //   5. Location blocked (no permission, in the browser): the intro's h1 is the first heading in
 //      the page's main area, then the prompt "Allow location to see the campgrounds closest to
-//      you first.", which isn't styled as an error, and the latitude box.
+//      you first.", which isn't styled as an error, and the latitude box. A search from that box
+//      that then fails (a stubbed HTTP 500) shows its message styled as an error.
 //   6. Raw About Us: the h2 "Why this exists" and the story's three paragraphs, the contact
 //      email, the OpenStreetMap credit; "Because it sounded fun." is gone.
 //   7. /robots.txt: 200, text/plain, exactly the expected lines.
@@ -136,6 +137,7 @@ const STORY = [
   'Campsites is part of Forge Outdoors, a small set of camping tools from Farmer Forge.',
 ];
 const PROMPT = 'Allow location to see the campgrounds closest to you first.';
+const FAILED_SEARCH = 'The search failed (seo-check)'; // case 5's stubbed error
 const ROBOTS = [
   'User-agent: *',
   'Allow: /',
@@ -385,6 +387,23 @@ try {
         latitude: Boolean(main.querySelector('input[name="lat"]')),
       };
     }, PROMPT);
+    // A real error after the denial: the manual search fails. The browser logs the stubbed 500 as a
+    // console error, so this page stops feeding case 20 first.
+    results.error5 = null;
+    if (results[5].latitude) {
+      page.removeAllListeners('console');
+      await page.route('**/rest/v1/rpc/nearest_campgrounds*', (r) =>
+        r.fulfill({ status: 500, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ message: FAILED_SEARCH }) }),
+      );
+      await page.fill('main.app-main input[name="lat"]', '44.31');
+      await page.fill('main.app-main input[name="lng"]', '-68.21');
+      await page.click('main.app-main button:has-text("Search this location")');
+      await page.waitForFunction((t) => document.body.innerText.includes(t), FAILED_SEARCH, { timeout: 15000 }).catch(() => {});
+      results.error5 = await page.evaluate((t) => {
+        const message = [...document.querySelectorAll('main.app-main p')].find((p) => p.textContent.includes(t));
+        return message ? message.classList.contains('rt-message--error') : null;
+      }, FAILED_SEARCH);
+    }
     await ctx.close();
     const phone = await newContext(browser, PHONE, { located: false });
     results.homePhone = await (await open(phone, base, '/', 'case19 / 390')).evaluate(SIDEWAYS);
@@ -618,6 +637,8 @@ if (done(17)) {
     if (r.error !== false) bad.push('the prompt is styled as an error');
     if (r.order !== true) bad.push('the prompt is not after the intro');
     if (!r.latitude) bad.push('no latitude box');
+    else if (results.error5 === null) bad.push('a failed search after the prompt shows no message');
+    else if (results.error5 !== true) bad.push('a failed search after the prompt is not styled as an error');
     judge(5, 'location blocked', bad);
   }
   {
