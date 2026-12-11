@@ -413,3 +413,7 @@ What I read in the diff: it matches Steps 1 and 2 line for line (app.html, app.s
 
 For the person merging: per the plan, run this task with doloop.sh only, because merging to main deploys to production. QC screenshots at 1440, 1280, 1024 and 390px are still for Lisa and Shawn.
 RATIFIED: Task 19
+
+## Task 17, call 1
+- Step 1: red check gave the expected 5 FAILs (4–8); then added home-intro.component.ts, Finder wiring (locationDenied signal, app-home-intro wrapping the status area), LocationDeniedError and the calmer message in geolocation.service.ts.
+- Verified: ng lint clean; seo-check 17 now passes 1–5, 9, 20, 21 (6–8 are Step 2); app-check.sh run.

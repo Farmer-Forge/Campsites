@@ -201,23 +201,27 @@
 }
 
 @if (pageError(); as error) {
-  <div class="status-area">
-    <p class="rt-message rt-message--error">{{ error }}</p>
-    @if (locationBlocked()) {
-      <p class="rt-notice">
-        Location is blocked for this site. Click the icon left of the address bar → Site settings → Location →
-        Allow, then press Use my device location again.
-      </p>
-    }
-    <button type="button" class="rt-text-btn rt-text-btn--teal retry" (click)="loadNearest()">
-      Use my device location
-    </button>
-    <ng-container [ngTemplateOutlet]="manualPanel" [ngTemplateOutletContext]="{ $implicit: false }" />
-  </div>
+  <app-home-intro>
+    <div class="status-area">
+      <p class="rt-message" [class.rt-message--error]="!locationDenied()">{{ error }}</p>
+      @if (locationBlocked()) {
+        <p class="rt-notice">
+          Location is blocked for this site. Click the icon left of the address bar → Site settings → Location →
+          Allow, then press Use my device location again.
+        </p>
+      }
+      <button type="button" class="rt-text-btn rt-text-btn--teal retry" (click)="loadNearest()">
+        Use my device location
+      </button>
+      <ng-container [ngTemplateOutlet]="manualPanel" [ngTemplateOutletContext]="{ $implicit: false }" />
+    </div>
+  </app-home-intro>
 } @else if (loading()) {
-  <div class="status-area">
-    <p>Finding campgrounds near you...</p>
-  </div>
+  <app-home-intro>
+    <div class="status-area">
+      <p>Finding campgrounds near you...</p>
+    </div>
+  </app-home-intro>
 } @else {
   <div class="rt-map-layout" [class.rt-map-layout--max]="mapSize.maximized()">
     <div class="rt-map-frame">

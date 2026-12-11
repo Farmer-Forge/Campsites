@@ -6,7 +6,8 @@ import { MultiSelect } from 'primeng/multiselect';
 import { Campground } from '../../core/models/campground.model';
 import { CampgroundsService, Coordinates } from '../../core/services/campgrounds.service';
 import { FinderStateService } from '../../core/services/finder-state.service';
-import { GeolocationService } from '../../core/services/geolocation.service';
+import { GeolocationService, LocationDeniedError } from '../../core/services/geolocation.service';
+import { HomeIntroComponent } from './home-intro.component';
 import { CampgroundMapComponent } from '../../shared/ui/campground-map/campground-map.component';
 import { CampgroundTableComponent } from '../../shared/ui/campground-table/campground-table.component';
 import { MapSizeService } from '../../core/services/map-size.service';
@@ -47,7 +48,15 @@ function saveErrorText(err: unknown, name: string): string {
 
 @Component({
   selector: 'app-finder',
-  imports: [FormsModule, NgTemplateOutlet, RouterLink, MultiSelect, CampgroundMapComponent, CampgroundTableComponent],
+  imports: [
+    FormsModule,
+    NgTemplateOutlet,
+    RouterLink,
+    MultiSelect,
+    CampgroundMapComponent,
+    CampgroundTableComponent,
+    HomeIntroComponent,
+  ],
   templateUrl: './finder.component.html',
   styleUrl: './finder.component.scss',
 })
@@ -83,6 +92,8 @@ export class FinderComponent implements OnInit {
   protected readonly pageError = signal<string | null>(null);
   protected readonly deviceError = signal<string | null>(null);
   protected readonly locationBlocked = signal(false);
+  /** The last location request was denied: its message is a prompt, not an error (design 2026-11-30, §5.5). */
+  protected readonly locationDenied = signal(false);
   protected readonly manualOpen = signal(false);
   protected readonly manualLat = signal<number | null>(null);
   protected readonly manualLng = signal<number | null>(null);
@@ -181,6 +192,7 @@ export class FinderComponent implements OnInit {
       this.loading.set(true);
     }
     this.pageError.set(null);
+    this.locationDenied.set(false);
     this.deviceError.set(null);
     if (!coords) {
       this.locationBlocked.set(false);
@@ -194,6 +206,7 @@ export class FinderComponent implements OnInit {
       const blocked = (await this.geolocation.checkPermissionState()) === 'denied';
       if (id !== this.requestId) return;
       this.locationBlocked.set(blocked);
+      this.locationDenied.set(err instanceof LocationDeniedError);
       const message = err instanceof Error ? err.message : 'Unable to determine your location.';
       if (this.searchLocation()) {
         this.deviceError.set(message);
