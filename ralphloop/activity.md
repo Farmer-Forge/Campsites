@@ -464,3 +464,22 @@ RATIFIED: Task 17
 - Step 4 (Commit): checkpoint commits already hold all 11 planned files (state page component/service/us-states, routes, map, finder, home-intro, sitemap; confirmed in `git log main..HEAD --stat`); nothing to commit, no empty commit made. Step ticked.
 
 TASK 18 COMPLETE
+
+## Task 18, ratify
+What I ran (in the worktree, against the gate's database): wrote the local environment; `npx ng lint` (All files pass linting); `rm -rf dist` then `ng build -c production,local` (first try: "Prerendered 54 static routes.", "Application bundle generation complete", no errors); `seo-check.mjs … 18` (PASSED: all 21, exit 0, first try); header 7/7, help 7/7, saved 7/7, state 8/8, map 6/6, scroll 5/5 (all first try); `ls dist/campsite-finder/browser/campgrounds | wc -l` = 51; the hex-colour grep finds nothing (exit 1); `bash ralphloop/app-check.sh` exit 0, CONSOLE CHECK PASSED (16 page loads).
+
+Scope: `git diff --name-only` against the merge base lists exactly the 11 files Step 3 expects, plus ralphloop/task.md, whose only change is ticking Task 18's four boxes. Nothing under supabase/, no vercel.json, scripts/write-env.mjs or config.toml change, environment.ts is still empty, and no environment.local.ts or .env file is committed. I hashed every changed file (sha256, first 12) and compared it with the plan's Self-Review list of tested Task 18 files. All 11 match byte for byte (sitemap 6fb561d2229d, routes.server 35c60c3acd33, routes 2610accaed40, us-states ee5c66fbd45d, finder.ts bbd8d3ccfc8d, home-intro 9eab30ca61c6, state-page html/scss/ts 7e0400d80a25/60a304f987d0/bdaf05db996c, state-pages.service a3bae871d72f, campground-map 2135ff257cd6). So the code is exactly the plan's reviewed code: no extra features, no silenced errors, and no test or check files touched.
+
+What I tried to break:
+- Review Focus 5 (counts): case 11 compares each page against the rows `nearest_campgrounds` returns for that state.
+- Review Focus 6 (a page that ships empty): the server path rethrows when a load fails, so a failed prerender fails the build. The build produced all 51 pages.
+- The seed has no campgrounds in DE, RI or DC. Their pages carry `<meta name="robots" content="noindex">` and the plain brand title, as decision D20 says. Utah's page is indexable, its title is "Campgrounds in Utah: 312 Federal & State Sites | Campsites" (58 characters, so " | Campsites" stays), and it lists all 312.
+- JSON-LD escapes `<`.
+- `/campgrounds/narnia` (404), `?state` removal including `zz`, no location prompt, ignoring remembered filters, and signed-in popups without "Add to trip…" are all covered by seo cases 16–18, which pass.
+- The task adds no database writes, RPCs or auth paths, so the camper, suspended-user and admin attacks don't apply here.
+
+For the person merging:
+- The task note says to run it with doloop.sh only, because merging to main deploys the state pages to production.
+- The design's launch checks (§8) are for Lisa after the merge.
+
+RATIFIED: Task 18
