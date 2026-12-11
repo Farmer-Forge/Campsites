@@ -417,3 +417,7 @@ RATIFIED: Task 19
 ## Task 17, call 1
 - Step 1: red check gave the expected 5 FAILs (4–8); then added home-intro.component.ts, Finder wiring (locationDenied signal, app-home-intro wrapping the status area), LocationDeniedError and the calmer message in geolocation.service.ts.
 - Verified: ng lint clean; seo-check 17 now passes 1–5, 9, 20, 21 (6–8 are Step 2); app-check.sh run.
+
+## Task 17, call 2
+- Step 2: About story section added, tagline removed (html + scss), `.story` styles added (the scss had a combined `&.credits, &.help-link` selector, so I added `&.story` after it), robots.txt and sitemap.xml created.
+- Verified: ng lint clean; build prerendered 3 routes; seo-check 17 PASSED all 11; app-check.sh CONSOLE CHECK PASSED.

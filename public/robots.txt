@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+Disallow: /favorites
+Disallow: /trips
+Disallow: /account
+Disallow: /admin
+Disallow: /login
+Disallow: /signup
+Disallow: /forgot-password
+Disallow: /reset-password
+
+Sitemap: https://campsites.forgeoutdoors.app/sitemap.xml

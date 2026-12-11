@@ -5386,7 +5386,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
              return `Allow location to see the campgrounds closest to you first. ${MANUAL_HINT}`;
      ```
 
-- [ ] **Step 2: About's story, robots.txt and sitemap.xml.**
+- [x] **Step 2: About's story, robots.txt and sitemap.xml.**
   1. In `src/app/features/about/about.component.html`, delete these lines:
      ```html
        <p class="tagline">Because it sounded fun.</p>

@@ -31,24 +31,23 @@
   color: var(--rt-cream);
 }
 
-.tagline {
-  margin: 0;
-  font-family: var(--rt-display);
-  font-size: clamp(20px, 4vw, 28px);
-  color: var(--rt-ink);
-  background: var(--rt-mustard);
-  border: 3px solid var(--rt-ink);
-  border-radius: 999px;
-  padding: 10px 28px;
-  box-shadow: 4px 4px 0 var(--rt-ink);
-}
-
 .contact {
   padding: 48px 32px;
 
   &.credits,
   &.help-link {
     padding-top: 0;
+  }
+
+  &.story {
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding-bottom: 32px;
+
+    p {
+      text-align: left;
+    }
   }
   display: flex;
   justify-content: center;
