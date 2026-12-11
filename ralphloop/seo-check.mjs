@@ -264,6 +264,7 @@ async function signIn({ email, password }) {
 
 const errors = []; // case 20
 const EXPECTED_404 = ['/no-such-page', '/campgrounds/narnia'];
+const stubbedSearch = new WeakSet(); // pages whose campground search is made to fail on purpose (case 5)
 
 async function newContext(browser, viewport, { session = null, located = true } = {}) {
   const ctx = await browser.newContext(located ? { viewport, geolocation: HOME, permissions: ['geolocation'] } : { viewport });
@@ -285,6 +286,7 @@ async function open(ctx, base, path, label, before) {
   page.on('console', (m) => {
     if (m.type() !== 'error') return;
     if (EXPECTED_404.includes(path) && m.location().url === base + path && / 404 /.test(m.text())) return;
+    if (stubbedSearch.has(page) && m.location().url.includes('/rpc/nearest_campgrounds') && / 500 /.test(m.text())) return;
     errors.push(`${label}: console ${m.text()}`);
   });
   if (before) await before(page);
@@ -387,18 +389,22 @@ try {
         latitude: Boolean(main.querySelector('input[name="lat"]')),
       };
     }, PROMPT);
-    // A real error after the denial: the manual search fails. The browser logs the stubbed 500 as a
-    // console error, so this page stops feeding case 20 first.
+    // A real error after the denial: the manual search fails. A form that can't be used leaves
+    // error5 null, which is case 5's FAIL.
     results.error5 = null;
     if (results[5].latitude) {
-      page.removeAllListeners('console');
+      stubbedSearch.add(page);
       await page.route('**/rest/v1/rpc/nearest_campgrounds*', (r) =>
         r.fulfill({ status: 500, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ message: FAILED_SEARCH }) }),
       );
-      await page.fill('main.app-main input[name="lat"]', '44.31');
-      await page.fill('main.app-main input[name="lng"]', '-68.21');
-      await page.click('main.app-main button:has-text("Search this location")');
-      await page.waitForFunction((t) => document.body.innerText.includes(t), FAILED_SEARCH, { timeout: 15000 }).catch(() => {});
+      try {
+        await page.fill('main.app-main input[name="lat"]', '44.31', { timeout: 10000 });
+        await page.fill('main.app-main input[name="lng"]', '-68.21', { timeout: 10000 });
+        await page.click('main.app-main button:has-text("Search this location")', { timeout: 10000 });
+        await page.waitForFunction((t) => document.body.innerText.includes(t), FAILED_SEARCH, { timeout: 15000 });
+      } catch {
+        // Judged by case 5.
+      }
       results.error5 = await page.evaluate((t) => {
         const message = [...document.querySelectorAll('main.app-main p')].find((p) => p.textContent.includes(t));
         return message ? message.classList.contains('rt-message--error') : null;
