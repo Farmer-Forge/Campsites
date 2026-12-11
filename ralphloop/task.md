@@ -5185,7 +5185,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
 
 **Check script:** `ralphloop/seo-check.mjs … 17` (see Task 16) adds: **4** raw home: the first h1 is "Every public campground near you, on one map.", then the intro's three paragraphs, all before "Finding campgrounds near you"; **5** location blocked (in the browser): the intro's h1 is the first heading of the page's main area, then "Allow location to see the campgrounds closest to you first.", not styled as an error, and the latitude box; a search from that box that then fails (a stubbed HTTP 500) is styled as an error; **6** raw About Us: the h2 "Why this exists" and the story's three paragraphs, the contact email and the OpenStreetMap credit, and "Because it sounded fun." is gone; **7** `/robots.txt`: 200, `text/plain`, exactly the expected lines; **8** `/sitemap.xml`: 200, XML, a sitemaps.org `urlset` of exactly `/`, `/about` and `/help`, each prerendered; **9** `/og-image.png`: 200, `image/png`, 1200×630 (Lisa's placeholder, already in `public/`).
 
-- [ ] **Step 1: Prove the check fails, then add the home intro and the calmer prompt.**
+- [x] **Step 1: Prove the check fails, then add the home intro and the calmer prompt.**
   **First, the red check.** Write the local environment (Global Constraints, **Local settings**). Then, **only if `src/` still matches `main`** (on a retry or a resumed step it has already changed, so skip to "Then"):
   ```bash
   MB=$(git merge-base main HEAD) || { echo "BLOCKED: no merge base with main"; exit 1; }
@@ -5386,7 +5386,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
              return `Allow location to see the campgrounds closest to you first. ${MANUAL_HINT}`;
      ```
 
-- [ ] **Step 2: About's story, robots.txt and sitemap.xml.**
+- [x] **Step 2: About's story, robots.txt and sitemap.xml.**
   1. In `src/app/features/about/about.component.html`, delete these lines:
      ```html
        <p class="tagline">Because it sounded fun.</p>
@@ -5479,7 +5479,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
      </urlset>
      ```
 
-- [ ] **Step 3: Verify.**
+- [x] **Step 3: Verify.**
   ```bash
   npx ng lint
   # expect: "All files pass linting."
@@ -5521,7 +5521,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
   ```
   Re-read the design's §5.4, §5.5 and §7, and run `style-task.md`'s self-check.
 
-- [ ] **Step 4: Commit.** `git commit -m "Task 17: the home intro, a calmer location prompt, About's story, robots.txt and sitemap.xml (SEO design §5.4–5.5)"`
+- [x] **Step 4: Commit.** `git commit -m "Task 17: the home intro, a calmer location prompt, About's story, robots.txt and sitemap.xml (SEO design §5.4–5.5)"`
 
 **QC (for Shawn, in the browser):**
 - Open the home page in a private window and say **Block** to location: the page starts with "Every public campground near you, on one map." and the intro, then a calm (not red) "Allow location…" with the coordinate boxes. Allow location: the map and list come up as before.

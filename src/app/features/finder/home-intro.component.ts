@@ -1,0 +1,55 @@
+import { Component } from '@angular/core';
+
+/**
+ * The home page's welcome text (design 2026-11-30, §5.5 and §7). The Finder shows it until it has
+ * results: while it finds the visitor's location, when location is blocked, and in the prerendered
+ * page search engines read. Once results come, the map and list have the page as before. The Finder's
+ * status (the location prompt or "Finding campgrounds…") is projected in right after the intro.
+ */
+@Component({
+  selector: 'app-home-intro',
+  template: `
+    <section class="home-intro">
+      <h1 class="rt-title">Every public campground near you, on one map.</h1>
+      <p>
+        Campsites shows 7,000+ campgrounds run by the National Park Service, the Forest Service, the Bureau of
+        Land Management, the Army Corps of Engineers and all 50 state park systems. Allow location and the
+        closest ones come up first, with the miles to each.
+      </p>
+      <p>
+        Narrow it down by who runs the campground, which state or national park it's in, and how far you want to
+        drive. Most listings link straight to Recreation.gov or the state park's site to book, and every one has
+        directions.
+      </p>
+      <p>Free to use. Sign up to save favorites, keep notes, and plan trips with several stops.</p>
+    </section>
+    <ng-content />
+  `,
+  styles: `
+    :host {
+      display: block;
+    }
+    .home-intro {
+      padding: 24px 32px 0;
+      max-width: 720px;
+    }
+    .rt-title {
+      font-size: 32px;
+      line-height: 1.1;
+      margin-bottom: 12px;
+    }
+    p {
+      margin: 0 0 10px;
+      line-height: 1.5;
+    }
+    @media (max-width: 900px) {
+      .home-intro {
+        padding: 16px 16px 0;
+      }
+      .rt-title {
+        font-size: 26px;
+      }
+    }
+  `,
+})
+export class HomeIntroComponent {}
