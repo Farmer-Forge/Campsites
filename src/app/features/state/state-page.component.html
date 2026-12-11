@@ -1,0 +1,78 @@
+<article class="rt-content state-page">
+  <header class="state-head">
+    <h1 class="rt-title">Campgrounds in {{ page().state.name }}</h1>
+    <p class="intro">{{ page().intro }}</p>
+    @if (page().failed) {
+      <p class="rt-message rt-message--error">Couldn't load the campgrounds. Try again.</p>
+    }
+    @if (page().counts.length) {
+      <p class="by-agency">
+        <span class="rt-label">By who runs them:</span>
+        @for (c of page().counts; track c.agency) {
+          <span class="agency-count">{{ c.name }} {{ c.count }}</span>
+          @if (!$last) {
+            <span aria-hidden="true"> · </span>
+          }
+        }
+      </p>
+    }
+    <div class="actions">
+      <a class="rt-btn rt-btn--cherry rt-btn--shadow" routerLink="/" [queryParams]="{ state: page().state.code }"
+        >Open {{ page().state.name }} in the finder</a
+      >
+    </div>
+    <p class="nearby">
+      <span class="rt-label">Nearby:</span>
+      @for (s of near(); track s.code) {
+        <a [routerLink]="['/campgrounds', s.slug]">{{ s.name }}</a>
+        @if (!$last) {
+          <span>, </span>
+        }
+      }
+    </p>
+  </header>
+
+  @if (mapCampgrounds().length) {
+    <div class="rt-map-frame state-map">
+      @defer {
+        <app-campground-map
+          [campgrounds]="mapCampgrounds()"
+          [fitToCampgrounds]="true"
+          [tripActions]="false"
+          (viewDetails)="show($event)"
+        />
+      }
+    </div>
+  }
+
+  @if (page().campgrounds.length) {
+    <section class="state-list">
+      <h2 class="rt-heading">All {{ page().campgrounds.length }} campgrounds in {{ page().state.name }}</h2>
+      <ul>
+        @for (c of page().campgrounds; track c.id) {
+          <li [id]="'cg-' + c.id" tabindex="-1">
+            <span class="name">{{ c.name }}</span>
+            <span class="rt-tag rt-tag--outline">{{ agencyNames[c.agency] }}</span>
+            <span class="links">
+              @if (c.reservationUrl) {
+                <a [href]="c.reservationUrl" target="_blank" rel="noopener">{{
+                  c.agency === 'STATE' ? 'Visit website' : 'Reserve on recreation.gov'
+                }}</a>
+              }
+              @if (directions(c); as href) {
+                <a [href]="href" target="_blank" rel="noopener">Directions</a>
+              }
+            </span>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (hasStateRows()) {
+    <p class="credits">
+      State campground data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors,
+      available under the Open Database License.
+    </p>
+  }
+</article>

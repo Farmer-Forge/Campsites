@@ -448,3 +448,7 @@ For the person merging: the story's `&.story` rule sits inside `.contact` before
 
 I changed nothing in the repository and made no changes to the database; only gitignored build output and environment.local.ts were rewritten.
 RATIFIED: Task 17
+
+## Task 18, call 1
+- Step 1: red check gave the expected 10 FAILs; then added us-states.ts, the state/ service, component (ts/html/scss), the map's `tripActions` input, the `campgrounds/:state` route and the prerender params (files extracted verbatim from the plan; no python on the worker, so edits were done with node).
+- Verified: ng lint clean; build prints "Prerendered 54 static routes."; seo-check 18 now passes 10–14, 16, 18–21 (8, 15, 17 are Step 2); app-check.sh CONSOLE CHECK PASSED.
