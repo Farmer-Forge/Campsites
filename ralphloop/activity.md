@@ -377,3 +377,39 @@ What I tried to break: in the raw prerendered HTML, / , /about and /help carry t
 
 For the person merging: the QC items still need the Vercel preview by hand (curl -sI status codes for /no-such-page = 404, and /favorites, /trips/x and /login = 200), because the local checks only mimic Vercel's routing through serve-spa.mjs.
 RATIFIED: Task 16
+
+## Task 19, call 1
+- Step 1: red check ran first (PASS 1, 2, 3, 20; FAIL 21; exit 1, as expected). Then made the 7 edits in app.html and app.scss (brand aria-label, section label removed, first nav link "Campsites", the three .section-label CSS blocks, the comment reworded). Nothing else changed.
+- Verified: `grep section-label src/` has no matches; app-check.sh passes (lint, build, CONSOLE CHECK PASSED 16 page loads). Case 21 still fails until Step 2 (not-found button and Help text), which is expected.
+
+## Task 19, call 2
+- Step 2: not-found button now "Back to Campsites"; Help first how-to now plain "Open the Campsite Finder."
+- Verified: seo-check 19 passed all 5 (after one net::ERR_NETWORK_CHANGED retry); app-check.sh CONSOLE CHECK PASSED.
+
+## Task 19, call 3
+- Step 3 (Verify): ng lint clean; production build OK; seo-check 19 passed all 5; header-check 7/7 (first run exit 2 on a font-load blip, rerun passed); help-check 7/7; saved-check 7/7; state-check 8/8; map-check 6/6; scroll-check 5/5; no `section-label` in src/; diff lists exactly the 4 planned files; no uncommitted app files; app-check.sh "CONSOLE CHECK PASSED: 16 page loads".
+
+## Task 19, call 4
+- Step 4 (Commit): checkpoint commits already hold all 4 planned files (app.html, app.scss, help.component.html, not-found.component.html; confirmed in `git log main..HEAD --stat`); nothing to commit, no empty commit made. Step ticked.
+
+TASK 19 COMPLETE
+
+## Task 19, ratify
+What I ran: I wrote environment.local.ts (gitignored), then ran Step 3 as written. ng lint: "All files pass linting." The clean production,local build finished, with "Prerendered 3 static routes." and only the known budget warning (824.93 kB). Every check passed:
+- seo-check 19: PASS 1, 2, 3, 20 and 21, so all 5 passed.
+- header-check: 7 of 7.
+- help-check: all 7.
+- saved-check: all 7.
+- state-check: all 8.
+- map-check: 6 of 6.
+- scroll-check: 5 of 5.
+On the first run, help-check and saved-check each ended with an ERROR line (page.goto timed out after 30s), which is the exit-2 network case. As the plan allows, I ran each once more and both passed in full. `grep section-label src/` found nothing (exit 1). The changed-file list is exactly the 4 expected files, and git status is clean apart from activity.md. `bash ralphloop/app-check.sh` exited 0 and ended "CONSOLE CHECK PASSED: 16 page loads, no console errors."
+
+What I tried to break: I read seo-check's case 21 to see whether it tests what it claims. It does. It collects the header's innerText plus every aria-label and title inside nav.app-nav. It requires exactly one "Campsites", no "Finder" and no .section-label, and requires the first .nav-link to read "Campsites" and go to "/". It checks this at 1440, 1280, 1024 and 390px signed out and at 1440px signed in. It also checks the not-found button text, that Help's first step begins "Open the Campsite Finder." and that Help has no bold "Finder" in its raw HTML.
+
+I also checked the prerendered /about HTML myself. Its header text reads "Forge Outdoors Campsites Favorites Trips About Us ? Sign in", and its only aria-labels are "Forge Outdoors, home" and "Help". The built bundles contain "Back to Campsites", and no file in dist mentions section-label. When signed in, the header only adds Account, Admin and Sign out, none of which say Campsites or Finder. header-check case 7 still shows the header fits on one row.
+
+What I read in the diff: it matches Steps 1 and 2 line for line (app.html, app.scss, not-found, help). The SCSS deletions and the replaced comment are exactly the blocks the plan gives. task.md changes only in this task's four checkboxes. Nothing changed under supabase/, vercel.json, scripts/ or environments, there are no new features, and no tests were touched or weakened. The other "Finder" mentions the plan keeps (Help's later steps, the search title and so on) are unchanged, as the plan intends.
+
+For the person merging: per the plan, run this task with doloop.sh only, because merging to main deploys to production. QC screenshots at 1440, 1280, 1024 and 390px are still for Lisa and Shawn.
+RATIFIED: Task 19
