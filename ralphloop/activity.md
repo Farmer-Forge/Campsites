@@ -421,3 +421,9 @@ RATIFIED: Task 19
 ## Task 17, call 2
 - Step 2: About story section added, tagline removed (html + scss), `.story` styles added (the scss had a combined `&.credits, &.help-link` selector, so I added `&.story` after it), robots.txt and sitemap.xml created.
 - Verified: ng lint clean; build prerendered 3 routes; seo-check 17 PASSED all 11; app-check.sh CONSOLE CHECK PASSED.
+
+## Task 17, call 3
+- Step 3 (Verify): ng lint clean; production build prerendered 3 routes; seo-check 17 passed all 11; header 7/7, help 7/7, saved 7/7, state 8/8, map 6/6, scroll 5/5 (all first try); no "Location access was denied" left; no hex colors in the new files; diff lists exactly the 8 planned files; no uncommitted app files; app-check.sh CONSOLE CHECK PASSED (16 page loads).
+
+## Task 17, call 3
+- Step 3 (Verify): ng lint clean; production build prerendered 3 routes; seo-check 17 passed all 11; header 7/7, help 7/7, saved 7/7, state 8/8, map 6/6, scroll 5/5 (all first try); no "Location access was denied" left; no hex colors in the new files; diff lists exactly the 8 planned files; no uncommitted app files; app-check.sh CONSOLE CHECK PASSED (16 page loads).

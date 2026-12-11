@@ -5479,7 +5479,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
      </urlset>
      ```
 
-- [ ] **Step 3: Verify.**
+- [x] **Step 3: Verify.**
   ```bash
   npx ng lint
   # expect: "All files pass linting."
