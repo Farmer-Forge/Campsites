@@ -65,6 +65,8 @@ The code check that followed also found that the map's right-click doesn't work 
 
 **Approved (Shawn, 2026-11-09).** Folded into spec 3 (Error state: the panel is always shown; Map: a plain left-click doesn't search) and into `task.md` and its template (Task 5 Step 7's location pick and Step 8's grep check; Task 6 Step 3's error state; Task 6's QC lines, including the ssh-tunnel note for device location).
 
+**Fixed and live** (checked in the code, 2026-12-12). The error state shows the manual panel with no `@if` around it (`finder.component.html`, the `status-area`). The map opens a right-click popup (`contextmenu`) whose "Search from here" button is the only thing that searches.
+
 ## 4. "View details ▸" on the map does nothing (Shawn, 2026-11-09)
 
 **What happens:** on the Finder, clicking a marker zooms in properly now (bug 1's fix works). But clicking "View details ▸" in its bubble gets no visible reaction.
@@ -89,6 +91,8 @@ The code check that followed also found that the map's right-click doesn't work 
 **Spec:** 3 (Finder), "Changes from V1" #2, and "Campground card list". `task.md` Task 5 Step 6. 
 
 **Folded in (Shawn, 2026-11-09):** spec 3 change #2 rewritten (with a "Revised" note), the roadmap spec and CLAUDE.md wording, and `task.md` and its template (Tech Stack, Task 2's install line, Task 5 Steps 6 and 8, and Task 6's QC lines).
+
+**Fixed and live.** Option A shipped with the Tasks 5–9 rerun (#31–#35, 2026-11-09). The remaining scroll miss on long lists became bug 5, which is also fixed.
 
 ## 5. Picking a campground still misbehaves when the list is long (Shawn, 2026-11-14)
 
@@ -167,6 +171,8 @@ Likely home: the Admin page's campground tools (spec 8), next to the campground 
 
 **Approved (Shawn, 2026-11-21):** the header stays; for browsing (nearby sites, a region); "View details ▸" / "Add to trip…" bring the list back (option A). Folded into spec 3 as change #13 and `task.md` Task 12 (with `ralphloop/map-check.mjs`). The code changes when the loop runs Task 12.
 
+**Fixed and live.** Task 12 (#55) was merged by Shawn on 2026-11-26.
+
 
 ## 9. A list click on a tall card scrolls further than expected (Lisa, 2026-11-26; seen, not diagnosed)
 
@@ -175,3 +181,24 @@ Likely home: the Admin page's campground tools (spec 8), next to the campground 
 **Likely cause (not checked):** Highland Ridge's detail panel is tall, so V1's `scrollIntoView({ block: 'nearest' })` (kept for list clicks by spec 3 change #12) brings its bottom into view and pushes its top out.
 
 **Spec:** 3 (Finder), change #12 ("clicking a card in the list is unchanged"). Not scheduled; Shawn decides whether list clicks on tall cards should land like map clicks (card top at the top).
+
+## 10. Two location-message oddities (Lisa, 2026-12-10; existing, not scheduled)
+
+Found while fixing Task 17's plan. Both were already on the live site before the SEO launch, and Task 17 left them as they were.
+
+- **Red prompt text.** With location blocked and results showing, pressing "Use my device location" shows the calm prompt's text ("Allow location to see the campgrounds closest to you first.") styled red, as an error.
+- **A notice that stays.** The "Location is blocked" notice stays on screen under a later search's error message.
+
+**Spec:** 3 (Finder), location states. Small. It goes through spec → `task.md` like any loop task, or is folded into the next Finder task.
+
+## 11. The first sign-in after a quiet spell may fail (Lisa, 2026-12-09; risk, not seen on production)
+
+**What could happen:** a camper signs in after the site's API has been idle for a while, and gets "Something went wrong signing in. Please try again." A second try works.
+
+**Why (seen on Ralph's local stack):** Supabase Auth gives the browser a token stamped with the second it was made (`iat`). PostgREST (the REST API in front of Postgres) refuses tokens stamped later than its own "now", with 401 `PGRST303` "JWT issued at future". After 30 s or more of idle, PostgREST v16.2 seems to use a stale "now". It rejected 7 of 36 calls after a long idle, and 0 of 799 after under 30 s. The app's first call after sign-in loads the camper's profile. If that call fails, `login.component.ts` signs the camper back out.
+
+**Not known:** whether hosted Supabase (production) does it. Supabase's help pages call it a known bug fixed in 14.18+, but v16.2 still does it locally.
+
+**Next steps:** `docs/open-work.md` §2. Read production's API logs for 401 `PGRST303` first. If it's real, have the app retry that one call once on `PGRST303`, or upgrade under Project Settings › Infrastructure. `ralphloop/seo-check.mjs` already works around it (`signIn()` wakes the API first).
+
+**Spec:** 4 (Auth), as a new change, if production shows it.

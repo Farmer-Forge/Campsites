@@ -1,6 +1,7 @@
 # Campsites: search-engine launch (domain move, prerendering, state pages) — design
 
 **Status:** **approved (Shawn, 2026-11-30).** Approach 1 and launch option B picked by Shawn. Built with the standard loop flow: ralph-architect → plan-adversary → Shawn approves the plan → `doloop.sh`.
+**Built and live (2026-12-11):** Tasks 16 (#66), 19 (#68, the header), 17 (#70) and 18 (#71), in that order. What's left of §5.7 and §8 (Search Console, Bing, analytics, Lighthouse, Rich Results, LinkedIn and the auth-redirect check) is Shawn's, listed in `docs/open-work.md` §1.
 **Repo:** `Farmer-Forge/Campsites` (Angular 22, Leaflet, PrimeNG, Supabase). Owned by the **Campsite loop** session. Code is built by the loop with `doloop.sh` (not `chain.sh`: `main` deploys to production).
 **Source:** the marketing hand-off "Campsite Finder — SEO & Domain Move Handoff" (2026-11-30), cut down to option B below.
 
