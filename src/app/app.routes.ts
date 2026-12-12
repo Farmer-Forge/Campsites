@@ -3,6 +3,12 @@ import { adminGuard } from './core/guards/admin.guard';
 import { authGuard } from './core/guards/auth.guard';
 import { guestGuard } from './core/guards/guest.guard';
 import { PageSeo } from './core/seo';
+import { STATE_BY_SLUG } from './core/us-states';
+import {
+  statePageResolver,
+  stateSeoResolver,
+  stateTitleResolver,
+} from './features/state/state-pages.service';
 
 /** The public pages' search tags (design 2026-11-30, §7). */
 const HOME_SEO: PageSeo = {
@@ -90,6 +96,14 @@ export const routes: Routes = [
     title: 'Help',
     data: { seo: HELP_SEO },
     loadComponent: () => import('./features/help/help.component').then((m) => m.HelpComponent),
+  },
+  {
+    // A state's landing page (design 2026-11-30, §5.6); an unknown state falls through to "Page not found".
+    path: 'campgrounds/:state',
+    canMatch: [(_route: unknown, segments: { path: string }[]) => STATE_BY_SLUG.has(segments[1]?.path ?? '')],
+    title: stateTitleResolver,
+    resolve: { page: statePageResolver, seo: stateSeoResolver },
+    loadComponent: () => import('./features/state/state-page.component').then((m) => m.StatePageComponent),
   },
   {
     path: '**',

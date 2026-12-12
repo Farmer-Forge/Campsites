@@ -45,6 +45,8 @@ export class CampgroundMapComponent implements AfterViewInit, OnDestroy {
   readonly fitToCampgrounds = input(false);
   readonly searchLocation = input<Coordinates | null>(null);
   readonly allowLocationPick = input(false);
+  /** Offer "Add to trip…" in popups (signed in). A state page has no trip picker, so it turns this off. */
+  readonly tripActions = input(true);
 
   readonly viewDetails = output<string>();
   readonly addToTrip = output<string>();
@@ -200,7 +202,7 @@ export class CampgroundMapComponent implements AfterViewInit, OnDestroy {
     root.appendChild(document.createElement('br'));
     root.appendChild(details);
 
-    if (this.supabase.session() && !c.retired) {
+    if (this.supabase.session() && !c.retired && this.tripActions()) {
       const add = document.createElement('button');
       add.type = 'button';
       add.className = 'view-details-button';

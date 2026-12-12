@@ -5549,7 +5549,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
 
 **Check script:** `ralphloop/seo-check.mjs … 18` (see Task 16) adds: **10** every state's page is prerendered, h1 "Campgrounds in <State>", the title, description start and canonical, no robots tag (or `noindex` with no campgrounds); **11** each page lists exactly the rows `nearest_campgrounds` returns for its state, "By who runs them" counts match per agency, and Utah's intro is exactly the design's sentence; **12** Utah's JSON-LD: one `ItemList` whose items match the list, each a `Campground` in `UT`; **13** nearby links (Utah: Arizona, Colorado, Idaho, Nevada, Wyoming; DC: Maryland, Virginia); **14** the OpenStreetMap credit exactly when a page lists a State campground; **15** the raw home page's "Browse by state" holds the 51 links in order; **16** in the browser, Utah's page boots without asking Supabase for its rows, with one h1, the list and a map, and signed-in popups offer no "Add to trip…"; **17** with location blocked and filters remembered from an earlier visit (NPS only, Yosemite, near me 50 miles, California), "Open Utah in the finder" (`/?state=UT`) searches at once from a point in Utah: Utah only, every agency, every park, any distance, no location prompt, and `?state` leaves the address; with location allowed, the same link searches Utah from the visitor (Minneapolis) and the tab remembers the visitor's location, not Utah's middle; `/?state=zz` loses `?state` too; **18** `/campgrounds/narnia` is a raw 404 and "Page not found" in the browser; **19** no sideways scroll at 390px on Utah's page or the home page; and case 8's sitemap now expects the 51 state pages too.
 
-- [ ] **Step 1: Prove the check fails, then add the state pages.**
+- [x] **Step 1: Prove the check fails, then add the state pages.**
   **First, the red check.** Write the local environment (Global Constraints, **Local settings**). Then, **only if `src/` still matches `main`** (on a retry or a resumed step it has already changed, so skip to "Then"):
   ```bash
   MB=$(git merge-base main HEAD) || { echo "BLOCKED: no merge base with main"; exit 1; }
@@ -6158,7 +6158,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
 
   Check: `rm -rf dist && npx ng build --configuration production,local` prints "Prerendered 54 static routes." (on "Prerendered 3", the route or the server routes are missing).
 
-- [ ] **Step 2: "Open in the finder", the home page's state grid, and the sitemap.**
+- [x] **Step 2: "Open in the finder", the home page's state grid, and the sitemap.**
   1. In `src/app/features/finder/finder.component.ts`, replace:
      ```ts
      import { RouterLink } from '@angular/router';
@@ -6377,7 +6377,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
      </urlset>
      ```
 
-- [ ] **Step 3: Verify.**
+- [x] **Step 3: Verify.**
   ```bash
   npx ng lint
   # expect: "All files pass linting."
@@ -6422,7 +6422,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
   ```
   Re-read the design's §5.6 and §7, and run `style-task.md`'s self-check.
 
-- [ ] **Step 4: Commit.** `git commit -m "Task 18: a page for each state (SEO design §5.5–5.6)"`
+- [x] **Step 4: Commit.** `git commit -m "Task 18: a page for each state (SEO design §5.5–5.6)"`
 
 **QC (for Shawn, in the browser):**
 - The home page (location blocked) ends with "Browse by state": 51 links. Open Utah: the heading, a sentence of counts, "By who runs them", nearby states, a map, and the full list with Reserve/Website and Directions links.
