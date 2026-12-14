@@ -202,3 +202,18 @@ Found while fixing Task 17's plan. Both were already on the live site before the
 **Next steps:** `docs/open-work.md` §2. Read production's API logs for 401 `PGRST303` first. If it's real, have the app retry that one call once on `PGRST303`, or upgrade under Project Settings › Infrastructure. `ralphloop/seo-check.mjs` already works around it (`signIn()` wakes the API first).
 
 **Spec:** 4 (Auth), as a new change, if production shows it.
+
+## 12. The District of Columbia state page is empty but in the sitemap (Shawn, 2026-12-13; found before the Search Console submission)
+
+**What happens:** `/campgrounds/district-of-columbia` lists 0 campgrounds. The page renders fine (H1, "Campsites doesn't list any public campgrounds in District of Columbia yet.", a link to the finder, and Nearby: Maryland, Virginia), but it has no content of its own. It's still in `sitemap.xml` and indexable, so Google may report it as a soft 404 or "Crawled – currently not indexed". The other 50 state pages have campgrounds (spot-checked: California 835, Minnesota 211).
+
+**Why it isn't a one-line fix:** `sitemap.xml` is a static file of the 51 fixed slugs (SEO spec §5.6, decision D5), and `ralphloop/seo-check.mjs` check 8 requires it to match the prerendered pages exactly. Taking DC out of the sitemap alone fails that check.
+
+**Options (Shawn decides):**
+1. A state page with 0 campgrounds gets `noindex` and is left out of `sitemap.xml`; the check learns the exception. Keeps the page for the home grid and the Nearby links.
+2. Drop DC from the state pages, the home grid and the sitemap altogether (`us-states.ts`).
+3. Leave it. Harmless apart from a Search Console note.
+
+**Not urgent:** the sitemap goes to Search Console and Bing with DC in it. Google re-reads the sitemap, so the fix can ship later.
+
+**Spec:** the SEO launch (`2026-11-30-seo-launch-design.md`, §5.4 and §5.6), as a change. Waits for the loop matrix upgrade like other Campsites work.
