@@ -6,7 +6,7 @@
 -- The tests use their own campgrounds (any seeded mdc rows are removed first, inside the
 -- test's transaction) and no geo boundaries. Run on ralph: supabase test db. Rolled back.
 begin;
-select plan(68);
+select plan(70);
 
 insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-000000000000', '11111111-1111-1111-1111-111111111111', 'authenticated', 'authenticated', 'mdc-user-a@test.local', '{"display_name":"A"}'),
@@ -91,6 +91,10 @@ select ok(not has_sequence_privilege('authenticated', 'public.mdc_sync_runs_id_s
       and not has_sequence_privilege('anon', 'public.mdc_sync_runs_id_seq', 'usage'), 'S17: nor use the run log''s sequence');
 select is((select count(*)::int from cron.job where jobname = 'mdc-sync' and schedule = '0 9 * * *'), 1, 'S14: the daily cron job exists');
 select ok(public.call_mdc_sync() is null, 'S15: with no Vault secrets the caller does nothing');
+
+-- An empty fetch before any ok run: only the empty-fetch rule can guard it ------------
+select is((pg_temp.run('[]'::jsonb, 0))->>'status', 'guarded', 'D0: with no ok run yet, an empty fetch is still guarded');
+select is((pg_temp.run('[]'::jsonb, 0, true))->>'status', 'guarded', 'D0b: even with accept');
 
 -- First run -------------------------------------------------------------------------
 select is((pg_temp.run(pg_temp.five(), 24))->>'status', 'ok', 'A1: the first run is ok');
