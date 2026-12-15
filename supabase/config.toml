@@ -423,3 +423,7 @@ verify_jwt = false
 # osm-sync checks its caller the same way (Shawn, 2026-11-26).
 [functions.osm-sync]
 verify_jwt = false
+
+# mdc-sync checks its caller the same way (Shawn, 2026-12-13).
+[functions.mdc-sync]
+verify_jwt = false
