@@ -6588,7 +6588,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
   ```
   Re-read the spec's "State page wording", and run `style-task.md`'s self-check.
 
-- [ ] **Step 3: Commit.** `git commit -m "Task 20: conservation areas on About, Help and the state pages (MDC design, Part A)"`
+- [x] **Step 3: Commit.** `git commit -m "Task 20: conservation areas on About, Help and the state pages (MDC design, Part A)"`
 
 **QC (for Shawn, in the browser; the Vercel preview shows production's data):**
 - `/campgrounds/missouri`: the intro says "… on state lands", "By who runs them" says "State parks, forests & conservation areas", the list includes Amidon Memorial Conservation Area, and the bottom credits both OpenStreetMap and the Missouri Department of Conservation.

@@ -490,3 +490,8 @@ RATIFIED: Task 18
 
 ## Task 20, call 2
 - Step 2 (Verify): lint clean; build ok (prerendered); seo-check 20 passed all 24; header 7, help 7, saved 7, state 8, map 6, scroll 5 all first try; diff lists exactly the 6 planned files; no stray changes; app-check.sh CONSOLE CHECK PASSED (16 loads).
+
+## Task 20, call 3
+- Step 3 (Commit): checkpoint commits already hold all 6 planned files (confirmed in `git log main..HEAD --stat`); nothing to commit, no empty commit made. Step ticked.
+
+TASK 20 COMPLETE
