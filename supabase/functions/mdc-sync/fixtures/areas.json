@@ -1,0 +1,44 @@
+{
+ "features": [
+  {
+   "attributes": {
+    "Area_ID": 7307,
+    "OFF_Name": "Sugar Creek Conservation Area",
+    "County": "Adair",
+    "Sum_Link": "https://mdc.mo.gov/conservation-area/a7307",
+    "Map_Link": "https://mdc.mo.gov/media/area/map/7307",
+    "Reg_Link": "https://mdc.mo.gov/discover-nature/places/area-regs/7307"
+   }
+  },
+  {
+   "attributes": {
+    "Area_ID": 8426,
+    "OFF_Name": "Amidon Memorial Conservation Area",
+    "County": "Bollinger, Madison",
+    "Sum_Link": "https://mdc.mo.gov/conservation-area/a8426",
+    "Map_Link": "https://mdc.mo.gov/media/area/map/8426",
+    "Reg_Link": "https://mdc.mo.gov/discover-nature/places/area-regs/8426"
+   }
+  },
+  {
+   "attributes": {
+    "Area_ID": 9016,
+    "OFF_Name": "Shawnee Trail Conservation Area",
+    "County": "Barton",
+    "Sum_Link": "https://mdc.mo.gov/conservation-area/a9016",
+    "Map_Link": "https://mdc.mo.gov/media/area/map/9016",
+    "Reg_Link": "https://mdc.mo.gov/discover-nature/places/area-regs/9016"
+   }
+  },
+  {
+   "attributes": {
+    "Area_ID": 9134,
+    "OFF_Name": "Nodaway Valley Conservation Area",
+    "County": "Andrew, Holt",
+    "Sum_Link": "https://mdc.mo.gov/conservation-area/a9134",
+    "Map_Link": "https://mdc.mo.gov/media/area/map/9134",
+    "Reg_Link": "https://mdc.mo.gov/discover-nature/places/area-regs/9134"
+   }
+  }
+ ]
+}

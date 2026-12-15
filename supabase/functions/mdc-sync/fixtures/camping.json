@@ -1,0 +1,292 @@
+{
+ "features": [
+  {
+   "attributes": {
+    "OBJECTID": 160,
+    "Type": "Primitive Camping Area",
+    "Area_ID": 8426.0,
+    "Area_Name": "Amidon Memorial Conservation Area"
+   },
+   "geometry": {
+    "x": -90.15162795170464,
+    "y": 37.544850323068644
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 260,
+    "Type": "Primitive Camping Area",
+    "Area_ID": 9134.0,
+    "Area_Name": "Nodaway Valley Conservation Area"
+   },
+   "geometry": {
+    "x": -95.07590751000207,
+    "y": 40.07902900024029
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 261,
+    "Type": "Primitive Camping Area",
+    "Area_ID": 9134.0,
+    "Area_Name": "Nodaway Valley Conservation Area"
+   },
+   "geometry": {
+    "x": -95.07871878387586,
+    "y": 40.09211477336457
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 262,
+    "Type": "Primitive Camping Area",
+    "Area_ID": 9134.0,
+    "Area_Name": "Nodaway Valley Conservation Area"
+   },
+   "geometry": {
+    "x": -95.02352469470867,
+    "y": 40.10065970810838
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 263,
+    "Type": "Primitive Camping Area",
+    "Area_ID": 9134.0,
+    "Area_Name": "Nodaway Valley Conservation Area"
+   },
+   "geometry": {
+    "x": -95.02323982742115,
+    "y": 40.107386298756644
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 420,
+    "Type": "Primitive Camping Area",
+    "Area_ID": 9016.0,
+    "Area_Name": "Shawnee Trail Conservation Area"
+   },
+   "geometry": {
+    "x": -94.56882270860523,
+    "y": 37.43737887573969
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 423,
+    "Type": "Primitive Camping Area",
+    "Area_ID": 7307.0,
+    "Area_Name": "Sugar Creek Conservation Area"
+   },
+   "geometry": {
+    "x": -92.6395461157628,
+    "y": 40.118691904717544
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 598,
+    "Type": "Primitive Camping Area",
+    "Area_ID": 7307.0,
+    "Area_Name": "Sugar Creek Conservation Area"
+   },
+   "geometry": {
+    "x": -92.65791892952028,
+    "y": 40.12429084820323
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 599,
+    "Type": "Primitive Camping Area",
+    "Area_ID": 7307.0,
+    "Area_Name": "Sugar Creek Conservation Area"
+   },
+   "geometry": {
+    "x": -92.65027999857628,
+    "y": 40.10945678593079
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 600,
+    "Type": "Primitive Camping Area",
+    "Area_ID": 7307.0,
+    "Area_Name": "Sugar Creek Conservation Area"
+   },
+   "geometry": {
+    "x": -92.63620376561047,
+    "y": 40.11109788071317
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 601,
+    "Type": "Primitive Camping Area",
+    "Area_ID": 7307.0,
+    "Area_Name": "Sugar Creek Conservation Area"
+   },
+   "geometry": {
+    "x": -92.61517524745874,
+    "y": 40.102169844420374
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 602,
+    "Type": "Primitive Camping Area",
+    "Area_ID": 7307.0,
+    "Area_Name": "Sugar Creek Conservation Area"
+   },
+   "geometry": {
+    "x": -92.61900544162462,
+    "y": 40.0925101613583
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 603,
+    "Type": "Primitive Camping Area",
+    "Area_ID": 7307.0,
+    "Area_Name": "Sugar Creek Conservation Area"
+   },
+   "geometry": {
+    "x": -92.60531544690781,
+    "y": 40.106039077369466
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 604,
+    "Type": "Primitive Camping Area",
+    "Area_ID": 7307.0,
+    "Area_Name": "Sugar Creek Conservation Area"
+   },
+   "geometry": {
+    "x": -92.63258278412418,
+    "y": 40.10094707117574
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 606,
+    "Type": "Primitive Camping Area",
+    "Area_ID": 7307.0,
+    "Area_Name": "Sugar Creek Conservation Area"
+   },
+   "geometry": {
+    "x": -92.60781526537629,
+    "y": 40.102933040120845
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 608,
+    "Type": "Primitive Camping Area",
+    "Area_ID": 7307.0,
+    "Area_Name": "Sugar Creek Conservation Area"
+   },
+   "geometry": {
+    "x": -92.60781526537629,
+    "y": 40.102933040120845
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 609,
+    "Type": "Primitive Camping Area",
+    "Area_ID": 7307.0,
+    "Area_Name": "Sugar Creek Conservation Area"
+   },
+   "geometry": {
+    "x": -92.65134751847663,
+    "y": 40.11366611525001
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 610,
+    "Type": "Primitive Camping Area",
+    "Area_ID": 7307.0,
+    "Area_Name": "Sugar Creek Conservation Area"
+   },
+   "geometry": {
+    "x": -92.65811204882954,
+    "y": 40.12415138341245
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 611,
+    "Type": "Primitive Camping Area",
+    "Area_ID": 7307.0,
+    "Area_Name": "Sugar Creek Conservation Area"
+   },
+   "geometry": {
+    "x": -92.65783309896194,
+    "y": 40.1242744404696
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 612,
+    "Type": "Primitive Camping Area",
+    "Area_ID": 7307.0,
+    "Area_Name": "Sugar Creek Conservation Area"
+   },
+   "geometry": {
+    "x": -92.60788500363024,
+    "y": 40.10292688571401
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 613,
+    "Type": "Primitive Camping Area",
+    "Area_ID": 7307.0,
+    "Area_Name": "Sugar Creek Conservation Area"
+   },
+   "geometry": {
+    "x": -92.60788500363024,
+    "y": 40.10292688571401
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 614,
+    "Type": "Primitive Camping Area",
+    "Area_ID": 7307.0,
+    "Area_Name": "Sugar Creek Conservation Area"
+   },
+   "geometry": {
+    "x": -92.60788500363024,
+    "y": 40.10292688571401
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 634,
+    "Type": "Designated Camping Area",
+    "Area_ID": 9016.0,
+    "Area_Name": "Shawnee Trail Conservation Area"
+   },
+   "geometry": {
+    "x": -94.5662174748359,
+    "y": 37.43487830815054
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 999001,
+    "Type": "Designated Camping Area",
+    "Area_ID": 999999.0,
+    "Area_Name": "Test Hollow CA"
+   },
+   "geometry": {
+    "x": -92.5,
+    "y": 38.5
+   }
+  }
+ ]
+}
