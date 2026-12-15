@@ -495,3 +495,18 @@ RATIFIED: Task 18
 - Step 3 (Commit): checkpoint commits already hold all 6 planned files (confirmed in `git log main..HEAD --stat`); nothing to commit, no empty commit made. Step ticked.
 
 TASK 20 COMPLETE
+
+## Task 20, ratify
+What I ran: Task 20's own Step 2 Verify, in full, on this branch. `ng lint` passed ("All files pass linting."). A clean `ng build -c production,local` gave "Prerendered 54 static routes." and "Application bundle generation complete". All of these passed on the first try with exit 0: seo-check 20 (all 24), header-check (7 of 7), help-check (all 7), saved-check (all 7), state-check (all 8), map-check (6 of 6) and scroll-check (5 of 5). The whole-tree diff from the merge base lists exactly the 6 files the plan names. `git status --porcelain`, leaving out task.md and activity.md, is empty. `app-check.sh` ends with "CONSOLE CHECK PASSED: 16 page loads, no console errors."
+
+Diff review: diff.patch matches Step 1's six replacements word for word. task.md changes only the three checkboxes. Nothing changed under supabase/, vercel.json, scripts/, config.toml or environments, and there are no new classes or styles. About's MDC credit is a separate `section.contact.credits`, as the plan says. That class already exists in about.component.scss, so no style change was needed.
+
+What I tried to break:
+- Directions reaching MDC's map link. All campground data comes through toCampground: getNearest, get_campgrounds_by_ids for Favorites and Trips, and the state pages through getNearest. The other `.from('campgrounds')` reads select only park_code or id and name. So blanking directionsUrl for `mdc:` ids covers every Directions button. The detail panel and the state page both fall back to Google Maps when it's empty. Grepping the whole prerendered dist/ finds no `media/area/map` URL. The database still holds `mdc:8426`'s map URL, so the hiding is done by the frontend, as intended. seo-check case 24 also covers Amidon's card in the Finder.
+- Credits going to the wrong source. In the prerendered HTML, Missouri has both the OSM credit and the MDC credit (the seed has 2 `osm:` rows in MO plus `mdc:8426`). Rhode Island's only STATE row is the User-added `user:900000008`, and its page shows neither credit even though it uses the new STATE wording. Utah has no `osm:` rows in the seed, so it correctly shows no credit locally (QC on production data will show OSM there). The credits depend on the row ids, not on the agency or the state.
+- Wording. Missouri's prerendered page has "on state lands" and "State parks, forests & conservation areas". About has "Missouri's conservation areas" and the MDC credit. Help has "state parks, state forests and conservation areas".
+
+Nothing here touches auth, RLS or the route guards, so the per-user attacks don't apply. The gate covers the database side.
+
+I found no defects. For the person merging, one note: `row.id.startsWith` assumes every row has an id. Both RPCs always return one, so this is fine. The QC list still needs a check in the browser on production data: Utah should show the OSM credit, and the About credit layout should look right on a phone and on a wide screen. I changed no repo files. The activity.md modification was already there before I started, and I didn't read it.
+RATIFIED: Task 20
