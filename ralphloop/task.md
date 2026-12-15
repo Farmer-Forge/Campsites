@@ -6552,7 +6552,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
      ```
   6. In `src/app/features/help/help.component.html`, replace `<strong>STATE</strong> (state parks and state forests)` with `<strong>STATE</strong> (state parks, state forests and conservation areas)`. It's in the first step under "Narrow the list"; nothing else on that line changes.
 
-- [ ] **Step 2: Verify.**
+- [x] **Step 2: Verify.**
   ```bash
   npx ng lint
   # expect: "All files pass linting."
