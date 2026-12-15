@@ -9,8 +9,8 @@
 -- used the location index.
 --
 -- apply_mdc_sync below is 0029's body unchanged except for that one marked statement: a
--- materialized CTE finds the pairs within 10 km first, each MDC name is normalized once,
--- and only those pairs get the whole-word name test. The rule itself (live MDC area within
+-- materialized CTE finds the pairs within 10 km first, each MDC name is normalized up front
+-- (not once per pair), and only those pairs get the whole-word name test. The rule itself (live MDC area within
 -- 10 km, normalized name >= 5 characters, whole words) is unchanged. create or replace
 -- keeps the function's owner and grants. apply_osm_sync_state's copy of the rule is left
 -- as 0029 wrote it: it runs per OSM row against the location index and stays fast.
@@ -151,7 +151,7 @@ begin
   end if;
 
   -- OSM copies of a live MDC area (the same rule apply_osm_sync_state now uses).
-  -- 0030: nearby pairs first (the location index), names second, each MDC name normalized once.
+  -- 0030: nearby pairs first (the location index), names second; MDC names normalized up front.
   with m as materialized (
     select c.location, ' ' || public.normalize_campground_name(c.name) || ' ' as norm
     from public.campgrounds c

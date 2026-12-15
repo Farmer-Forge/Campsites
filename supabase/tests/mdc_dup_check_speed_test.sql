@@ -9,6 +9,17 @@
 begin;
 select plan(6);
 
+-- finishes(sql): true when the statement completes inside the statement_timeout set for the
+-- call. (pgTAP's lives_ok can't report a timeout: query_canceled isn't caught by OTHERS.)
+create function pg_temp.finishes(p_sql text) returns boolean language plpgsql as $$
+begin
+  execute p_sql;
+  return true;
+exception when query_canceled then
+  return false;
+end;
+$$;
+
 delete from public.campgrounds where source = 'mdc';
 delete from public.mdc_sync_runs;
 
@@ -43,7 +54,7 @@ create function pg_temp.areas() returns jsonb language sql as $$
 $$;
 
 set local statement_timeout = '2s';
-select lives_ok($$select public.apply_mdc_sync(public.start_mdc_sync_run(true), pg_temp.areas(), 250, 0, '{}', false)$$,
+select ok(pg_temp.finishes($$select public.apply_mdc_sync(public.start_mdc_sync_run(true), pg_temp.areas(), 250, 0, '{}', false)$$),
   'P4: mdc-sync applies 250 areas against 3,000 OSM rows within 2 s');
 reset statement_timeout;
 select is((select status from public.mdc_sync_runs order by id desc limit 1), 'ok', 'P4b: the run is ok');
@@ -55,7 +66,7 @@ select is((select count(*)::int from public.campgrounds where id like 'osm:node/
 -- osm-sync: one Missouri batch of 1,500 rows (production's largest state batch is about 200),
 -- one of them a copy of area 7, against the 250 live MDC areas.
 set local statement_timeout = '2s';
-select lives_ok($$select public.apply_osm_sync_state(r.run_id,
+select ok(pg_temp.finishes($$select public.apply_osm_sync_state(r.run_id,
     (select jsonb_agg(jsonb_build_object('id', 'osm:node/' || (8500000 + i),
        'name', case when i = 0 then 'Speed Test Area 7 Conservation Area Camping' else 'Grid Pond Campground ' || i end,
        'description', '', 'lng', case when i = 0 then -93.26 else -95.5 + (i % 50) * 0.08 end,
@@ -64,7 +75,7 @@ select lives_ok($$select public.apply_osm_sync_state(r.run_id,
        'operator', null, 'operator_wikidata', null))
      from generate_series(0, 1499) i),
     '{}', '{}', 1500, 0, '{}'::jsonb)
-  from public.start_osm_sync_run('MO') r$$,
+  from public.start_osm_sync_run('MO') r$$),
   'P5: osm-sync applies 1,500 Missouri rows against 250 MDC areas within 2 s');
 reset statement_timeout;
 select is((select count(*)::int from public.campgrounds where id = 'osm:node/8500000'), 0,
@@ -72,3 +83,6 @@ select is((select count(*)::int from public.campgrounds where id = 'osm:node/850
 
 select * from finish();
 rollback;
+-- ANALYZE's row estimates (pg_class.reltuples) aren't undone by the rollback: refresh them
+-- so later test files are planned on the real table.
+analyze public.campgrounds;
