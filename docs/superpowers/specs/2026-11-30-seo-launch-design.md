@@ -164,6 +164,8 @@ Lisa's change: marketing's line was "Every listing links straight to Recreation.
 
 **Agency display names:** National Park Service, Forest Service, Bureau of Land Management, Army Corps of Engineers, Fish & Wildlife Service, State parks & forests.
 
+**Amended 2026-12-15 (Task 20; the MDC design, Part A):** the `STATE` name is "State parks, forests & conservation areas", its count reads "{n} on state lands" instead of "{n} state parks", and its place in the description is "state lands". About's story adds "and Missouri's conservation areas" after "state forests in every state". A state page shows the OpenStreetMap credit when it lists an `osm:` row, and "Missouri conservation area data from the Missouri Department of Conservation." when it lists an `mdc:` row.
+
 ## 8. Done when
 
 - On the new domain, `curl` of `/`, `/about`, `/help` and `/campgrounds/utah` returns the H1 and body text in the raw HTML. The Utah page says 346, with USFS 217, BLM 76, State 28 and NPS 25 as of the build.

@@ -61,7 +61,7 @@ Free-form notes that admins keep on a campground (type, name, value). **Nothing 
 - **Contact:** "Questions, bugs, or ideas? Reach the admin at admin@Farmer-Forge.com." The address is a `mailto:` link on its own line (a `<br>` before it, so it never wraps mid-address). (Shawn, 2026-10-27; V1 showed his personal address.)
 - The page has its own SCSS (`about.component.scss`, 58 lines), carried over verbatim.
 
-**Data credit (Shawn, 2026-11-26; spec 3, change #14):** a `section.credits` after `section.contact` holds one paragraph: "State campground data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, available under the Open Database License." (The ODbL licence condition, with the map's attribution.)
+**Data credit (Shawn, 2026-11-26; spec 3, change #14):** a `section.credits` after `section.contact` holds one paragraph: "State campground data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, available under the Open Database License." (The ODbL licence condition, with the map's attribution.) **Since Task 20 (2026-12-15; the MDC design, Part A)** a second paragraph follows: "Missouri conservation area data from the <a href="https://mdc.mo.gov/">Missouri Department of Conservation</a>."
 
 **Help (`/help`) and its link from About (Shawn, 2026-11-28; design `~/plans/2026-11-29-campsites-help-page-design.md` on Lisa; spec 2 change #7 is the header "?"):**
 - **About** gains a `section.contact.help-link` between the contact line and the data credit: "New to Campsites? <a routerLink="/help">How to use Campsites</a>." (no top padding, like the credit).

@@ -106,7 +106,7 @@ Three things are missing, and this spec covers all three in one loop build (Shaw
 | `location` | the area's **representative Camping point**: the one nearest the average of the area's Camping points. It's always a real place to camp, never the middle of a lake. |
 | `description` | plain text, e.g. "Primitive camping at 16 marked spots across this Missouri Department of Conservation area, with no hookups and few amenities. Check the area's regulations before you go." It says "designated camping" when any point is `Designated`, and reads naturally for 1 spot. |
 | `reservation_url` | `Sum_Link` (where `osm-sync` puts a website today) |
-| `directions_url` | `Map_Link` (MDC's area map), or empty, as RIDB and OSM rows leave it |
+| `directions_url` | `Map_Link` (MDC's area map), or empty, as RIDB and OSM rows leave it. **The app doesn't use it for `mdc` rows** (Task 20, 2026-12-15): the link opens a page with a PDF map, not directions, so Directions opens Google Maps at the campground's point |
 | `source_state` | `MO`. The State triggers decide `state` from the location as usual. |
 | `amenities`, `fees`, `images` | empty, the same shape as OSM rows |
 | `contact` | `{"phone":"","email":""}` |
@@ -172,6 +172,11 @@ Three things are missing, and this spec covers all three in one loop build (Shaw
 - the phrase becomes "`n` on state lands";
 - the place becomes "state lands".
 This is Lisa's call. It's the only copy change on the 50 other state pages, and the plan's state check is updated to match.
+
+**Added with Task 20's plan (2026-12-15; `docs/superpowers/reviews/2026-12-15-architect-decisions.md`):**
+- A state page credits the sources it lists: OpenStreetMap when it lists an `osm:` row, MDC when it lists an `mdc:` row.
+- About's story adds "and Missouri's conservation areas".
+- Help's STATE button reads "(state parks, state forests and conservation areas)".
 
 If Supabase's runtime can't reach `gisblue.mdc.mo.gov` (`osm-sync` hit a User-Agent block with Overpass), the forced run shows it. The fallback is a decision for Shawn, not something the build works around.
 

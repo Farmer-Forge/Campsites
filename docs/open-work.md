@@ -1,8 +1,8 @@
 # Campsites: open work (punch list)
 
-Last updated 2026-12-12 by Lisa. **Start here** when picking Campsites back up. Shawn's shared list across projects is Tongs' `TODO.md`. This file is Campsites' own copy, with more detail.
+Last updated 2026-12-15 by Lisa. **Start here** when picking Campsites back up. Shawn's shared list across projects is Tongs' `TODO.md`. This file is Campsites' own copy, with more detail.
 
-**Order (Shawn, 2026-12-12):** the Ralph loop matrix upgrade comes first, across the loops. Campsites work below waits for it, except Shawn's own launch checks (section 1), which can happen any time.
+**Order (Shawn, 2026-12-12):** the Ralph loop matrix upgrade comes first, across the loops. **Done (Shawn, 2026-12-13).** The MDC design comes next: Part A's frontend (Task 20), then name search (Part B) and Suggestions (Part C). Shawn's own launch checks (section 1) can happen any time.
 
 Each code change still goes spec → plan → `doloop.sh`, and every merge to `main` deploys to production, so each one needs Shawn's review of the preview and his go (see `CLAUDE.md` and `~/CLAUDE.md` on Lisa).
 
@@ -10,8 +10,8 @@ Each code change still goes spec → plan → `doloop.sh`, and every merge to `m
 
 - **Production:** `campsites.forgeoutdoors.app`, `main` `70e8d0c` (Task 18, 2026-12-11). The old domain `campsites.farmer-forge.com` answers 308 to the same path on the new one.
 - **The SEO launch is live:** all four tasks (16 #66, 19 #68, 17 #70, 18 #71). The public pages `/`, `/about`, `/help` and the 51 state pages (`/campgrounds/<state>`) are prerendered at build time. `robots.txt`, `sitemap.xml` (54 pages) and real 404s are in place. Spec: `docs/superpowers/specs/2026-11-30-seo-launch-design.md`. Running notes: Tongs thread `threads/2026-12-08-campsites-seo-launch.md`.
-- **Database:** migrations through `0028` in production (2026-11-28).
-- **Ralph:** the clone is on `main`, and the review app (4200) is refreshed. `task.md` has every box ticked (Tasks 1–19). The `cs-seo` scratch stack (553xx) is stopped.
+- **Database:** migrations through `0030` in production (2026-12-14): Missouri's 234 conservation areas, refreshed by `mdc-sync` (a daily check, a sync about every 27 days).
+- **Ralph:** the clone is on `main`, and the review app (4200) is refreshed. `task.md` has Tasks 1–19 ticked and Task 20 open (the MDC design's Part A frontend, 2026-12-15). The `cs-seo` scratch stack (553xx) is stopped.
 
 ## 1. Shawn's launch checks (before marketing, late January 2027)
 

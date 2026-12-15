@@ -1,12 +1,12 @@
-// SEO CHECK — judges Tasks 16–18 (design docs/superpowers/specs/2026-11-30-seo-launch-design.md:
+// SEO CHECK — judges Tasks 16–20 (design docs/superpowers/specs/2026-11-30-seo-launch-design.md:
 // prerendered public pages, search tags, crawl files, the home intro and the state pages) in a
 // production build, against the local stack and the dev seed. The loop's own file: workers never
 // edit it.
 //
-//   node ralphloop/seo-check.mjs dist/campsite-finder/browser <16|17|18|19>
+//   node ralphloop/seo-check.mjs dist/campsite-finder/browser <16|17|18|19|20>
 //
 // It judges the cases of the task given and of the tasks run before it, plus case 20 (console
-// errors) always. The run order is 16, 19, 17, 18 (Shawn, 2026-12-08: the header fix goes live
+// errors) always. The run order is 16, 19, 17, 18, 20 (Shawn, 2026-12-08: the header fix goes live
 // first), so "… 19" judges Task 16's cases and 21, and "… 17" and "… 18" include 21. "Raw" means the HTML the server sends, read without running any JavaScript (what a
 // search engine reads); "in the browser" means headless Chromium. The server is serve-spa.mjs,
 // which answers as vercel.json's routes say.
@@ -70,6 +70,18 @@
 //      nav link reads "Campsites" and goes to "/". The not-found page's button reads "Back to
 //      Campsites". Help's first how-to (raw) begins "Open the Campsite Finder.", and Help has no
 //      bold "Finder".
+// Task 20 (MDC conservation areas, design 2026-12-13 Part A). Cases 6, 11 and 14 judge its words too:
+// the STATE label "State parks, forests & conservation areas", About's story, and the OpenStreetMap
+// credit exactly where an osm: row is listed.
+//  22. Every state with campgrounds: the intro and the meta description are exactly the sentences the
+//      design's rules give for its counts ("<n> on state lands", "state lands"). Help's STATE words
+//      (raw) are "(state parks, state forests and conservation areas)".
+//  23. The Missouri Department of Conservation credit, linking to https://mdc.mo.gov/, is on About and
+//      on a state's page exactly when it lists an mdc: row.
+//  24. Directions: on every state's page, an mdc: row's link is Google Maps to its own point (MDC's
+//      link is an area map, not directions); every other row's is its own link, or Google Maps when
+//      it has none. In the browser, Amidon's card in the Finder has the same Google Maps link, and
+//      its "Visit website" still goes to MDC's page. Missouri's page at 390px doesn't scroll sideways.
 // Always
 //  20. No console errors on any page loaded in the browser (except /no-such-page's and
 //      /campgrounds/narnia's own 404).
@@ -88,12 +100,12 @@ const { chromium } = require('playwright');
 const BUILD_DIR = process.argv[2];
 const TASK = Number(process.argv[3]);
 // Tasks in the order they run; done(n): task n runs at or before TASK, so its cases are judged.
-const RUN_ORDER = [16, 19, 17, 18];
+const RUN_ORDER = [16, 19, 17, 18, 20];
 const done = (n) => RUN_ORDER.indexOf(n) <= RUN_ORDER.indexOf(TASK);
 const API = process.env.SUPABASE_URL;
 const ANON = process.env.SUPABASE_ANON_KEY;
-if (!BUILD_DIR || ![16, 17, 18, 19].includes(TASK) || !API || !ANON) {
-  console.error('usage: SUPABASE_URL=… SUPABASE_ANON_KEY=… node seo-check.mjs <build dir> <16|17|18|19>');
+if (!BUILD_DIR || ![16, 17, 18, 19, 20].includes(TASK) || !API || !ANON) {
+  console.error('usage: SUPABASE_URL=… SUPABASE_ANON_KEY=… node seo-check.mjs <build dir> <16|17|18|19|20>');
   process.exit(2);
 }
 if (!existsSync(join(BUILD_DIR, 'index.html'))) {
@@ -133,7 +145,7 @@ const INTRO = [
 ];
 const STORY = [
   'Planning a camping trip meant one tab for Recreation.gov, another for the state parks site, a third for the national forest, and a map to figure out which was closest. I built Campsites to put them all on one map, because it sounded fun and because I wanted it.',
-  "It covers federal campgrounds from the National Park Service, Forest Service, BLM, Army Corps of Engineers and Fish & Wildlife Service, plus state parks and state forests in every state. Listings refresh regularly, and if a campground drops out of the source data it's marked “No longer listed” instead of disappearing from your trips.",
+  `It covers federal campgrounds from the National Park Service, Forest Service, BLM, Army Corps of Engineers and Fish & Wildlife Service, plus state parks and state forests in every state${done(20) ? " and Missouri's conservation areas" : ''}. Listings refresh regularly, and if a campground drops out of the source data it's marked “No longer listed” instead of disappearing from your trips.`,
   'Campsites is part of Forge Outdoors, a small set of camping tools from Farmer Forge.',
 ];
 const PROMPT = 'Allow location to see the campgrounds closest to you first.';
@@ -172,16 +184,23 @@ const AGENCY_NAMES = {
   BLM: 'Bureau of Land Management',
   USACE: 'Army Corps of Engineers',
   FWS: 'Fish & Wildlife Service',
-  STATE: 'State parks & forests',
+  STATE: done(20) ? 'State parks, forests & conservation areas' : 'State parks & forests',
 };
 const PHRASES = {
   USFS: (n) => `${n} in national forests`,
   BLM: (n) => `${n} on BLM land`,
-  STATE: (n) => `${n} state park${n === 1 ? '' : 's'}`,
+  STATE: (n) => (done(20) ? `${n} on state lands` : `${n} state park${n === 1 ? '' : 's'}`),
   NPS: (n) => `${n} in national parks`,
   USACE: (n) => `${n} at Army Corps lakes`,
   FWS: (n) => `${n} on wildlife refuges`,
 };
+// Task 20: the description's places, the MDC row in the dev seed (seed-mdc.sql), and the directions fallback.
+const PLACES = { USFS: 'national forests', BLM: 'BLM land', STATE: 'state lands', NPS: 'national parks', USACE: 'Army Corps lakes', FWS: 'wildlife refuges' };
+// No full stop: text() leaves a space where the link's closing tag was.
+const MDC_CREDIT = 'Missouri conservation area data from the Missouri Department of Conservation';
+const MDC_LINK = { href: 'https://mdc.mo.gov/', text: 'Missouri Department of Conservation' };
+const AMIDON = 'mdc:8426';
+const mapsTo = (r) => `https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lng}`;
 const EVERYWHERE = 20038000;
 const BLANK_PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
@@ -527,6 +546,29 @@ try {
     await phone.close();
   }
 
+  // ---- Task 20 ----
+  if (done(20)) {
+    const amidon = results.rows.MO.find((r) => r.id === AMIDON);
+    if (!amidon) throw new Error(`the dev seed has no ${AMIDON} (run seed-dev.sh)`);
+    const phone = await newContext(browser, PHONE);
+    results.moPhone = await (await open(phone, base, '/campgrounds/missouri', 'case24 missouri 390')).evaluate(SIDEWAYS);
+    await phone.close();
+    // The Finder for a visitor standing at Amidon: its card is in the list; open it and read its links.
+    const ctx = await browser.newContext({ viewport: WIDE, geolocation: { latitude: amidon.lat, longitude: amidon.lng }, permissions: ['geolocation'] });
+    await ctx.route(/tile\.openstreetmap\.org/, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: BLANK_PNG }));
+    const page = await open(ctx, base, '/', 'case24 finder');
+    const card = page.locator(`.campground-card[data-id="${AMIDON}"]`);
+    await card.waitFor({ timeout: 15000 }).catch(() => {});
+    if ((await card.count()) === 1) {
+      await card.locator('.card-main').press('Enter');
+      await card.locator('.campground-detail-panel').waitFor({ timeout: 5000 }).catch(() => {});
+      results.amidonLinks = await card.evaluate((c) =>
+        [...c.querySelectorAll('.campground-detail-panel .links a')].map((a) => ({ href: a.getAttribute('href'), text: a.textContent.trim() })),
+      );
+    }
+    await ctx.close();
+  }
+
   // ---- Task 19 ----
   if (done(19)) {
     await get('/help');
@@ -769,7 +811,7 @@ if (done(18)) {
     const bad = [];
     let withState = 0;
     for (const s of STATES) {
-      const has = results.rows[s.code].some((r) => r.agency === 'STATE');
+      const has = results.rows[s.code].some((r) => (done(20) ? r.id.startsWith('osm:') : r.agency === 'STATE'));
       withState += has ? 1 : 0;
       const credit = text(bodyOf(raw[`/campgrounds/${s.slug}`].html)).includes('State campground data © OpenStreetMap contributors');
       if (has !== credit) bad.push(`${s.slug}: ${has ? 'State campgrounds, no credit' : 'credit without State campgrounds'}`);
@@ -844,6 +886,71 @@ if (done(18)) {
     process.exit(2);
   }
   judge(20, 'no console errors', real);
+}
+if (done(20)) {
+  const listed = (r) => Boolean(r.lat || r.lng); // the app's hasLocation: 0,0 has no directions
+  {
+    const bad = [];
+    let intros = 0;
+    let places = 0;
+    for (const s of STATES) {
+      const rows = results.rows[s.code];
+      if (rows.length === 0) continue;
+      const c = AGENCIES.map((a) => ({ a, n: rows.filter((r) => r.agency === a).length }))
+        .filter((x) => x.n > 0)
+        .sort((x, y) => y.n - x.n || AGENCIES.indexOf(x.a) - AGENCIES.indexOf(y.a));
+      const and = (p) => (p.length < 2 ? p.join('') : `${p.slice(0, -1).join(', ')} and ${p[p.length - 1]}`);
+      const h = raw[`/campgrounds/${s.slug}`].html;
+      const intro = `Campsites lists ${rows.length} public campground${rows.length === 1 ? '' : 's'} in ${s.name}: ${and(c.map((x) => PHRASES[x.a](x.n)))}. Pick a spot on the map or start from your location to see the closest ones first.`;
+      const description = `Map of ${rows.length} public campgrounds in ${s.name}: ${and(c.slice(0, 3).map((x) => PLACES[x.a]))}. With links to book and directions.`;
+      if (!text(bodyOf(h)).includes(intro)) bad.push(`${s.slug}'s intro isn't ${JSON.stringify(intro)}`);
+      if (tag(h, 'name', 'description') !== description) bad.push(`${s.slug}'s description is ${JSON.stringify(tag(h, 'name', 'description'))}, not ${JSON.stringify(description)}`);
+      if (c.some((x) => x.a === 'STATE')) intros++;
+      if (c.slice(0, 3).some((x) => x.a === 'STATE')) places++;
+    }
+    if (intros === 0) bad.push('no state has a State campground in the data, so "on state lands" was never seen (is the dev seed loaded?)');
+    if (places === 0) bad.push('no state has STATE in its top three agencies, so the description\'s "state lands" was never seen (is the dev seed loaded?)');
+    if (!text(bodyOf(raw['/help'].html)).includes('STATE (state parks, state forests and conservation areas).')) bad.push("Help's STATE words are not the new ones");
+    judge(22, 'state lands wording', bad);
+  }
+  {
+    const bad = [];
+    const credited = (h) => text(bodyOf(h)).includes(MDC_CREDIT) && links(bodyOf(h)).some((l) => same(l, MDC_LINK));
+    if (!credited(raw['/about'].html)) bad.push('About: no MDC credit with its link');
+    let withMdc = 0;
+    for (const s of STATES) {
+      const has = results.rows[s.code].some((r) => r.id.startsWith('mdc:'));
+      withMdc += has ? 1 : 0;
+      const h = raw[`/campgrounds/${s.slug}`].html;
+      if (has && !credited(h)) bad.push(`${s.slug}: MDC rows, no credit with its link`);
+      if (!has && text(bodyOf(h)).includes(MDC_CREDIT)) bad.push(`${s.slug}: MDC credit without MDC rows`);
+    }
+    if (withMdc === 0) bad.push('no state lists an mdc: row, so the credit was never seen (is the dev seed loaded?)');
+    judge(23, 'MDC credit', bad);
+  }
+  {
+    const bad = [];
+    let mdc = 0;
+    let own = 0;
+    for (const s of STATES) {
+      const h = bodyOf(raw[`/campgrounds/${s.slug}`].html);
+      const byId = new Map([...h.matchAll(/<li\b[^>]*id="cg-([^"]+)"[^>]*>([\s\S]*?)<\/li>/g)].map((m) => [decode(m[1]), links(m[2]).find((l) => l.text === 'Directions')?.href ?? null]));
+      const off = results.rows[s.code].filter((r) => {
+        const isMdc = r.id.startsWith('mdc:');
+        if (isMdc) mdc++;
+        else if (r.directions_url) own++;
+        const want = !listed(r) ? null : isMdc ? mapsTo(r) : r.directions_url || mapsTo(r);
+        return (byId.get(r.id) ?? null) !== want;
+      });
+      if (off.length) bad.push(`${s.slug}: ${off.length} rows with the wrong Directions link, e.g. ${off[0].id} ${JSON.stringify(byId.get(off[0].id) ?? null)}`);
+    }
+    if (mdc === 0 || own === 0) bad.push(`the data has ${mdc} mdc: rows and ${own} others with their own directions link; both are needed to judge this`);
+    const a = results.rows.MO.find((r) => r.id === AMIDON);
+    const want = [{ href: a.reservation_url, text: 'Visit website' }, { href: mapsTo(a), text: 'Directions' }];
+    if (!same(results.amidonLinks, want)) bad.push(`Amidon's card in the Finder has ${JSON.stringify(results.amidonLinks ?? 'no card')}, not ${JSON.stringify(want)}`);
+    if (results.moPhone.page || results.moPhone.main) bad.push(`Missouri scrolls sideways at 390px ${JSON.stringify(results.moPhone)}`);
+    judge(24, 'directions', bad);
+  }
 }
 if (done(19)) {
   const bad = [];

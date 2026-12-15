@@ -12,11 +12,11 @@ Campsites is **CampsiteFinder V1.1**: a rebuild of the live CampsiteFinder site 
 - **Stack:** Angular + PrimeNG + Supabase, the same as V1.
 - **Strategy:** the loop rebuilds the app from specs. V1's code isn't copied in, except the schema (below).
 
-## Where things stand (2026-12-12)
+## Where things stand (2026-12-15)
 
 - **Start with [`docs/open-work.md`](docs/open-work.md):** the punch list. It covers Shawn's launch checks, the login 401 risk, data, security and housekeeping, small UI items and later work.
-- **Production:** V1.1 has been live since the cutover (2026-11-12). It's at `campsites.forgeoutdoors.app` (the old domain 308-redirects there), on `main` `70e8d0c` (Task 18, 2026-12-11), with migrations through `0028`. The SEO launch (Tasks 16, 19, 17, 18) is live.
-- **`ralphloop/task.md`:** every task (1–19) is ticked. New work starts with a spec.
+- **Production:** V1.1 has been live since the cutover (2026-11-12). It's at `campsites.forgeoutdoors.app` (the old domain 308-redirects there), on `main` `70e8d0c` (Task 18, 2026-12-11), with migrations through `0030` (2026-12-14): Missouri's 234 conservation areas, refreshed by `mdc-sync`. The SEO launch (Tasks 16, 19, 17, 18) is live.
+- **`ralphloop/task.md`:** Tasks 1–19 are done. Task 20 (2026-12-15) is the frontend of the MDC design's Part A: words, credits and directions for conservation areas. Parts B and C get their own plans.
 - **Order (Shawn, 2026-12-12):** the Ralph loop matrix upgrade comes first. **Done (Shawn, 2026-12-13: it runs on GearForge).** Campsites work goes on with the MDC conservation areas, name search and Suggestions design, in that order, each part as a DB PR, a hand `db push`, then a UI task.
 - **Every merge to `main` deploys to production.** Build with `doloop.sh`, never `chain.sh`. Each merge needs Shawn's review of the preview and his go in chat.
 - **Shared status across projects:** Tongs (`~/tongs` on Lisa): `STATUS.md`, `TODO.md`, and the thread `threads/2026-12-08-campsites-seo-launch.md`.

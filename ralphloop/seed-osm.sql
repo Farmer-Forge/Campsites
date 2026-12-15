@@ -1,4 +1,4 @@
--- OSM SAMPLE SEED: made-up state-run campgrounds (4 in central Minnesota, 2 in Missouri), for reviewers and
+-- OSM SAMPLE SEED: made-up state-run campgrounds (4 in central Minnesota, 2 in Missouri, 1 in Delaware), for reviewers and
 -- for the State chip / retired-card checks (design ~/plans/2026-11-26-campsites-state-parks-osm-design.md
 -- on Lisa; needs 0025, and 0028 for Pat's saved filter). Safe to run any time; run after seed-sample.sql (Pat must exist).
 --   osm:node/900000001  Sample Lake State Park          live
@@ -70,6 +70,21 @@ insert into public.osm_campgrounds (campground_id, overpass_state, operator, las
 values
   ('osm:node/900000005', 'MO', 'Sample State Parks', now()),
   ('osm:node/900000006', 'MO', 'Sample State Parks', now())
+on conflict (campground_id) do nothing;
+
+-- Delaware's only campground in the seed (2026-12-15): its state page then names state lands first,
+-- which no other seeded state does (seo-check case 22).
+insert into public.campgrounds (id, park_code, name, description, location, amenities, fees,
+  reservation_url, directions_url, images, contact, updated_at, agency, source, state)
+values
+  ('osm:node/900000007', null, 'Sample Millpond State Park', 'Operated by Sample State Parks.',
+   st_setsrid(st_point(-75.50, 39.00), 4326)::geography, '{}', '[]',
+   '', '', '[]', '{"phone":"","email":""}', now(), 'STATE', 'osm', 'DE')
+on conflict (id) do update set name = excluded.name, description = excluded.description, location = excluded.location,
+  agency = excluded.agency, retired_at = null, retired_reason = null;
+
+insert into public.osm_campgrounds (campground_id, overpass_state, operator, last_seen_at)
+values ('osm:node/900000007', 'DE', 'Sample State Parks', now())
 on conflict (campground_id) do nothing;
 
 -- Needs 0028; on an older stack (not yet reset) it's skipped with a notice, not an error.
