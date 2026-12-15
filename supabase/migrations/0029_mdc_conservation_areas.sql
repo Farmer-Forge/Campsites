@@ -12,8 +12,8 @@
 --   * start_mdc_sync_run / apply_mdc_sync / fail_mdc_sync_run: the database half of the
 --     mdc-sync edge function, callable only with the service role.
 --   * apply_osm_sync_state: one more duplicate rule. An OSM row is a duplicate of a live
---     mdc campground within 10 km whose normalized name appears inside the OSM row's
---     normalized name (an OSM pin can sit kilometres from our pin inside a large area).
+--     mdc campground within 10 km whose normalized name appears, as whole words, inside the
+--     OSM row's normalized name (an OSM pin can sit kilometres from our pin inside a large area).
 --     Everything else in it is 0025's body unchanged.
 --   * call_mdc_sync() and a daily pg_cron job. It does nothing until the Vault secrets
 --     'mdc_sync_url' and 'mdc_sync_key' exist; creating them turns the sync on.
@@ -50,9 +50,10 @@ create table public.mdc_campgrounds (
 );
 
 alter table public.mdc_campgrounds enable row level security;
-create policy "admins read mdc_campgrounds" on public.mdc_campgrounds
-  for select using (public.is_admin(auth.uid()));
+revoke all on public.mdc_campgrounds from anon, authenticated;
 grant select on public.mdc_campgrounds to authenticated;
+create policy "admins read mdc_campgrounds" on public.mdc_campgrounds
+  for select to authenticated using (public.is_admin(auth.uid()));
 
 create table public.mdc_sync_runs (
   id int generated always as identity primary key,
@@ -74,9 +75,11 @@ create table public.mdc_sync_runs (
 );
 
 alter table public.mdc_sync_runs enable row level security;
-create policy "admins read mdc_sync_runs" on public.mdc_sync_runs
-  for select using (public.is_admin(auth.uid()));
+revoke all on public.mdc_sync_runs from anon, authenticated;
+revoke all on sequence public.mdc_sync_runs_id_seq from anon, authenticated;
 grant select on public.mdc_sync_runs to authenticated;
+create policy "admins read mdc_sync_runs" on public.mdc_sync_runs
+  for select to authenticated using (public.is_admin(auth.uid()));
 
 -- 3. The sync's database half --------------------------------------------------------
 
@@ -130,8 +133,12 @@ $$;
 --   p_rows: one element per Conservation area, {id, area_id, name, description, lng, lat,
 --           reservation_url, directions_url, camping_points, designated_points, county,
 --           map_link, reg_link} (built by mdc-sync).
+--           has_facts is false when MDC's area-facts layer had no row for the area: the
+--           stored name, links and county are kept, never blanked.
 --   p_fetched_points: how many camping features MDC returned; p_unplaced_points: how
 --           many of them had no area or no usable point.
+--   p_nameless_ids: areas with camping points but no name anywhere: left exactly as they
+--           are (neither upserted nor retired), like osm-sync's unplaced ids.
 --   p_accept: accept a drop the guard is holding (a forced run after a hand check).
 -- An area matching a live User-added campground (within 2 km, name similarity > 0.5)
 -- isn't inserted, and an existing mdc row for it is retired as 'duplicate'.
@@ -145,6 +152,7 @@ create function public.apply_mdc_sync(
   p_rows jsonb,
   p_fetched_points int,
   p_unplaced_points int default 0,
+  p_nameless_ids text[] default '{}',
   p_accept boolean default false
 )
 returns jsonb
@@ -181,15 +189,24 @@ begin
          x.camping_points, coalesce(x.designated_points, 0) as designated_points,
          coalesce(x.county, '') as county, coalesce(x.map_link, '') as map_link,
          coalesce(x.reg_link, '') as reg_link,
+         coalesce(x.has_facts, true) as has_facts,
          false as user_dup
   from jsonb_to_recordset(coalesce(p_rows, '[]'::jsonb)) as x(
     id text, area_id int, name text, description text, lng float8, lat float8,
     reservation_url text, directions_url text, camping_points int, designated_points int,
-    county text, map_link text, reg_link text)
+    county text, map_link text, reg_link text, has_facts boolean)
   where x.id = 'mdc:' || x.area_id and x.area_id > 0
     and nullif(btrim(x.name), '') is not null
     and x.lng between -180 and 180 and x.lat between -90 and 90
     and coalesce(x.camping_points, 0) > 0;
+
+  -- No facts row this time: keep what's stored (name, links, county), never blank it.
+  update mdc_in i set
+    name = c.name, reservation_url = c.reservation_url, directions_url = c.directions_url,
+    county = coalesce(m.county, i.county), map_link = coalesce(m.map_link, i.map_link),
+    reg_link = coalesce(m.reg_link, i.reg_link)
+  from public.campgrounds c left join public.mdc_campgrounds m on m.campground_id = c.id
+  where not i.has_facts and c.id = i.id and c.source = 'mdc';
 
   -- User-added campgrounds win (spec Part A, Duplicates).
   update mdc_in i set user_dup = true
@@ -257,7 +274,8 @@ begin
     update public.campgrounds c
        set retired_at = now(), retired_reason = 'gone_from_mdc', updated_at = now()
      where c.source = 'mdc' and c.retired_at is null
-       and not exists (select 1 from mdc_in i where i.id = c.id);
+       and not exists (select 1 from mdc_in i where i.id = c.id)
+       and not (c.id = any(coalesce(p_nameless_ids, '{}'::text[])));
     get diagnostics v_n = row_count;
     v_retired := v_retired + v_n;
   end if;
@@ -271,7 +289,7 @@ begin
        where m.source = 'mdc' and m.retired_at is null
          and st_dwithin(m.location, o.location, 10000)
          and length(public.normalize_campground_name(m.name)) >= 5
-         and position(public.normalize_campground_name(m.name) in public.normalize_campground_name(o.name)) > 0
+         and position(' ' || public.normalize_campground_name(m.name) || ' ' in ' ' || public.normalize_campground_name(o.name) || ' ') > 0
      );
   get diagnostics v_osm = row_count;
 
@@ -300,10 +318,10 @@ $$;
 
 revoke all on function public.start_mdc_sync_run(boolean) from public, anon, authenticated;
 revoke all on function public.fail_mdc_sync_run(int, text) from public, anon, authenticated;
-revoke all on function public.apply_mdc_sync(int, jsonb, int, int, boolean) from public, anon, authenticated;
+revoke all on function public.apply_mdc_sync(int, jsonb, int, int, text[], boolean) from public, anon, authenticated;
 grant execute on function public.start_mdc_sync_run(boolean) to service_role;
 grant execute on function public.fail_mdc_sync_run(int, text) to service_role;
-grant execute on function public.apply_mdc_sync(int, jsonb, int, int, boolean) to service_role;
+grant execute on function public.apply_mdc_sync(int, jsonb, int, int, text[], boolean) to service_role;
 
 -- 4. osm-sync: OSM copies of an MDC area are duplicates ------------------------------
 -- 0025's body, with the mdc rule added to the duplicate check (marked below). Same
@@ -375,14 +393,14 @@ begin
       and st_dwithin(c.location, i.location, 300)
       and similarity(public.normalize_campground_name(c.name), public.normalize_campground_name(i.name)) > 0.5
   );
-  -- 0029: or a live MDC area within 10 km whose name is inside this one's.
+  -- 0029: or a live MDC area within 10 km whose name is inside this one's, as whole words.
   update osm_in i set is_duplicate = true
   where not i.is_duplicate and exists (
     select 1 from public.campgrounds m
     where m.source = 'mdc' and m.retired_at is null
       and st_dwithin(m.location, i.location, 10000)
       and length(public.normalize_campground_name(m.name)) >= 5
-      and position(public.normalize_campground_name(m.name) in public.normalize_campground_name(i.name)) > 0
+      and position(' ' || public.normalize_campground_name(m.name) || ' ' in ' ' || public.normalize_campground_name(i.name) || ' ') > 0
   );
   select count(*) into v_dup from osm_in where is_duplicate;
 

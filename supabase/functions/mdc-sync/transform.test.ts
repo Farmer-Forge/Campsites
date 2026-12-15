@@ -22,11 +22,12 @@ const points = camping.features.map(toCampingPoint).filter((p): p is CampingPoin
 const facts = new Map<number, AreaFacts>(
   areas.features.map(toAreaFacts).filter((e): e is [number, AreaFacts] => e !== null),
 );
-const rows = toRows(points, facts);
+const { rows, nameless } = toRows(points, facts);
 const byId = new Map(rows.map((r) => [r.id, r]));
 
 Deno.test("one row per Conservation area, sorted by Area_ID", () => {
   assertEquals(rows.map((r) => r.id), ["mdc:7307", "mdc:8426", "mdc:9016", "mdc:9134", "mdc:999999"]);
+  assertEquals(nameless, []);
   assertEquals(rows.reduce((n, r) => n + r.camping_points, 0), camping.features.length);
 });
 
@@ -57,6 +58,8 @@ Deno.test("an area with no facts row keeps the camping layer's name and no links
   const t = byId.get("mdc:999999")!;
   assertEquals(t.name, "Test Hollow CA");
   assertEquals([t.reservation_url, t.directions_url, t.county], ["", "", ""]);
+  assertEquals(t.has_facts, false);
+  assertEquals(byId.get("mdc:8426")!.has_facts, true);
   assertEquals(t.designated_points, 1);
   assert(t.description.startsWith("Designated camping at 1 marked spot"));
 });
@@ -103,7 +106,16 @@ Deno.test("safeUrl keeps http(s) only", () => {
 Deno.test("an area whose facts row has a bad link keeps no link", () => {
   const f = toAreaFacts({ attributes: { Area_ID: 9, OFF_Name: "Y", Sum_Link: "javascript:x", Map_Link: "", Reg_Link: null } })!;
   assertEquals(f[1].sumLink, "");
-  const r = toRows([{ objectId: 1, areaId: 9, areaName: "Y CA", designated: false, lng: -92, lat: 38 }], new Map([f]));
+  const { rows: r } = toRows([{ objectId: 1, areaId: 9, areaName: "Y CA", designated: false, lng: -92, lat: 38 }], new Map([f]));
   assertEquals(r[0].reservation_url, "");
   assertEquals(r[0].name, "Y");
+});
+
+Deno.test("an area with no name in either layer is nameless, never a row", () => {
+  const pt = (objectId: number, areaId: number, areaName: string): CampingPoint => ({
+    objectId, areaId, areaName, designated: false, lng: -92, lat: 38,
+  });
+  const out = toRows([pt(1, 5, ""), pt(2, 6, "Six CA")], new Map());
+  assertEquals(out.rows.map((r) => r.id), ["mdc:6"]);
+  assertEquals(out.nameless, ["mdc:5"]);
 });

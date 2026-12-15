@@ -62,7 +62,8 @@ const KEY = `sb-${new URL(API).hostname.split('.')[0]}-auth-token`;
 const FINDER_KEY = 'campsite-finder.finder';
 const MO_A = 'osm:node/900000005';
 const MO_B = 'osm:node/900000006';
-/** The Missouri State campgrounds the saved filter should show (set once the search is read). */
+const MDC_AMIDON = 'mdc:8426';
+/** The Missouri State campgrounds the saved filter should show: the seeded ids (set at start-up). */
 let moStateIds = [];
 const SAVED_NAME = 'NSR + MO state parks';
 const NO_PARK_LABEL = 'Not in a national park';
@@ -245,11 +246,13 @@ try {
   });
   const ozar = want.filter((r) => r.park_code === 'ozar');
   if (ozar.length === 0) throw new Error('the dev seed has no Ozark (ozar) campgrounds');
-  // The Missouri State campgrounds outside a national park: seed-osm's two samples, plus any
-  // other State rows the dev seed holds (seed-mdc.sql's MDC conservation area, 2026-12-14).
-  moStateIds = want.filter((r) => r.agency === 'STATE').map((r) => r.id);
-  if (!moStateIds.includes(MO_A) || !moStateIds.includes(MO_B) || want.length !== ozar.length + moStateIds.length) {
-    throw new Error(`the search gives ${want.length} rows for the saved filter, expected Ozark's ${ozar.length} + ${moStateIds.length} State, including the 2 samples (is 0028 applied?)`);
+  // The Missouri State campgrounds outside a national park are exactly the dev seed's: the two
+  // seed-osm samples, plus seed-mdc.sql's Amidon on a stack with 0029 (2026-12-14).
+  const amidon = await rest('GET', `campgrounds?select=id&id=eq.${MDC_AMIDON}`, null);
+  moStateIds = [MO_A, MO_B, ...(amidon.length === 1 ? [MDC_AMIDON] : [])].sort();
+  const gotState = want.filter((r) => r.agency === 'STATE').map((r) => r.id).sort();
+  if (JSON.stringify(gotState) !== JSON.stringify(moStateIds) || want.length !== ozar.length + moStateIds.length) {
+    throw new Error(`the search gives ${want.length} rows for the saved filter (State: ${JSON.stringify(gotState)}), expected Ozark's ${ozar.length} + ${JSON.stringify(moStateIds)} (is 0028 applied?)`);
   }
   await cleanup(camper);
 

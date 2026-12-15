@@ -42,6 +42,8 @@ export interface MdcRow {
   county: string;
   map_link: string;
   reg_link: string;
+  /** False when MDC's area-facts layer had no row: the database keeps the stored name and links. */
+  has_facts: boolean;
 }
 
 export function mdcId(areaId: number): string {
@@ -129,8 +131,11 @@ export function describe(total: number, designated: number): string {
     "Check the area's regulations before you go.";
 }
 
-/** Group the points by area: one row per area, sorted by Area_ID. */
-export function toRows(points: CampingPoint[], facts: Map<number, AreaFacts>): MdcRow[] {
+/**
+ * Group the points by area: one row per area, sorted by Area_ID. An area with no name in
+ * either layer isn't a row: its id goes in `nameless`, and the database leaves it as it is.
+ */
+export function toRows(points: CampingPoint[], facts: Map<number, AreaFacts>): { rows: MdcRow[]; nameless: string[] } {
   const byArea = new Map<number, CampingPoint[]>();
   for (const p of points) {
     const list = byArea.get(p.areaId) ?? [];
@@ -138,11 +143,15 @@ export function toRows(points: CampingPoint[], facts: Map<number, AreaFacts>): M
     byArea.set(p.areaId, list);
   }
   const rows: MdcRow[] = [];
+  const nameless: string[] = [];
   for (const [areaId, list] of [...byArea.entries()].sort((x, y) => x[0] - y[0])) {
     const f = facts.get(areaId);
     const fallbackName = [...list].sort((p, q) => p.objectId - q.objectId).map((p) => p.areaName).find((n) => n) ?? "";
     const name = f?.name || fallbackName;
-    if (!name) continue;
+    if (!name) {
+      nameless.push(mdcId(areaId));
+      continue;
+    }
     const rep = representative(list);
     const designated = list.filter((p) => p.designated).length;
     rows.push({
@@ -159,7 +168,8 @@ export function toRows(points: CampingPoint[], facts: Map<number, AreaFacts>): M
       county: f?.county ?? "",
       map_link: f?.mapLink ?? "",
       reg_link: f?.regLink ?? "",
+      has_facts: f !== undefined,
     });
   }
-  return rows;
+  return { rows, nameless };
 }

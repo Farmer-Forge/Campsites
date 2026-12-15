@@ -28,24 +28,31 @@ export async function query(
   const full = `${url}?${new URLSearchParams({ ...params, f: "json" })}`;
   for (let attempt = 0; ; attempt++) {
     let response: Response;
+    let text: string;
     try {
+      // The body is read inside the try, so a timeout or a dropped connection while it
+      // arrives is retried like one before the headers.
       response = await fetchFn(full, {
         headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
+      text = await response.text();
     } catch (err) {
       if (attempt >= BACKOFF_MS.length) throw new Error(`MDC unreachable: ${(err as Error).message}`);
       await sleep(BACKOFF_MS[attempt]);
       continue;
     }
     if (response.ok) {
-      const body = await response.json().catch(() => null);
+      let body: unknown = null;
+      try {
+        body = JSON.parse(text);
+      } catch { /* reported below */ }
       if (!body || typeof body !== "object") throw new Error("MDC sent a reply that isn't JSON");
       const error = (body as { error?: { code?: unknown; message?: unknown } }).error;
       if (error) throw new Error(`MDC error ${error.code ?? "?"}: ${error.message ?? ""}`.trim());
       return body as Record<string, unknown>;
     }
-    const detail = (await response.text().catch(() => "")).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim()
+    const detail = text.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim()
       .slice(0, 160);
     const retryable = response.status === 429 || response.status >= 500;
     if (!retryable || attempt >= BACKOFF_MS.length) {
@@ -66,7 +73,9 @@ export async function fetchCampingFeatures(fetchFn: Fetch = fetch, sleep: Sleep 
   const count = countBody.count;
   if (typeof count !== "number" || !Number.isInteger(count) || count < 0) throw new Error("MDC sent no count");
   const all: ArcGisFeature[] = [];
-  for (let offset = 0; offset < count; offset += PAGE_SIZE) {
+  // The offset moves by the rows actually sent, so a server page smaller than PAGE_SIZE
+  // still reads every row.
+  for (let offset = 0; offset < count;) {
     const page = features(
       await query(CAMPING_URL, {
         where: "1=1",
@@ -79,12 +88,13 @@ export async function fetchCampingFeatures(fetchFn: Fetch = fetch, sleep: Sleep 
     );
     if (page.length === 0) break;
     all.push(...page);
+    offset += page.length;
   }
   if (all.length !== count) throw new Error(`MDC sent ${all.length} camping points but counts ${count}`);
   return all;
 }
 
-/** The area-facts features for these Area_IDs, in batches. */
+/** The area-facts features for these Area_IDs, in batches, each batch in OBJECTID order. */
 export async function fetchAreaFeatures(
   areaIds: number[],
   fetchFn: Fetch = fetch,
@@ -97,7 +107,8 @@ export async function fetchAreaFeatures(
     all.push(...features(
       await query(AREAS_URL, {
         where: `Area_ID IN (${batch.join(",")})`,
-        outFields: "Area_ID,OFF_Name,County,Sum_Link,Map_Link,Reg_Link",
+        outFields: "OBJECTID,Area_ID,OFF_Name,County,Sum_Link,Map_Link,Reg_Link",
+        orderByFields: "OBJECTID",
         returnGeometry: "false",
       }, fetchFn, sleep),
     ));

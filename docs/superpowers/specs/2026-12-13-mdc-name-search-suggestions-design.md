@@ -151,7 +151,11 @@ Three things are missing, and this spec covers all three in one loop build (Shaw
   - It fetches both layers, groups the Camping points by area, picks the representative point, builds the rows and calls the RPCs.
   - It checks the caller with the same secret-key check as the others (`_shared/service-role.ts`), and `config.toml` sets `verify_jwt = false` for it, as for the other syncs.
   - The fetch and transform live in their own files with Deno tests, using saved fixtures of the two layers. Fixtures include Amidon, Sugar Creek (16 points) and an area with no facts row.
-- **The schedule:** pg_cron runs `call_mdc_sync()` **on the 1st of each month at 09:00 UTC.** It reads `mdc_sync_url` and `mdc_sync_key` from Vault and does nothing until both exist, the same on/off switch `0026` uses.
+- **The schedule (changed while building, 2026-12-14):** pg_cron calls `call_mdc_sync()` **daily at 09:00 UTC**, and `start_mdc_sync_run()` decides whether a run is due: no `ok` or `guarded` run in 27 days, and no attempt of any kind in 20 hours.
+  - That makes the sync about monthly, as before. But a failed run (MDC down for a day) is retried the next day instead of waiting a month.
+  - A guarded drop still waits about a month per retry, so the 4th-run rule takes about 3 months.
+  - It reads `mdc_sync_url` and `mdc_sync_key` from Vault and does nothing until both exist, the same on/off switch `0026` uses.
+  - `?force=1` runs now. `?accept=1` runs now and accepts a guarded drop. A forced call that finds a run in progress gets HTTP 409, never a silent "idle".
 
 **Rollout:** see *Order of merges and pushes* under Constraints. Part A's hand steps after the database PR is merged, with Shawn's go:
 1. A fresh backup and restore check.

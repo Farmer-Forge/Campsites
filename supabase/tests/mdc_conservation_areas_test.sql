@@ -6,7 +6,7 @@
 -- The tests use their own campgrounds (any seeded mdc rows are removed first, inside the
 -- test's transaction) and no geo boundaries. Run on ralph: supabase test db. Rolled back.
 begin;
-select plan(62);
+select plan(68);
 
 insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-000000000000', '11111111-1111-1111-1111-111111111111', 'authenticated', 'authenticated', 'mdc-user-a@test.local', '{"display_name":"A"}'),
@@ -29,9 +29,9 @@ create function pg_temp.area(p_id int, p_name text, p_lng float8, p_lat float8, 
     'reg_link', 'https://mdc.mo.gov/discover-nature/places/area-regs/' || p_id);
 $$;
 
--- run(rows, fetched[, accept]): a forced run, applied.
-create function pg_temp.run(p_rows jsonb, p_fetched int, p_accept boolean default false) returns jsonb language sql as $$
-  select public.apply_mdc_sync(public.start_mdc_sync_run(true), p_rows, p_fetched, 0, p_accept);
+-- run(rows, fetched[, accept[, nameless ids]]): a forced run, applied.
+create function pg_temp.run(p_rows jsonb, p_fetched int, p_accept boolean default false, p_nameless text[] default '{}') returns jsonb language sql as $$
+  select public.apply_mdc_sync(public.start_mdc_sync_run(true), p_rows, p_fetched, 0, p_nameless, p_accept);
 $$;
 
 create function pg_temp.reason(p_id text) returns text language sql as $$
@@ -77,12 +77,18 @@ select throws_ok($$ update public.campgrounds set retired_at = now(), retired_re
 select ok(not has_function_privilege('anon', 'public.start_mdc_sync_run(boolean)', 'execute'), 'S6: anon cannot start a run');
 select ok(not has_function_privilege('authenticated', 'public.start_mdc_sync_run(boolean)', 'execute'), 'S7: a signed-in user cannot start a run');
 select ok(has_function_privilege('service_role', 'public.start_mdc_sync_run(boolean)', 'execute'), 'S8: the service role can start a run');
-select ok(not has_function_privilege('anon', 'public.apply_mdc_sync(int, jsonb, int, int, boolean)', 'execute'), 'S9: anon cannot apply');
-select ok(not has_function_privilege('authenticated', 'public.apply_mdc_sync(int, jsonb, int, int, boolean)', 'execute'), 'S10: a signed-in user cannot apply');
-select ok(has_function_privilege('service_role', 'public.apply_mdc_sync(int, jsonb, int, int, boolean)', 'execute'), 'S11: the service role can apply');
+select ok(not has_function_privilege('anon', 'public.apply_mdc_sync(int, jsonb, int, int, text[], boolean)', 'execute'), 'S9: anon cannot apply');
+select ok(not has_function_privilege('authenticated', 'public.apply_mdc_sync(int, jsonb, int, int, text[], boolean)', 'execute'), 'S10: a signed-in user cannot apply');
+select ok(has_function_privilege('service_role', 'public.apply_mdc_sync(int, jsonb, int, int, text[], boolean)', 'execute'), 'S11: the service role can apply');
 select ok(not has_function_privilege('authenticated', 'public.fail_mdc_sync_run(int, text)', 'execute'), 'S12: a signed-in user cannot fail a run');
 select ok(not has_function_privilege('authenticated', 'public.call_mdc_sync()', 'execute')
       and not has_function_privilege('service_role', 'public.call_mdc_sync()', 'execute'), 'S13: nobody but the owner calls call_mdc_sync');
+select ok(not has_table_privilege('authenticated', 'public.mdc_sync_runs', 'truncate')
+      and not has_table_privilege('anon', 'public.mdc_sync_runs', 'truncate')
+      and not has_table_privilege('authenticated', 'public.mdc_campgrounds', 'insert, update, delete, truncate'),
+  'S16: signed-in users and anon can only read (no writes, no truncate) on the MDC tables');
+select ok(not has_sequence_privilege('authenticated', 'public.mdc_sync_runs_id_seq', 'usage')
+      and not has_sequence_privilege('anon', 'public.mdc_sync_runs_id_seq', 'usage'), 'S17: nor use the run log''s sequence');
 select is((select count(*)::int from cron.job where jobname = 'mdc-sync' and schedule = '0 9 * * *'), 1, 'S14: the daily cron job exists');
 select ok(public.call_mdc_sync() is null, 'S15: with no Vault secrets the caller does nothing');
 
@@ -147,6 +153,17 @@ select pg_temp.run(pg_temp.five() || jsonb_build_array(
   jsonb_set(pg_temp.area(9904, 'No Points Conservation Area', -92.0, 38.1), '{camping_points}', '0')), 27);
 select is((select count(*)::int from public.campgrounds where id in ('mdc:9902', 'mdc:9903', 'mdc:9904')), 0, 'B1: rows with a wrong id, no name or no points are ignored');
 select is((select name from public.campgrounds where id = 'ridb:m1'), 'Birch Lake Campground', 'B2: a row can never write over another source''s id');
+
+-- Whole words, missing facts, nameless areas ----------------------------------------------
+insert into public.campgrounds (id, name, location, agency, source, state) values
+  ('osm:node/7000005', 'Campbell Conservation Area Camp', st_setsrid(st_point(-91.47, 38.6), 4326)::geography, 'STATE', 'osm', 'MO');
+select pg_temp.run(pg_temp.five() || jsonb_build_array(pg_temp.area(9905, 'Bell Conservation Area', -91.5, 38.6)), 25);
+select is(pg_temp.reason('osm:node/7000005'), 'live', 'W1: "Bell" never matches inside "Campbell": names match on whole words');
+select pg_temp.run(jsonb_set(jsonb_set(jsonb_set(pg_temp.five(), '{0,has_facts}', 'false'), '{0,reservation_url}', '""'), '{0,name}', '"Amidon Mem CA"'), 24);
+select is((select name from public.campgrounds where id = 'mdc:8426'), 'Amidon Memorial Conservation Area', 'F1: with no facts row the stored name is kept');
+select is((select reservation_url from public.campgrounds where id = 'mdc:8426'), 'https://mdc.mo.gov/conservation-area/a8426', 'F2: and its website is kept, not blanked');
+select pg_temp.run(pg_temp.five() - 0, 23, false, array['mdc:8426']);
+select is(pg_temp.reason('mdc:8426'), 'live', 'F3: a nameless area (still listed by MDC) is never retired as gone');
 
 -- osm-sync's new rule ----------------------------------------------------------------------
 select is((public.apply_osm_sync_state(r.run_id,

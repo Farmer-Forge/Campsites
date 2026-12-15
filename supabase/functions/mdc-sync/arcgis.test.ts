@@ -32,8 +32,13 @@ Deno.test("fetchCampingFeatures pages through the layer in OBJECTID order", asyn
   assertEquals(page.get("f"), "json");
 });
 
-Deno.test("fetchCampingFeatures fails when the pages don't add up to the count", async () => {
-  const { fetchFn } = layer(PAGE_SIZE + 10, (offset, size) => (offset === 0 ? size - 3 : size));
+Deno.test("fetchCampingFeatures fails when the rows don't add up to the count", async () => {
+  // The layer says PAGE_SIZE + 10 but stops sending after PAGE_SIZE + 7.
+  const { fetchFn: real } = layer(PAGE_SIZE + 7);
+  const fetchFn = (url: string) =>
+    new URL(url).searchParams.get("returnCountOnly") === "true"
+      ? Promise.resolve(ok({ count: PAGE_SIZE + 10 }))
+      : real(url);
   await assertRejects(() => fetchCampingFeatures(fetchFn, noSleep), Error, "counts");
 });
 
@@ -92,4 +97,36 @@ Deno.test("fetchAreaFeatures asks in batches of Area_ID IN (...), each id once",
   assertEquals(wheres.length, 2);
   assertStringIncludes(wheres[0], "Area_ID IN (1,2,3,");
   assertEquals(wheres[1], `Area_ID IN (${AREA_BATCH + 1})`);
+});
+
+Deno.test("fetchCampingFeatures reads every row when the server's pages are smaller than PAGE_SIZE", async () => {
+  const total = 619;
+  const { fetchFn, urls } = layer(total, () => 250);
+  assertEquals((await fetchCampingFeatures(fetchFn, noSleep)).length, total);
+  const offsets = urls.slice(1).map((u) => new URL(u).searchParams.get("resultOffset"));
+  assertEquals(offsets, ["0", "250", "500"]);
+});
+
+Deno.test("query retries once when the body breaks off after the headers", async () => {
+  let calls = 0;
+  const broken = () => {
+    calls++;
+    if (calls === 1) {
+      const body = new ReadableStream({ start(c) { c.error(new TypeError("connection reset")); } });
+      return Promise.resolve(new Response(body, { status: 200 }));
+    }
+    return Promise.resolve(ok({ features: [] }));
+  };
+  await query("https://x.test/q", {}, broken, noSleep);
+  assertEquals(calls, 2);
+});
+
+Deno.test("fetchAreaFeatures asks for OBJECTID order", async () => {
+  let order = "";
+  const fetchFn = (url: string) => {
+    order = new URL(url).searchParams.get("orderByFields") ?? "";
+    return Promise.resolve(ok({ features: [] }));
+  };
+  await fetchAreaFeatures([1], fetchFn, noSleep);
+  assertEquals(order, "OBJECTID");
 });
