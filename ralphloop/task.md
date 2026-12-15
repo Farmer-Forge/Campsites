@@ -1,6 +1,6 @@
 # Campsite Finder V1.1 Implementation Plan
 
-> **For the loop:** `ralphloop/doloop.sh` (or `ralphloop/chain.sh`) works through this file task by task, one worker call per unchecked `- [ ]` step, one PR per task. Task 1 is manual infrastructure and stays checked. Tasks 2–9 build the app. Task 10 (added 2026-11-14) fixes bug 5 in the built app. Task 11 (added 2026-11-16) rebrands the shell as Forge Outdoors · Campsites (spec 2, change #6). Task 12 (added 2026-11-21) adds a switch to maximize or reduce the map (spec 3, change #13). Task 13 (added 2026-11-26) shows state-run and retired campgrounds (spec 3, change #14), on top of the hand-written database change `0025`–`0026`. Task 14 (added 2026-11-27) adds saved filters and the Park option "Not in a national park" (spec 3, change #15), on top of the hand-written `0028`. Task 15 (added 2026-11-29) adds a Help page and the header "?" (spec 2 change #7, spec 9 Help). Tasks 16–18 (added 2026-12-05) make the public pages findable by search engines (the SEO launch design): prerendering and search tags (16); the home intro, a calmer location prompt, About's story, `robots.txt` and `sitemap.xml` (17); and a page for each state (18). Task 19 (added 2026-12-07) makes the header say "Campsites" once (spec 2, change #8); it runs right after Task 16, so the order is 16, 19, 17, 18 (Shawn, 2026-12-08).
+> **For the loop:** `ralphloop/doloop.sh` (or `ralphloop/chain.sh`) works through this file task by task, one worker call per unchecked `- [ ]` step, one PR per task. Task 1 is manual infrastructure and stays checked. Tasks 2–9 build the app. Task 10 (added 2026-11-14) fixes bug 5 in the built app. Task 11 (added 2026-11-16) rebrands the shell as Forge Outdoors · Campsites (spec 2, change #6). Task 12 (added 2026-11-21) adds a switch to maximize or reduce the map (spec 3, change #13). Task 13 (added 2026-11-26) shows state-run and retired campgrounds (spec 3, change #14), on top of the hand-written database change `0025`–`0026`. Task 14 (added 2026-11-27) adds saved filters and the Park option "Not in a national park" (spec 3, change #15), on top of the hand-written `0028`. Task 15 (added 2026-11-29) adds a Help page and the header "?" (spec 2 change #7, spec 9 Help). Tasks 16–18 (added 2026-12-05) make the public pages findable by search engines (the SEO launch design): prerendering and search tags (16); the home intro, a calmer location prompt, About's story, `robots.txt` and `sitemap.xml` (17); and a page for each state (18). Task 19 (added 2026-12-07) makes the header say "Campsites" once (spec 2, change #8); it runs right after Task 16, so the order is 16, 19, 17, 18 (Shawn, 2026-12-08). Task 20 (added 2026-12-15) brings Missouri's conservation areas into the app's words, credits and directions (the MDC design, Part A), on top of the hand-written `0029`–`0030`.
 >
 > **Specs (binding, all approved by Shawn):** read the one a task names before its first step.
 > - `docs/superpowers/specs/2026-10-24-schema-contract-design.md` (spec 1: the database you build on, unchanged);
@@ -10,7 +10,8 @@
 > - `2026-10-25-account-design.md` (5);
 > - `2026-10-25-favorites-trips-design.md` (6, 7);
 > - `2026-10-25-admin-about-design.md` (8, 9);
-> - `2026-11-30-seo-launch-design.md` (the SEO launch design: Tasks 16–18).
+> - `2026-11-30-seo-launch-design.md` (the SEO launch design: Tasks 16–18);
+> - `2026-12-13-mdc-name-search-suggestions-design.md` (the MDC design: Part A is Task 20; Parts B and C aren't planned yet).
 >
 > **Each spec's "Changes from V1" section wins over its V1 description.** Every UI step follows `docs/superpowers/style-task.md` (worker prompt rule 8).
 
@@ -76,9 +77,10 @@ mkdir -p src/environments && printf "export const environment = {\n  production:
 4. **A calm prompt that hides a real error** (Task 17). Only a denied location (`LocationDeniedError`, code 1) is drawn calmly; a timeout or an unavailable position stays an error, and so does a search that fails after a denial (`locationDenied` is cleared when each search starts). Case 5.
 5. **State counts that don't match the Finder** (Task 18). Case 11 takes each state's rows from `nearest_campgrounds` itself, so 0,0 and retired rows match the app.
 6. **A state page that ships empty** (Task 18). A prerender that can't load a state's rows throws, which fails the build; the browser shows a message instead. Case 10 requires all 51 pages.
-7. **Breaking Tasks 10–15, or other pages** (Tasks 16–18). Each Step 3 reruns `header-check.mjs`, `help-check.mjs`, `saved-check.mjs`, `state-check.mjs`, `map-check.mjs` and `scroll-check.mjs`, plus `app-check.sh`.
+7. **Breaking Tasks 10–15, or other pages** (Tasks 16–18, and Task 20). Each Verify step reruns `header-check.mjs`, `help-check.mjs`, `saved-check.mjs`, `state-check.mjs`, `map-check.mjs` and `scroll-check.mjs`, plus `app-check.sh`.
 8. **A header that says "Campsites" twice, or "Finder"** (Task 19). `seo-check` case 21 reads the header's visible words at four widths, signed out and in; `help-check` case 4 keeps Help's bold names real labels.
-9. **Touching more than the task's files** (Tasks 16–19), `vercel.json` beyond Task 16's exact content, or `package.json` by hand. Each Step 3's whole-tree `git diff` must list exactly the task's files.
+9. **Touching more than the task's files** (Tasks 16–19, and Task 20), `vercel.json` beyond Task 16's exact content, or `package.json` by hand. Each Verify step's whole-tree `git diff` must list exactly the task's files.
+10. **A campground credited to the wrong source, or directions that don't direct** (Task 20). `STATE` rows come from OpenStreetMap and MDC; the credits go by row id, and an MDC row's map link must never reach a Directions button. `seo-check` case 14 requires the OpenStreetMap credit exactly where an `osm:` row is listed, case 23 the same for MDC (the seed has a User-added `STATE` row in Rhode Island that must get neither; it can't tell a hard-coded Missouri from the row rule, because MDC's data is all in Missouri), and case 24 compares every row's Directions link on all 51 state pages, plus Amidon's card in the Finder.
 
 Task 15's review focus (Help) is in this file's history (PR #63). Task 14's review focus (saved filters) is in this file's history (PR #62). Task 11's review focus (the header) is in this file's history (PR #50).
 
@@ -6440,6 +6442,162 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
 
 ---
 
+## Task 20: Conservation areas on About, Help and the state pages (MDC design, Part A)
+
+> Added 2026-12-15 (spec `docs/superpowers/specs/2026-12-13-mdc-name-search-suggestions-design.md`, Part A, "State page wording" and "Part A's frontend"; spec 1 Fixes #14). Task 18 is done and merged, and the database half (`0029`, `0030`, `mdc-sync`) is live. Frontend only. Missouri's 234 conservation areas are `STATE` rows with ids starting `mdc:`, so "state parks" no longer describes what `STATE` covers. This task changes those words, credits the Missouri Department of Conservation (MDC) where its data shows, and makes an MDC row's **Directions** give directions. **Run this task with `doloop.sh` only, never `chain.sh`:** merging to `main` deploys to production.
+
+**Files:** Modify: `src/app/core/services/campgrounds.service.ts`, `src/app/features/about/about.component.html`, `src/app/features/help/help.component.html`, `src/app/features/state/state-page.component.html`, `src/app/features/state/state-page.component.ts`, `src/app/features/state/state-pages.service.ts`. No other file.
+
+**Interfaces:** Consumes: `toCampground` (Task 5), `AGENCY_NAMES`, `PHRASES` and `PLACES` (Task 18), the state page's `section`s and `.credits` (Task 18), About's story and credit (Tasks 13, 17), Help's AGENCY step (Task 15), and the dev seed's `mdc:8426` Amidon row (`ralphloop/seed-mdc.sql`). Produces: no new exports.
+
+**Why each piece:**
+- **An MDC row's own link is an area map, not directions.** MDC's `Map_Link` opens a page offering a PDF. Dropping it in `toCampground` makes every screen (Finder, Favorites, Trips, state pages) fall back to Google Maps at the campground's point, as OSM and most RIDB rows already do. The area map is still one click away on MDC's own page (**Visit website**).
+- **The credits follow the rows, not the agency.** `STATE` rows now come from two sources. A state page credits OpenStreetMap when it lists an `osm:` row and MDC when it lists an `mdc:` row. Missouri shows both.
+
+- [ ] **Step 1: The words, the credits and the directions.**
+  1. In `src/app/core/services/campgrounds.service.ts`, replace:
+     ```ts
+         directionsUrl: row.directions_url,
+     ```
+     with:
+     ```ts
+         // An MDC row's link is the area's map, not directions: without it, Directions opens Google Maps.
+         directionsUrl: row.id.startsWith('mdc:') ? '' : row.directions_url,
+     ```
+  2. In `src/app/features/state/state-pages.service.ts`, replace:
+     ```ts
+       STATE: 'State parks & forests',
+     ```
+     with:
+     ```ts
+       STATE: 'State parks, forests & conservation areas',
+     ```
+     then replace:
+     ```ts
+       STATE: (n) => `${n} state park${n === 1 ? '' : 's'}`,
+     ```
+     with:
+     ```ts
+       STATE: (n) => `${n} on state lands`,
+     ```
+     then replace:
+     ```ts
+       STATE: 'state parks',
+     ```
+     with:
+     ```ts
+       STATE: 'state lands',
+     ```
+  3. In `src/app/features/state/state-page.component.ts`, replace:
+     ```ts
+       protected readonly hasStateRows = computed(() => this.page().campgrounds.some((c) => c.agency === 'STATE'));
+     ```
+     with:
+     ```ts
+       /** Which sources to credit: State campgrounds come from OpenStreetMap and, in Missouri, from MDC too. */
+       protected readonly hasOsmRows = computed(() => this.page().campgrounds.some((c) => c.id.startsWith('osm:')));
+       protected readonly hasMdcRows = computed(() => this.page().campgrounds.some((c) => c.id.startsWith('mdc:')));
+     ```
+  4. In `src/app/features/state/state-page.component.html`, replace:
+     ```html
+       @if (hasStateRows()) {
+         <p class="credits">
+           State campground data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors,
+           available under the Open Database License.
+         </p>
+       }
+     ```
+     with:
+     ```html
+       @if (hasOsmRows()) {
+         <p class="credits">
+           State campground data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors,
+           available under the Open Database License.
+         </p>
+       }
+       @if (hasMdcRows()) {
+         <p class="credits">
+           Missouri conservation area data from the <a href="https://mdc.mo.gov/">Missouri Department of Conservation</a>.
+         </p>
+       }
+     ```
+  5. In `src/app/features/about/about.component.html`, replace:
+     ```html
+         Fish &amp; Wildlife Service, plus state parks and state forests in every state. Listings refresh regularly, and if
+         a campground drops out of the source data it's marked “No longer listed” instead of disappearing from your
+         trips.
+     ```
+     with:
+     ```html
+         Fish &amp; Wildlife Service, plus state parks and state forests in every state and Missouri's conservation areas.
+         Listings refresh regularly, and if a campground drops out of the source data it's marked “No longer listed”
+         instead of disappearing from your trips.
+     ```
+     then replace:
+     ```html
+         available under the Open Database License.
+       </p>
+     </section>
+     ```
+     with (a section of its own: `.contact` lays its children out in a row, so a second paragraph in the same section would sit beside the first):
+     ```html
+         available under the Open Database License.
+       </p>
+     </section>
+     <section class="contact credits">
+       <p>
+         Missouri conservation area data from the <a href="https://mdc.mo.gov/">Missouri Department of Conservation</a>.
+       </p>
+     </section>
+     ```
+  6. In `src/app/features/help/help.component.html`, replace `<strong>STATE</strong> (state parks and state forests)` with `<strong>STATE</strong> (state parks, state forests and conservation areas)`. It's in the first step under "Narrow the list"; nothing else on that line changes.
+
+- [ ] **Step 2: Verify.**
+  ```bash
+  npx ng lint
+  # expect: "All files pass linting."
+  rm -rf dist && for i in 1 2 3; do npx ng build --configuration production,local && break; echo "build failed (try $i)"; sleep 20; done
+  # expect: "Application bundle generation complete" and "Prerendered 54 static routes." within three tries, no errors (the existing warnings are fine: the initial budget, and "Module 'leaflet' … is not ESM" twice; "Inlining of fonts failed" is a network blip, retried)
+  node ralphloop/seo-check.mjs dist/campsite-finder/browser 20; echo "exit $?"
+  # expect: 24 lines starting PASS, then "SEO CHECK (task 20) PASSED: all 24.", then "exit 0" (on "exit 2", run it once more)
+  node ralphloop/header-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "HEADER CHECK PASSED: 7 of 7.", then "exit 0"
+  node ralphloop/help-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "HELP CHECK PASSED: all 7.", then "exit 0" (on "exit 2", run it once more)
+  node ralphloop/saved-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "SAVED CHECK PASSED: all 7.", then "exit 0" (on "exit 2", run it once more)
+  node ralphloop/state-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "STATE CHECK PASSED: all 8.", then "exit 0" (on "exit 2", run it once more)
+  node ralphloop/map-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "MAP CHECK PASSED: 6 of 6.", then "exit 0" (on "exit 2", run it once more)
+  node ralphloop/scroll-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "SCROLL CHECK PASSED: 5 of 5.", then "exit 0" (on a lone FAIL 3 run it once more; FAIL twice in a row is BLOCKED)
+  MB=$(git merge-base main HEAD) || { echo "BLOCKED: no merge base with main"; exit 1; }
+  git diff --name-only "$MB" -- . ':(exclude)ralphloop/task.md' ':(exclude)ralphloop/activity.md' | sort
+  # expect exactly these 6 lines:
+  #   src/app/core/services/campgrounds.service.ts
+  #   src/app/features/about/about.component.html
+  #   src/app/features/help/help.component.html
+  #   src/app/features/state/state-page.component.html
+  #   src/app/features/state/state-page.component.ts
+  #   src/app/features/state/state-pages.service.ts
+  git status --porcelain -- . ':(exclude)ralphloop/task.md' ':(exclude)ralphloop/activity.md'
+  # expect: nothing
+  bash ralphloop/app-check.sh
+  # expect: ends with "CONSOLE CHECK PASSED" (on a lone net::ERR_NETWORK_CHANGED, run it once more)
+  ```
+  Re-read the spec's "State page wording", and run `style-task.md`'s self-check.
+
+- [ ] **Step 3: Commit.** `git commit -m "Task 20: conservation areas on About, Help and the state pages (MDC design, Part A)"`
+
+**QC (for Shawn, in the browser; the Vercel preview shows production's data):**
+- `/campgrounds/missouri`: the intro says "… on state lands", "By who runs them" says "State parks, forests & conservation areas", the list includes Amidon Memorial Conservation Area, and the bottom credits both OpenStreetMap and the Missouri Department of Conservation.
+- Another state (Utah): the same new words, and only the OpenStreetMap credit.
+- Search near Amidon in the Finder and open its card: **Directions** opens Google Maps to the area, and **Visit website** opens MDC's page.
+- About Us mentions Missouri's conservation areas, and its last line credits MDC, below the OpenStreetMap credit, on a phone and on a wide screen. Help's STATE button says "state parks, state forests and conservation areas".
+
+---
+
 ## Out of Scope (this plan)
 
 - V1.1's own Supabase cloud project, its Vercel site, and production settings (by hand, later, when V1.1 is ready).
@@ -6447,6 +6605,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
 - Any change to the database, edge functions or their tests.
 - V1.2 ideas: showing campground attributes to users, moderator powers, and a dark palette.
 - Tasks 16–18 leave out: the domain move, Search Console, Bing and analytics (by hand, others and Shawn; design §5.1, §5.7); the real share image (others; Lisa's placeholder ships in `public/`); national park pages (February) and state + agency pages (design non-goals); hydration; rebuilding after each OpenStreetMap sync; and any database change.
+- Task 20 leaves out: name search and Suggestions (the MDC design's Parts B and C, their own plans), an MDC-only filter or badge, showing the area's regulations link, county or number of spots as their own fields, the home page's words, and every database or edge-function change.
 - Task 19 leaves out: the search title "Campground Finder: …", Help's other mentions of the Finder, Favorites' empty text, the state pages' "Open <State> in the finder" and the code names (Shawn, 2026-12-07).
 - Task 15 leaves out: screenshots, search, videos, interactive tours, tips that pop up on other pages, and help text inside other pages (design non-goals).
 - Task 14 leaves out: sharing saved filters, alerts, a default filter on open, renaming, reordering, saving a location or map position, an advanced search page with OR between filter sets (design non-goals), and every database change (hand-written, `0028`, PR #61).
@@ -6458,6 +6617,16 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
 ---
 
 ## Self-Review Notes
+
+Task 20 (Lisa, 2026-12-15; ralph-architect; decisions in `docs/superpowers/reviews/2026-12-15-architect-decisions.md`):
+- **The plan's own text was built and judged.** A script read Step 1's replacements out of this file and applied them to `main` `9c4c1ac` on a throwaway stack on Ralph (`cs-a20`, ports 55390–55399, migrations through `0030`, this PR's seed). Each old text occurred exactly once. Hashes (sha256, first 12): `campgrounds.service.ts` e923f94ea499; `about.component.html` bcf78a9d0557; `help.component.html` 7cea6d8c055d; `state-page.component.html` 2d6e6e4a52ce; `state-page.component.ts` 030081b8a003; `state-pages.service.ts` 72d60e58d809.
+- **Green:** lint clean; "Prerendered 54 static routes."; seo 24 of 24; header 7, help 7, saved 7, state 8, map 6, scroll 5; `app-check.sh` passes (16 loads).
+- **Red on today's code:** `seo-check 20` fails cases 6, 11, 14, 22, 23 and 24, and `seo-check 18` still passes all 21.
+- **Thirteen break-tests, each change alone, each failing only the case named:** the old intro phrase, the old description place and the old Help words → 22; the old label → 11; the MDC credit on every state, missing from Missouri, broken on About, chosen by agency, or beside the OpenStreetMap credit on About → 23; no OpenStreetMap credit in Missouri, or that credit chosen by agency → 14; MDC's map link back in Directions, and every row's own link dropped → 24.
+- **Plan-adversary round 1** (`docs/superpowers/reviews/2026-12-15-plan-adversary-r1.md`): 0 High, 1 Med, 3 Low, all fixed. About's two credits sat side by side (now two sections, measured by case 23); no seeded state separated "credit by row" from the old agency rule (now a User-added row in Rhode Island); Review Focus 7 and 9 now name Task 20; and the last task's section ran to the end of the file, so the ratifier would have read these notes (`loop-lib.sh`, `doloop.sh`). Known limit: a credit hard-coded to Missouri passes, since all of MDC's data is there.
+- **Faults found in the check, not the task:** case 23 wanted a full stop right after a link, where the tag-stripping leaves a space; and no seeded state named "state lands" in its description, so `seed-osm.sql` gained a sample state park in Delaware.
+- **Loop tests on Ralph:** 548 passed, 0 failed. The new section-end test fails on the old `loop-lib.sh`.
+- **This PR's check and seed files:** `ralphloop/seo-check.mjs` c44c08c859bb; `ralphloop/seed-osm.sql` e7672e9b54bb.
 
 Tasks 16–19 (Lisa, 2026-12-05; Task 19 added 2026-12-07; ralph-architect; decisions in `docs/superpowers/reviews/2026-12-05-architect-decisions.md`):
 - **Every file was built and judged before it went in here.** A throwaway stack on Ralph (`cs-seo`, ports 55340–55349, from `main` `174e53e`'s migrations, dev seed) and a scratch clone held four branches: `main` plus this PR's check files, then Task 16, Task 17 and Task 18, each applied on top of the one before.

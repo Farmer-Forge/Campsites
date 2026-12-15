@@ -84,6 +84,31 @@ test_first_unchecked_title() {
     assert_eq "empty when nothing unchecked" "$(first_unchecked_title "$f" 1)" ""
 }
 
+# The last task's section ends at the plan's next "## " heading, so ratify never
+# gets the Self-Review Notes; a "## " line inside a code fence doesn't end it.
+test_last_task_section_stops_at_next_heading() {
+    local f; f=$(mktemp)
+    cat > "$f" <<'EOT'
+# Plan
+## Task 1: First
+- [x] **Step 1: Done**
+## Task 2: Last
+```markdown
+## A heading quoted in a fence
+```
+- [ ] **Step 1: Real**
+
+## Out of Scope
+- nothing
+## Self-Review Notes
+- [ ] not a step
+EOT
+    assert_eq "a task still ends at the next task" "$(task_section_range "$f" 1)" "2 3"
+    assert_eq "the last task ends at the next heading, not at one in a fence" "$(task_section_range "$f" 2)" "4 9"
+    assert_eq "a box after the last task isn't its step" "$(count_unchecked "$f" 2)" "1"
+    assert_eq "nor a step of the plan" "$(count_unchecked_all "$f")" "1"
+}
+
 test_classify_call() {
     assert_eq "clean result is success" "$(classify_call "$(call_log "$EV_ALLOWED" "$RES_OK")" 0)" success
     assert_eq "rejected event + error is usage_limit" "$(classify_call "$(call_log "$EV_REJECTED" "$RES_429_LIMIT")" 1)" usage_limit
