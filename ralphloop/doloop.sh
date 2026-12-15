@@ -169,19 +169,13 @@ find_current_task() {
     if [ -z "$heading_lines" ]; then
         return 1
     fi
-    local lines_arr=($heading_lines)
-    local total=${#lines_arr[@]}
-    local file_len
-    file_len=$(wc -l < "$TASK_FILE")
-
-    local i start end
-    for ((i = 0; i < total; i++)); do
-        start=${lines_arr[i]}
-        if (( i + 1 < total )); then
-            end=$(( lines_arr[i+1] - 1 ))
-        else
-            end=$file_len
-        fi
+    local start end range heading_line task_num task_name
+    for start in $heading_lines; do
+        heading_line=$(sed -n "${start}p" "$TASK_FILE")
+        task_num=$(echo "$heading_line" | sed -E 's/^## Task ([0-9]+):.*/\1/')
+        # The same end of section as every other reader of task.md (loop-lib.sh).
+        range=$(task_section_range "$TASK_FILE" "$task_num") || continue
+        end=${range#* }
         # grep -c, not -q: -q exits the moment it sees the first match,
         # which under `set -o pipefail` can SIGPIPE the still-writing `sed`
         # before it finishes — pipefail then reports sed's non-zero (from
@@ -194,9 +188,6 @@ find_current_task() {
         # inside code fences.
         match_count=$(count_unchecked_lines "$TASK_FILE" "$start" "$end")
         if [ "${match_count:-0}" -gt 0 ]; then
-            local heading_line task_num task_name
-            heading_line=$(sed -n "${start}p" "$TASK_FILE")
-            task_num=$(echo "$heading_line" | sed -E 's/^## Task ([0-9]+):.*/\1/')
             task_name=$(echo "$heading_line" | sed -E 's/^## Task [0-9]+: (.*)$/\1/')
             printf '%s\t%s\t%s\n' "$start" "$task_num" "$task_name"
             return 0

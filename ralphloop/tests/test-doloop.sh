@@ -87,6 +87,20 @@ test_loop_happy_path() {
     assert_contains "prompt numbers the call" "$(prompt 1)" "## Task 2, call 1"
 }
 
+test_loop_ignores_a_box_after_the_last_task() {
+    sandbox '# Practice plan
+## Task 1: Already provisioned
+- [x] **Step 1: Done by hand**
+## Task 2: Practice task
+- [x] **Step 1: Done**
+## Out of Scope
+- [ ] not a step'
+    run_loop tick
+    assert_eq "exits 0" "$RC" 0
+    assert_contains "nothing to do" "$OUT" "nothing to do"
+    assert_eq "no worker call" "$(exists "$SB/prompts/prompt-1.txt")" no
+}
+
 test_loop_double_tick() {
     sandbox; run_loop tick2 tick
     assert_eq "exits 0" "$RC" 0

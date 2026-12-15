@@ -77,7 +77,8 @@
 //      design's rules give for its counts ("<n> on state lands", "state lands"). Help's STATE words
 //      (raw) are "(state parks, state forests and conservation areas)".
 //  23. The Missouri Department of Conservation credit, linking to https://mdc.mo.gov/, is on About and
-//      on a state's page exactly when it lists an mdc: row.
+//      on a state's page exactly when it lists an mdc: row. On About, at 390px and 1280px, it sits
+//      below the OpenStreetMap credit, not beside it.
 //  24. Directions: on every state's page, an mdc: row's link is Google Maps to its own point (MDC's
 //      link is an area map, not directions); every other row's is its own link, or Google Maps when
 //      it has none. In the browser, Amidon's card in the Finder has the same Google Maps link, and
@@ -550,6 +551,18 @@ try {
   if (done(20)) {
     const amidon = results.rows.MO.find((r) => r.id === AMIDON);
     if (!amidon) throw new Error(`the dev seed has no ${AMIDON} (run seed-dev.sh)`);
+    results.aboutCredits = {};
+    for (const viewport of [PHONE, WIDE]) {
+      const c = await newContext(browser, viewport);
+      const about = await open(c, base, '/about', `case23 about ${viewport.width}`);
+      results.aboutCredits[viewport.width] = await about.evaluate(() => {
+        const box = (href) => document.querySelector(`.credits a[href="${href}"]`)?.closest('p')?.getBoundingClientRect();
+        const osm = box('https://www.openstreetmap.org/copyright');
+        const mdc = box('https://mdc.mo.gov/');
+        return osm && mdc ? { osmBottom: Math.round(osm.bottom), mdcTop: Math.round(mdc.top) } : null;
+      });
+      await c.close();
+    }
     const phone = await newContext(browser, PHONE);
     results.moPhone = await (await open(phone, base, '/campgrounds/missouri', 'case24 missouri 390')).evaluate(SIDEWAYS);
     await phone.close();
@@ -814,7 +827,7 @@ if (done(18)) {
       const has = results.rows[s.code].some((r) => (done(20) ? r.id.startsWith('osm:') : r.agency === 'STATE'));
       withState += has ? 1 : 0;
       const credit = text(bodyOf(raw[`/campgrounds/${s.slug}`].html)).includes('State campground data © OpenStreetMap contributors');
-      if (has !== credit) bad.push(`${s.slug}: ${has ? 'State campgrounds, no credit' : 'credit without State campgrounds'}`);
+      if (has !== credit) bad.push(`${s.slug}: ${has ? 'State campgrounds, no credit' : 'credit without State campgrounds from OpenStreetMap'}`);
     }
     if (withState === 0) bad.push('no state has a State campground in the data, so the credit was never seen (is the dev seed loaded?)');
     judge(14, 'OpenStreetMap credit', bad);
@@ -917,6 +930,8 @@ if (done(20)) {
     const bad = [];
     const credited = (h) => text(bodyOf(h)).includes(MDC_CREDIT) && links(bodyOf(h)).some((l) => same(l, MDC_LINK));
     if (!credited(raw['/about'].html)) bad.push('About: no MDC credit with its link');
+    for (const [w, r] of Object.entries(results.aboutCredits))
+      if (!r || r.mdcTop < r.osmBottom) bad.push(`About at ${w}px: the MDC credit isn't below the OpenStreetMap credit ${JSON.stringify(r)}`);
     let withMdc = 0;
     for (const s of STATES) {
       const has = results.rows[s.code].some((r) => r.id.startsWith('mdc:'));

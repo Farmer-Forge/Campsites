@@ -7,7 +7,7 @@
 # 0024 triggers as they're seeded. Then runs ralphloop/seed-dev.sql (the dev admin) and then, if they exist,
 # ralphloop/seed-app.sql (the campground reference data), ralphloop/seed-sample.sql
 # (fake users and their favorites and trips, for reviewers) and ralphloop/seed-osm.sql
-# (three sample State campgrounds, one retired) and ralphloop/seed-mdc.sql (one real
+# (made-up State campgrounds, listed at its top) and ralphloop/seed-mdc.sql (one real
 # MDC conservation area, Amidon), through the worker
 # image's psql, since ralph's host has no psql of its own. The dev login it
 # guarantees is admin@campsites.test / campsites-admin.

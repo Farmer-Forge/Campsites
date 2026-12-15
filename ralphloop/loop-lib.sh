@@ -11,12 +11,23 @@
 
 # task_section_range <task_file> <task_num>
 # Prints "<start> <end>": from the "## Task <num>:" heading to the line before
-# the next "## Task N:" heading (or end of file). Returns 1 if there's no such task.
+# the next "## " heading outside a code fence (or end of file). Returns 1 if
+# there's no such task. Any "## " heading ends it, not only a task's: the last
+# task's section used to run on through the plan's Self-Review Notes, so the
+# ratifier was handed the architect's own claims (2026-12-15).
 task_section_range() {
     local file="$1" num="$2" start end
     start=$(grep -n "^## Task ${num}:" "$file" | head -n 1 | cut -d: -f1 || true)
     [ -n "$start" ] || return 1
-    end=$(awk -v s="$start" 'NR > s && /^## Task [0-9]+:/ { print NR - 1; exit }' "$file")
+    end=$(awk -v s="$start" '
+        NR <= s { next }
+        /^[ \t]*(```|~~~)/ {
+            m = substr($0, match($0, /(```|~~~)/), 3)
+            if (fence == "") fence = m; else if (m == fence) fence = ""
+            next
+        }
+        fence == "" && /^## / { print NR - 1; exit }
+    ' "$file")
     [ -n "$end" ] || end=$(wc -l < "$file")
     echo "$start $end"
 }
@@ -65,9 +76,15 @@ count_unchecked_lines() {
     sed -n "${2},${3}p" "$1" | strip_fenced | grep -c '^- \[ \]' || true
 }
 
-# count_unchecked_all <task_file> — "- [ ]" steps left anywhere in the plan.
+# count_unchecked_all <task_file> — "- [ ]" steps left in all the plan's tasks.
+# A box outside every task (say, under Out of Scope) isn't a step, so chain.sh
+# and doloop.sh agree on when the plan is finished.
 count_unchecked_all() {
-    strip_fenced < "$1" | grep -c '^- \[ \]' || true
+    local num total=0
+    for num in $(grep '^## Task [0-9]\+:' "$1" | sed -E 's/^## Task ([0-9]+):.*/\1/'); do
+        total=$(( total + $(count_unchecked "$1" "$num") ))
+    done
+    echo "$total"
 }
 
 # count_unchecked <task_file> <task_num> — "- [ ]" steps left in that task.

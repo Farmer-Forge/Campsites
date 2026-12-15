@@ -32,7 +32,7 @@ Marketing also wants the app on its new brand domain, `campsites.forgeoutdoors.a
 - The finder, Favorites, Trips, sign-in or Admin behaving any differently than they do today.
 - Signed-in users losing anything beyond one extra sign-in after the domain move.
 - State pages that differ only by state name. Each must carry its real counts and real campground list.
-- Any page that shows State campground data without the OpenStreetMap (ODbL) credit.
+- Any page that shows OpenStreetMap's State campground data without the OpenStreetMap (ODbL) credit.
 - Building search-engine features into pages that need a signed-in user.
 
 ## 3. Approaches considered
@@ -97,7 +97,7 @@ Marketing also wants the app on its new brand domain, `campsites.forgeoutdoors.a
   - The full campground list, sorted by name. Each row shows the name and agency, with the reservation or website link where `reservation_url` exists and a directions link built from the coordinates, as the detail panel already does.
   - Links to neighbouring states.
   - An **"Open in the finder"** button.
-  - The OSM credit whenever the page lists any State campground.
+  - The OSM credit whenever the page lists a State campground from OpenStreetMap (an `osm:` row; see the 2026-12-15 amendment).
   - The map is browser-only (5.2).
 - **"Open in the finder"** links to `/?state={code}`, and the finder applies that as its Where filter on load. **This is new finder behaviour.** It's the only change to the finder beyond the guards and the home content. Lisa's call: only `state` is supported now. **Amended 2026-12-06 (Shawn, plan review F2–F3):** the link shows every campground in that state at once, from the middle of the state, so it needs no location. Filters restored from an earlier visit don't apply, and `?state` leaves the address once read (any value). **Amended 2026-12-08 (Lisa, code review):** a visitor who already allows location searches from where they are; only visitors who haven't allowed it search from the middle of the state, so the state's middle is never saved as a visitor's location.
 - **JSON-LD:** an `ItemList` of `Campground` (name, geo, state, url = the reservation link or the state page).

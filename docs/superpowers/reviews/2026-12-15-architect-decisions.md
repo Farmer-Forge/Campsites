@@ -24,4 +24,4 @@ D7: **The long agency label also appears as the tag on each state-run row** of a
 
 ## To know before the merges (Shawn's go)
 
-**Merging this plan's PR rebuilds the site too.** The Missouri page will then list the conservation areas with the old words ("… state parks") and only the OpenStreetMap credit, until Task 20 merges. Nothing breaks. Keep the two merges close together.
+**The live Missouri page needs Task 20 already.** Checked 2026-12-15: it lists all 234 conservation areas, counts them as "324 state parks", and credits only OpenStreetMap. Merging this plan's PR rebuilds the site but doesn't change that; Task 20's merge does. Keep the two merges close together.
