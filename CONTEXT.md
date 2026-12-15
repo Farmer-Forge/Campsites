@@ -11,16 +11,24 @@ A place to camp, from one Source, at one Location.
 _Avoid_: site, campsite (a campsite is a pitch inside a Campground), facility
 
 **Source**:
-The public feed a Campground comes from (NPS, RIDB or OSM).
+The public feed a Campground comes from (NPS, RIDB, OSM or MDC).
 _Avoid_: provider, origin, agency (an agency is who manages the land)
 
 **State-run campground**:
-A Campground run by a state agency (a state park, state forest or state recreation area). They come from OSM, with the agency `STATE`.
+A Campground run by a state agency (a state park, state forest, state recreation area or Conservation area). They come from OSM or MDC, with the agency `STATE`.
 _Avoid_: state campground (ambiguous with a Campground's State), state park (not every one is a park)
 
 **Retired campground**:
-A Campground its Source no longer lists, or that turned out to be a duplicate or not state-run. Hidden from search, kept in favorites and trips. Only OSM campgrounds are retired, and none is ever deleted.
+A Campground its Source no longer lists, or that turned out to be a duplicate or not state-run. Hidden from search, kept in favorites and trips. Only OSM and MDC campgrounds are retired, and none is ever deleted.
 _Avoid_: deleted, removed, inactive, closed (a retired campground may still be open; OSM just no longer lists it)
+
+**Conservation area**:
+A tract of land the Missouri Department of Conservation (MDC) owns and manages for the public. One Conservation area with camping is one Campground.
+_Avoid_: CA (in prose), MDC area, wildlife area
+
+**Camping point**:
+One place MDC marks for camping inside a Conservation area. A Conservation area has one or more; they're not Campgrounds.
+_Avoid_: campsite, camping site, spot
 
 **Saved filter**:
 A named set of Finder filters (agencies, Where, Park, Miles) a user keeps on their account and applies in one click. It holds no location: "near me" is wherever you are.

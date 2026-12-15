@@ -62,6 +62,8 @@ const KEY = `sb-${new URL(API).hostname.split('.')[0]}-auth-token`;
 const FINDER_KEY = 'campsite-finder.finder';
 const MO_A = 'osm:node/900000005';
 const MO_B = 'osm:node/900000006';
+/** The Missouri State campgrounds the saved filter should show (set once the search is read). */
+let moStateIds = [];
 const SAVED_NAME = 'NSR + MO state parks';
 const NO_PARK_LABEL = 'Not in a national park';
 const NOTICE = 'Park filter shows NPS campgrounds only';
@@ -243,7 +245,12 @@ try {
   });
   const ozar = want.filter((r) => r.park_code === 'ozar');
   if (ozar.length === 0) throw new Error('the dev seed has no Ozark (ozar) campgrounds');
-  if (want.length !== ozar.length + 2) throw new Error(`the search gives ${want.length} rows for the saved filter, expected Ozark's ${ozar.length} + 2 (is 0028 applied?)`);
+  // The Missouri State campgrounds outside a national park: seed-osm's two samples, plus any
+  // other State rows the dev seed holds (seed-mdc.sql's MDC conservation area, 2026-12-14).
+  moStateIds = want.filter((r) => r.agency === 'STATE').map((r) => r.id);
+  if (!moStateIds.includes(MO_A) || !moStateIds.includes(MO_B) || want.length !== ozar.length + moStateIds.length) {
+    throw new Error(`the search gives ${want.length} rows for the saved filter, expected Ozark's ${ozar.length} + ${moStateIds.length} State, including the 2 samples (is 0028 applied?)`);
+  }
   await cleanup(camper);
 
   // Case 1: the Park filter, signed out.
@@ -430,8 +437,8 @@ const names = (m) => (m?.items ?? []).map((i) => i.text);
   else if (!applied) bad.push('applying the saved filter showed nothing');
   else {
     const ids = applied.cards.map((c) => c.id).sort();
-    const want = [...ozarIds, MO_A, MO_B].sort();
-    if (JSON.stringify(ids) !== JSON.stringify(want)) bad.push(`the list has ${ids.length} campgrounds, want ${want.length} (Ozark's ${ozarIds.length} + the 2 Missouri State samples)`);
+    const want = [...ozarIds, ...moStateIds].sort();
+    if (JSON.stringify(ids) !== JSON.stringify(want)) bad.push(`the list has ${ids.length} campgrounds, want ${want.length} (Ozark's ${ozarIds.length} + the ${moStateIds.length} Missouri State campgrounds)`);
     if (!after?.allInView) bad.push(`not every result is on the map after applying (${JSON.stringify(after)})`);
     if (!(after?.lat > 35.5 && after?.lat < 38.5 && after?.lng > -93 && after?.lng < -90)) bad.push(`the map isn't over the Ozarks: ${JSON.stringify({ lat: after?.lat, lng: after?.lng })}`);
     if (before && after && Math.abs(before.lat - after.lat) < 0.5) bad.push('the map did not move to the results');
