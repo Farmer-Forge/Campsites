@@ -177,7 +177,7 @@ If Supabase's runtime can't reach `gisblue.mdc.mo.gov` (`osm-sync` hit a User-Ag
 
 ---
 
-### Part B: Name search (migration `0030_campground_name_search.sql`)
+### Part B: Name search (migration `0031_campground_name_search.sql`; renumbered 2026-12-14, `0030` went to the MDC sweep fix)
 
 - **Index:** a GIN trigram index on `normalize_campground_name(name)`. The function is `immutable`, and `pg_trgm` is already in `extensions`.
 - **Grant:** `execute` on `normalize_campground_name` to `anon, authenticated` (today it's `service_role` only). It's a pure function.
@@ -209,7 +209,7 @@ If Supabase's runtime can't reach `gisblue.mdc.mo.gov` (`osm-sync` hit a User-Ag
 
 ---
 
-### Part C: Suggestions (migration `0031_campground_suggestions.sql`)
+### Part C: Suggestions (migration `0032_campground_suggestions.sql`)
 
 **The table `campground_suggestions`:**
 
