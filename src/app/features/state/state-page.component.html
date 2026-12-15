@@ -69,10 +69,15 @@
     </section>
   }
 
-  @if (hasStateRows()) {
+  @if (hasOsmRows()) {
     <p class="credits">
       State campground data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors,
       available under the Open Database License.
+    </p>
+  }
+  @if (hasMdcRows()) {
+    <p class="credits">
+      Missouri conservation area data from the <a href="https://mdc.mo.gov/">Missouri Department of Conservation</a>.
     </p>
   }
 </article>

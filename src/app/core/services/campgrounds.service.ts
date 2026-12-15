@@ -23,7 +23,8 @@ function toCampground(row: any): Campground {
     amenities: row.amenities ?? {},
     fees: row.fees ?? [],
     reservationUrl: row.reservation_url,
-    directionsUrl: row.directions_url,
+    // An MDC row's link is the area's map, not directions: without it, Directions opens Google Maps.
+    directionsUrl: row.id.startsWith('mdc:') ? '' : row.directions_url,
     images: row.images ?? [],
     contact: row.contact,
     distanceMeters: row.distance_m ?? 0,

@@ -483,3 +483,7 @@ For the person merging:
 - The design's launch checks (§8) are for Lisa after the merge.
 
 RATIFIED: Task 18
+
+## Task 20, call 1
+- Step 1: applied all six edits (MDC directions dropped in toCampground, state words, OSM/MDC credits on state pages, About story and credit section, Help STATE line).
+- Verified: ng lint clean; app-check.sh CONSOLE CHECK PASSED. Full checks are Step 2.

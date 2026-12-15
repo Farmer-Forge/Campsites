@@ -54,7 +54,9 @@ export class StatePageComponent {
       .campgrounds.filter(hasLocation)
       .map((c) => forMap(c, this.page().state.code)),
   );
-  protected readonly hasStateRows = computed(() => this.page().campgrounds.some((c) => c.agency === 'STATE'));
+  /** Which sources to credit: State campgrounds come from OpenStreetMap and, in Missouri, from MDC too. */
+  protected readonly hasOsmRows = computed(() => this.page().campgrounds.some((c) => c.id.startsWith('osm:')));
+  protected readonly hasMdcRows = computed(() => this.page().campgrounds.some((c) => c.id.startsWith('mdc:')));
 
   constructor() {
     // Search engines read the list as JSON-LD too; the prerendered page carries it, and the app keeps it current.
