@@ -6454,7 +6454,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
 - **An MDC row's own link is an area map, not directions.** MDC's `Map_Link` opens a page offering a PDF. Dropping it in `toCampground` makes every screen (Finder, Favorites, Trips, state pages) fall back to Google Maps at the campground's point, as OSM and most RIDB rows already do. The area map is still one click away on MDC's own page (**Visit website**).
 - **The credits follow the rows, not the agency.** `STATE` rows now come from two sources. A state page credits OpenStreetMap when it lists an `osm:` row and MDC when it lists an `mdc:` row. Missouri shows both.
 
-- [ ] **Step 1: The words, the credits and the directions.**
+- [x] **Step 1: The words, the credits and the directions.**
   1. In `src/app/core/services/campgrounds.service.ts`, replace:
      ```ts
          directionsUrl: row.directions_url,
@@ -6552,7 +6552,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
      ```
   6. In `src/app/features/help/help.component.html`, replace `<strong>STATE</strong> (state parks and state forests)` with `<strong>STATE</strong> (state parks, state forests and conservation areas)`. It's in the first step under "Narrow the list"; nothing else on that line changes.
 
-- [ ] **Step 2: Verify.**
+- [x] **Step 2: Verify.**
   ```bash
   npx ng lint
   # expect: "All files pass linting."
@@ -6588,7 +6588,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
   ```
   Re-read the spec's "State page wording", and run `style-task.md`'s self-check.
 
-- [ ] **Step 3: Commit.** `git commit -m "Task 20: conservation areas on About, Help and the state pages (MDC design, Part A)"`
+- [x] **Step 3: Commit.** `git commit -m "Task 20: conservation areas on About, Help and the state pages (MDC design, Part A)"`
 
 **QC (for Shawn, in the browser; the Vercel preview shows production's data):**
 - `/campgrounds/missouri`: the intro says "… on state lands", "By who runs them" says "State parks, forests & conservation areas", the list includes Amidon Memorial Conservation Area, and the bottom credits both OpenStreetMap and the Missouri Department of Conservation.

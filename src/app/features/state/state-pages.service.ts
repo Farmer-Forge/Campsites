@@ -15,14 +15,14 @@ export const AGENCY_NAMES: Record<string, string> = {
   BLM: 'Bureau of Land Management',
   USACE: 'Army Corps of Engineers',
   FWS: 'Fish & Wildlife Service',
-  STATE: 'State parks & forests',
+  STATE: 'State parks, forests & conservation areas',
 };
 
 /** The intro sentence's pieces ("217 in national forests") and the description's places. */
 const PHRASES: Record<string, (n: number) => string> = {
   USFS: (n) => `${n} in national forests`,
   BLM: (n) => `${n} on BLM land`,
-  STATE: (n) => `${n} state park${n === 1 ? '' : 's'}`,
+  STATE: (n) => `${n} on state lands`,
   NPS: (n) => `${n} in national parks`,
   USACE: (n) => `${n} at Army Corps lakes`,
   FWS: (n) => `${n} on wildlife refuges`,
@@ -30,7 +30,7 @@ const PHRASES: Record<string, (n: number) => string> = {
 const PLACES: Record<string, string> = {
   USFS: 'national forests',
   BLM: 'BLM land',
-  STATE: 'state parks',
+  STATE: 'state lands',
   NPS: 'national parks',
   USACE: 'Army Corps lakes',
   FWS: 'wildlife refuges',
