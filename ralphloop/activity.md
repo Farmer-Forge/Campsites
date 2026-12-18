@@ -559,3 +559,18 @@ CONSOLE CHECK FAILED: 4 problem(s) on 16 page load(s):
 - Step 3: Commit. Checkpoint commits already hold all Task 21 files (`git log main..HEAD --stat`); tree clean, nothing to commit. Ticked.
 
 TASK 21 COMPLETE
+
+## Task 21, ratify
+What I ran (on this branch, in this checkout): every Step 2 Verify command, as written. `npx ng lint` gave "All files pass linting." `rm -rf dist` then `ng build -c production,local` gave "Prerendered 55 static routes." and "Application bundle generation complete". seo-check 21: "SEO CHECK (task 21) PASSED: all 27." help-check: all 7. header-check: 7 of 7. saved-check: all 7. state-check: all 8. map-check: 6 of 6. scroll-check: 5 of 5. Every one exited 0. The whole-tree diff against the merge base lists exactly the 12 planned files, and `git status` (outside task.md and activity.md) is clean. `bash ralphloop/app-check.sh` ended with "CONSOLE CHECK PASSED: 16 page loads, no console errors."
+
+Diff review: I compared diff.patch with Step 1's twelve sub-steps, edit by edit. Each one matches the plan's text: app.ts scroll-to-top, StateLinksComponent, the home-intro refactor, StatesPageComponent, the route and its SEO, the server prerender route, the sitemap line, both Finder links and their SCSS, "All states" on the state page, and the Help section and its SECTIONS entry. The only other change is task.md, where three checkboxes were ticked. Nothing changed under supabase/, nor in vercel.json, scripts/write-env.mjs, config.toml, environment files, tests or package.json. No console handling was silenced, and no private details were added.
+
+What I tried to break:
+- The `routerLink` attribute only works if its component imports RouterLink. Without the import the link renders as a dead plain attribute and the build doesn't flag it. FinderComponent and StatePageComponent both already import RouterLink, so the links are live.
+- In the production prerender, campgrounds/index.html sits beside the 51 state folders: 52 entries in all. It has its own h1 ("Campgrounds by state") and title ("Campgrounds by State | Campsites"), and 51 distinct /campgrounds/<state> links. The prerendered missouri page has "All states".
+- The Router can't confuse the routes: `campgrounds` needs one segment and `campgrounds/:state` needs two.
+- The scroll reset ignores query-only changes (path compare) and addresses with a #section. That keeps the Finder's filter URL updates and Help's jumps unaffected. scroll-check, saved-check and seo-check cases 26–27 agree.
+- The task is frontend only and touches no data, RPC, RLS or guard code. So the per-user attacks (pat, sam, admin) have nothing new to reach, and I didn't repeat them.
+
+For the person merging: as the QC list says, only the Vercel preview can prove that /campgrounds (both a page and a folder of pages) returns 200 with its heading, and that /campgrounds/nowhere still returns 404. Also, the router's scroll reset runs on back/forward navigation too, so going back opens the earlier page at its top rather than where it was left. That follows the plan as written; it isn't a defect. I didn't see the activity log's text. I changed no repository file: the build wrote only the gitignored dist/ and environment.local.ts.
+RATIFIED: Task 21
