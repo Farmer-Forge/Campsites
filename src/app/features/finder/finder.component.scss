@@ -22,6 +22,23 @@
   gap: 8px;
 }
 
+/* One of the two shows: above the list or, on a small screen, where the list is below the map, above the map.
+   Not in the filter bar: there it pushes the bar onto another row at many widths. */
+.browse-states {
+  margin: -2px 0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 24px;
+}
+
+/* Sits partly in the space the map keeps above it; positioned, so all of it can still be tapped. */
+.browse-states--map {
+  display: none;
+  position: relative;
+  align-self: flex-start;
+  margin: 6px 16px -10px;
+}
+
 .radius-group {
   margin-left: auto;
 }
@@ -122,6 +139,14 @@
 
   .filter-bar {
     padding: 12px 16px;
+  }
+
+  .browse-states--map {
+    display: block;
+  }
+
+  .location-controls .browse-states {
+    display: none;
   }
 
   .radius-group {

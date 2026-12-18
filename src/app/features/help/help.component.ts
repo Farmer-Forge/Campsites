@@ -4,6 +4,7 @@ import { afterNextRender, Component, ElementRef, inject } from '@angular/core';
 const SECTIONS = [
   { id: 'find', title: 'Find campgrounds near me' },
   { id: 'filters', title: 'Narrow the list' },
+  { id: 'states', title: 'See every campground in a state' },
   { id: 'saved', title: 'Save my filters and use them again' },
   { id: 'map', title: 'Use the map and the list' },
   { id: 'favorites', title: 'Keep favorites' },
