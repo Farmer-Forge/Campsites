@@ -510,3 +510,44 @@ Nothing here touches auth, RLS or the route guards, so the per-user attacks don'
 
 I found no defects. For the person merging, one note: `row.id.startsWith` assumes every row has an id. Both RPCs always return one, so this is fine. The QC list still needs a check in the browser on production data: Utah should show the OSM credit, and the About credit layout should look right on a phone and on a wide screen. I changed no repo files. The activity.md modification was already there before I started, and I didn't read it.
 RATIFIED: Task 20
+
+## Task 21, call 1
+- Step 1: applied all 12 edits from the plan (app.ts scroll-to-top, state-links component, home-intro, states page, route + prerender + sitemap, Finder link twice with styles, "All states" link, Help section). Applied by script from the plan text; the 12 files' sha256 prefixes match the plan's Self-Review Notes.
+- Verified: ng lint "All files pass linting."; app-check.sh CONSOLE CHECK PASSED (16 loads). Full checks are Step 2.
+
+## Task 21, call 1 — GATE FAILED: Step 1: The link, the page, the way back and Help. (attempt 1/3)
+~~~
+chunk-DhgOOrXR.js     | reset-password-component |   4.58 kB |                 1.71 kB
+chunk-RCOh6nH2.js     | signup-component         |   4.09 kB |                 1.52 kB
+...and 11 more lazy chunks files. Use "--verbose" to show all the files.
+
+Prerendered 55 static routes.
+Application bundle generation complete. [10.375 seconds] - 2026-12-18T01:00:59.869Z
+
+▲ [WARNING] bundle initial exceeded maximum budget. Budget 500.00 kB was not met by 332.48 kB with a total of 832.48 kB.
+
+
+▲ [WARNING] Module 'leaflet' used by 'src/app/shared/ui/campground-map/campground-map.component.ts' is not ESM
+
+  CommonJS or AMD dependencies can cause optimization bailouts.
+  For more information see: https://angular.dev/tools/cli/build#configuring-commonjs-dependencies
+
+
+▲ [WARNING] Module 'leaflet.markercluster' used by 'src/app/shared/ui/campground-map/campground-map.component.ts' is not ESM
+
+  CommonJS or AMD dependencies can cause optimization bailouts.
+  For more information see: https://angular.dev/tools/cli/build#configuring-commonjs-dependencies
+
+
+Output location: /home/claude/projects/Campsites-worktrees/task-21/dist/campsite-finder
+
+== app check: console check
+CONSOLE CHECK FAILED: 4 problem(s) on 16 page load(s):
+  - [admin] /: console error: Failed to load resource: net::ERR_CONNECTION_REFUSED
+  - [admin] /: console error: Failed to load resource: net::ERR_CONNECTION_REFUSED
+  - [admin] /: console error: Failed to load resource: net::ERR_CONNECTION_REFUSED
+  - [admin] /favorites: console error: Failed to load resource: net::ERR_CONNECTION_REFUSED
+~~~
+
+## Task 21, call 2
+- Step 1: the previous gate failure was ERR_CONNECTION_REFUSED on admin loads (the local API wasn't reachable during the gate, apparently the stack was mid-reset). No code change was needed. Re-ran `bash ralphloop/app-check.sh`: lint passes, build passes, CONSOLE CHECK PASSED (16 page loads). Ticked Step 1.

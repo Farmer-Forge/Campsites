@@ -223,6 +223,7 @@
     </div>
   </app-home-intro>
 } @else {
+  <a class="browse-states browse-states--map" routerLink="/campgrounds">Browse by state</a>
   <div class="rt-map-layout" [class.rt-map-layout--max]="mapSize.maximized()">
     <div class="rt-map-frame">
       @defer {
@@ -253,6 +254,7 @@
         <button type="button" class="rt-text-btn rt-text-btn--teal" (click)="loadNearest()">
           Use my device location
         </button>
+        <a class="browse-states" routerLink="/campgrounds">Browse by state</a>
       </div>
       @if (deviceError(); as message) {
         <div class="device-location-error">

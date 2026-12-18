@@ -26,6 +26,11 @@ const HELP_SEO: PageSeo = {
   description:
     'Find campgrounds near you, filter by agency and distance, save favorites, and plan multi-stop camping trips. Quick how-tos.',
 };
+const STATES_SEO: PageSeo = {
+  title: 'Campgrounds by State | Campsites',
+  description:
+    'Pick a state to see its public campgrounds on one map: national parks, national forests, BLM land, Army Corps lakes and state lands.',
+};
 
 export const routes: Routes = [
   {
@@ -96,6 +101,13 @@ export const routes: Routes = [
     title: 'Help',
     data: { seo: HELP_SEO },
     loadComponent: () => import('./features/help/help.component').then((m) => m.HelpComponent),
+  },
+  {
+    // The list of states (design 2026-12-15), where the Finder's "Browse by state" goes.
+    path: 'campgrounds',
+    title: 'Campgrounds by state',
+    data: { seo: STATES_SEO },
+    loadComponent: () => import('./features/state/states-page.component').then((m) => m.StatesPageComponent),
   },
   {
     // A state's landing page (design 2026-11-30, §5.6); an unknown state falls through to "Page not found".

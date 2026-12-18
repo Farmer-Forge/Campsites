@@ -6616,7 +6616,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
 - **With the map maximized above 900px the link isn't on screen,** like the rest of the results side (the list, **Change location**). Restoring the map brings it back. That's intended (design §1).
 - **One list of states.** The home page and the new page both draw `app-state-links`.
 
-- [ ] **Step 1: The link, the page, the way back and Help.**
+- [x] **Step 1: The link, the page, the way back and Help.**
   1. In `src/app/app.ts` (a page opens at its top; today it opens as far down as the last page was scrolled, so on a phone Texas would open past its heading), replace:
      ```ts
      import { Component, effect, inject } from '@angular/core';
