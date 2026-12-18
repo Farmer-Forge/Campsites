@@ -6953,7 +6953,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
            <li><strong>All states</strong> takes you back to the list of states.</li>
      ```
 
-- [ ] **Step 2: Verify.**
+- [x] **Step 2: Verify.**
   ```bash
   npx ng lint
   # expect: "All files pass linting."

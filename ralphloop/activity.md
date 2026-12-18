@@ -551,3 +551,6 @@ CONSOLE CHECK FAILED: 4 problem(s) on 16 page load(s):
 
 ## Task 21, call 2
 - Step 1: the previous gate failure was ERR_CONNECTION_REFUSED on admin loads (the local API wasn't reachable during the gate, apparently the stack was mid-reset). No code change was needed. Re-ran `bash ralphloop/app-check.sh`: lint passes, build passes, CONSOLE CHECK PASSED (16 page loads). Ticked Step 1.
+
+## Task 21, call 3
+- Step 2: ran all checks. lint, build (55 routes), seo 27, help 7, header 7, saved 7, state 8 (one ERR_NETWORK_CHANGED retry, then pass), map 6, scroll 5, 12-file diff list exact, tree clean, app-check CONSOLE CHECK PASSED. Ticked.
