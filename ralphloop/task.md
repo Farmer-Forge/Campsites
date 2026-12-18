@@ -6995,7 +6995,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
   ```
   Re-read the design's §1–§5, and run `style-task.md`'s self-check (its `Design.md` item is already done, see **Files**).
 
-- [ ] **Step 3: Commit.** `git commit -m "Task 21: Browse by state, the Finder's link to the state pages (design 2026-12-15)"`
+- [x] **Step 3: Commit.** `git commit -m "Task 21: Browse by state, the Finder's link to the state pages (design 2026-12-15)"`
 
 **QC (for Shawn, in the browser; the Vercel preview shows production's data):**
 - Open the home page and allow location. **Browse by state** is above the results list on a computer and above the map on a phone, and opens "Campgrounds by state".
