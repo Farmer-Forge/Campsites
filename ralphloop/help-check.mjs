@@ -6,13 +6,13 @@
 //      ways, and clicking it opens the Help page; as the admin the header stays one row (at most
 //      100px) at 1250px and 1290px, just above the section label's 1240px breakpoint (the label goes
 //      in Task 19).
-//   2. The Help page: tab title "How to Use Campsites · Forge Outdoors" (Task 16), an h1 "Help", the nine
-//      sections (find, filters, saved, map, favorites, trips, account, no-longer-listed, contact),
+//   2. The Help page: tab title "How to Use Campsites · Forge Outdoors" (Task 16), an h1 "Help", the ten
+//      sections (find, filters, states (Task 21), saved, map, favorites, trips, account, no-longer-listed, contact),
 //      in that order, each with a numbered list of steps and a "Back to top" link; "Jump to a
-//      question" lists exactly those nine, in order, each linking to /help#<id>.
+//      question" lists exactly those ten, in order, each linking to /help#<id>.
 //   3. Jumping: the middle and the last jump links each bring their heading into view and give
 //      it focus; "Back to top" brings the h1 back into view and focuses it; opening /help#saved
-//      directly shows that section.
+//      or /help#states directly shows that section.
 //   4. The words match the app: every bold name on the Help page (except Allow, heart and +,
 //      which aren't app labels) is, somewhere in the built app's code outside the Help page's own
 //      chunk, a whole string literal that is not an aria-label, title, placeholder or alt value,
@@ -56,7 +56,7 @@ const WIDE = { width: 1280, height: 800 };
 const PHONE = { width: 390, height: 844 };
 const SETTLE_MS = 700;
 const KEY = `sb-${new URL(API).hostname.split('.')[0]}-auth-token`;
-const SECTIONS = ['find', 'filters', 'saved', 'map', 'favorites', 'trips', 'account', 'no-longer-listed', 'contact'];
+const SECTIONS = ['find', 'filters', 'states', 'saved', 'map', 'favorites', 'trips', 'account', 'no-longer-listed', 'contact'];
 const TITLE = 'How to Use Campsites · Forge Outdoors';
 const NOT_LABELS = new Set(['Allow', 'heart', '+']);
 // The build quotes strings with ", ' or ` (template literals), so all three count.
@@ -223,6 +223,9 @@ try {
     const direct = await open(ctx, base, '/help#saved', 'case3 direct');
     await direct.waitForTimeout(SETTLE_MS);
     jumped.direct = await direct.evaluate(IN_VIEW, '#saved');
+    const states = await open(ctx, base, '/help#states', 'case3 direct states');
+    await states.waitForTimeout(SETTLE_MS);
+    jumped.directStates = await states.evaluate(IN_VIEW, '#states');
     results[3] = { jumped, back };
     const about = await open(ctx, base, '/about', 'case5 about');
     results[5] = await about.evaluate(() => ({
@@ -305,6 +308,7 @@ const judge = (n, title, bad) => verdicts.push({ n, title, bad });
   for (const k of ['middle', 'last']) if (!jumped?.[k]?.inView || !jumped?.[k]?.focused) bad.push(`jumping to the ${k} section: ${JSON.stringify(jumped?.[k])}`);
   if (!back?.inView || !back?.focused) bad.push(`Back to top: ${JSON.stringify(back)}`);
   if (!jumped?.direct?.inView) bad.push(`opening /help#saved: ${JSON.stringify(jumped?.direct)}`);
+  if (!jumped?.directStates?.inView) bad.push(`opening /help#states: ${JSON.stringify(jumped?.directStates)}`);
   judge(3, 'jump links', bad);
 }
 {

@@ -66,7 +66,7 @@ Marketing also wants the app on its new brand domain, `campsites.forgeoutdoors.a
 
 ### 5.2 Prerendering
 - Add `@angular/ssr` with `outputMode: "static"`. Server routes:
-  - **Prerender:** `''`, `about`, `help`, `campgrounds/:state` (params = the 51 state slugs).
+  - **Prerender:** `''`, `about`, `help`, `campgrounds` (Task 21), `campgrounds/:state` (params = the 51 state slugs).
   - **Client-only:** everything else (`favorites`, `trips/**`, `account`, `admin`, `login`, `signup`, `forgot-password`, `reset-password`).
 - **The map renders only in the browser** (Lisa's call): it sits in a `@defer` block so Leaflet never loads in Node. The builder decides between that and `afterNextRender` with a dynamic `import('leaflet')`. The rule is that **no top-level Leaflet import may run during prerendering**.
 - Geolocation and the Supabase session are guarded with `isPlatformBrowser` (or equivalent), so prerendering never touches `navigator`, `window` or `localStorage`. The finder's location prompt behaves exactly as today in the browser.
@@ -78,12 +78,12 @@ Marketing also wants the app on its new brand domain, `campsites.forgeoutdoors.a
 
 ### 5.4 Crawl files and 404s
 - **`robots.txt`:** allow all. Disallow `/favorites`, `/trips`, `/account`, `/admin`, `/login`, `/signup`, `/forgot-password`, `/reset-password`. Add a `Sitemap:` line. Served as `text/plain`.
-- **`sitemap.xml`:** a static file listing the same pages as the state list (amended 2026-12-05, see 5.6): `/`, `/about`, `/help` and the 51 state pages.
+- **`sitemap.xml`:** a static file listing the same pages as the state list (amended 2026-12-05, see 5.6): `/`, `/about`, `/help`, `/campgrounds` (Task 21) and the 51 state pages: 55 in all.
 - **Unknown URLs** return the not-found page with **HTTP 404** and `noindex`. Client-only routes still return the app shell with a 200. The builder works out the Vercel routing that does this.
 - **Share image:** 1200×630 in the retro national-park style, **made by others** (Shawn, 2026-11-30). The loop references it at a fixed path (`/og-image.png`) and ships a plain placeholder in the brand colours there, so the tags are never empty; the real image replaces the file.
 
 ### 5.5 Home page (hand-off WP4)
-- Under the finder: the intro copy (§7), then a "Browse by state" grid of 51 links to the state pages. It's in the prerendered HTML.
+- Under the finder: the intro copy (§7), then a "Browse by state" grid of 51 links to the state pages. It's in the prerendered HTML. **Since Task 21 (2026-12-15; `2026-12-15-browse-by-state-design.md`)** the same list is also the page `/campgrounds`, which the Finder links to once it has results.
 - If location hasn't been asked yet or is blocked, the first text on the page is the H1 and the intro, not an error. The denied-location message becomes a calmer prompt that still offers manual search.
 - **About** gets the new copy and keeps the OpenStreetMap credit.
 
@@ -95,7 +95,7 @@ Marketing also wants the app on its new brand domain, `campsites.forgeoutdoors.a
   - The intro sentence from §7, leaving out agencies with 0 campgrounds.
   - Counts by agency.
   - The full campground list, sorted by name. Each row shows the name and agency, with the reservation or website link where `reservation_url` exists and a directions link built from the coordinates, as the detail panel already does.
-  - Links to neighbouring states.
+  - Links to neighbouring states, then **All states**, to `/campgrounds` (Task 21).
   - An **"Open in the finder"** button.
   - The OSM credit whenever the page lists a State campground from OpenStreetMap (an `osm:` row; see the 2026-12-15 amendment).
   - The map is browser-only (5.2).

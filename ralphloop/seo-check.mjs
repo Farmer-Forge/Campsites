@@ -1,12 +1,12 @@
-// SEO CHECK — judges Tasks 16–20 (design docs/superpowers/specs/2026-11-30-seo-launch-design.md:
+// SEO CHECK — judges Tasks 16–21 (design docs/superpowers/specs/2026-11-30-seo-launch-design.md:
 // prerendered public pages, search tags, crawl files, the home intro and the state pages) in a
 // production build, against the local stack and the dev seed. The loop's own file: workers never
 // edit it.
 //
-//   node ralphloop/seo-check.mjs dist/campsite-finder/browser <16|17|18|19|20>
+//   node ralphloop/seo-check.mjs dist/campsite-finder/browser <16|17|18|19|20|21>
 //
 // It judges the cases of the task given and of the tasks run before it, plus case 20 (console
-// errors) always. The run order is 16, 19, 17, 18, 20 (Shawn, 2026-12-08: the header fix goes live
+// errors) always. The run order is 16, 19, 17, 18, 20, 21 (Shawn, 2026-12-08: the header fix goes live
 // first), so "… 19" judges Task 16's cases and 21, and "… 17" and "… 18" include 21. "Raw" means the HTML the server sends, read without running any JavaScript (what a
 // search engine reads); "in the browser" means headless Chromium. The server is serve-spa.mjs,
 // which answers as vercel.json's routes say.
@@ -83,6 +83,20 @@
 //      link is an area map, not directions); every other row's is its own link, or Google Maps when
 //      it has none. In the browser, Amidon's card in the Finder has the same Google Maps link, and
 //      its "Visit website" still goes to MDC's page. Missouri's page at 390px doesn't scroll sideways.
+// Task 21 (Browse by state, design 2026-12-15). Cases 1 and 8 judge /campgrounds too: its search tags,
+// and its place in the sitemap (55 pages).
+//  25. /campgrounds (raw): 200, prerendered, h1 "Campgrounds by state", its intro, and the same 51 links
+//      in the same order as the home page's "Browse by state". Every state's page (raw) has one
+//      "All states" link to /campgrounds.
+//  26. In the Finder with results, at every second width from 320 to 1920px, and 901px: one visible "Browse by
+//      state" link, 24px high, all of it tappable, on the first screen: beside "Change location" above 900px,
+//      on its own line above the map at 900px and below. The filter bar is as tall as without the link; the map
+//      and list are at most 20px lower on a small screen; on a wide one the map doesn't move and the list
+//      moves at most 4px. At 1280px and 390px it opens /campgrounds.
+//  27. In the browser: from /campgrounds, "Missouri" opens Missouri's page, its "All states" comes
+//      back, and /campgrounds/nowhere, reached inside the app, is "Page not found". /campgrounds has one h1
+//      and doesn't scroll sideways at 390px. A page opened from the bottom of the one before it opens at its
+//      top, with its h1 in view (Wyoming from the list, and the list from Wyoming).
 // Always
 //  20. No console errors on any page loaded in the browser (except /no-such-page's and
 //      /campgrounds/narnia's own 404).
@@ -101,12 +115,12 @@ const { chromium } = require('playwright');
 const BUILD_DIR = process.argv[2];
 const TASK = Number(process.argv[3]);
 // Tasks in the order they run; done(n): task n runs at or before TASK, so its cases are judged.
-const RUN_ORDER = [16, 19, 17, 18, 20];
+const RUN_ORDER = [16, 19, 17, 18, 20, 21];
 const done = (n) => RUN_ORDER.indexOf(n) <= RUN_ORDER.indexOf(TASK);
 const API = process.env.SUPABASE_URL;
 const ANON = process.env.SUPABASE_ANON_KEY;
-if (!BUILD_DIR || ![16, 17, 18, 19, 20].includes(TASK) || !API || !ANON) {
-  console.error('usage: SUPABASE_URL=… SUPABASE_ANON_KEY=… node seo-check.mjs <build dir> <16|17|18|19|20>');
+if (!BUILD_DIR || !RUN_ORDER.includes(TASK) || !API || !ANON) {
+  console.error('usage: SUPABASE_URL=… SUPABASE_ANON_KEY=… node seo-check.mjs <build dir> <16|17|18|19|20|21>');
   process.exit(2);
 }
 if (!existsSync(join(BUILD_DIR, 'index.html'))) {
@@ -136,7 +150,16 @@ const PAGES = {
       'Find campgrounds near you, filter by agency and distance, save favorites, and plan multi-stop camping trips. Quick how-tos.',
     h1: 'Help',
   },
+  ...(done(21) && {
+    '/campgrounds': {
+      title: 'Campgrounds by State | Campsites',
+      description:
+        'Pick a state to see its public campgrounds on one map: national parks, national forests, BLM land, Army Corps lakes and state lands.',
+      h1: 'Campgrounds by state',
+    },
+  }),
 };
+const STATES_INTRO = 'Pick a state to see every public campground in it, on a map and in a list.';
 const CLIENT_ONLY = ['/favorites', '/trips/1', '/account', '/admin', '/login', '/signup', '/forgot-password', '/reset-password'];
 const INTRO_H1 = 'Every public campground near you, on one map.';
 const INTRO = [
@@ -371,7 +394,7 @@ try {
   browser = await chromium.launch();
 
   // ---- Task 16 ----
-  for (const p of ['/', '/about', '/help', ...CLIENT_ONLY, '/no-such-page']) await get(p);
+  for (const p of [...Object.keys(PAGES), ...CLIENT_ONLY, '/no-such-page']) await get(p);
   {
     const ctx = await newContext(browser, WIDE);
     const page = await open(ctx, base, '/about', 'case3 /about');
@@ -582,6 +605,116 @@ try {
     await ctx.close();
   }
 
+  // ---- Task 21 ----
+  if (done(21)) {
+    results.browse = {};
+    const path = (page) => new URL(page.url()).pathname;
+    const h1 = (page) => page.evaluate(() => [...document.querySelectorAll('h1')].map((h) => h.textContent.trim()));
+    {
+      // One page, resized: the link's place at every second width, because a few sample widths missed where the layout wraps.
+      const ctx = await newContext(browser, { width: 1280, height: 800 });
+      const page = await open(ctx, base, '/', 'case26 finder');
+      await page.waitForSelector('.rt-map-layout', { timeout: 15000 });
+      const widths = [901];
+      for (let w = 320; w <= 1920; w += 2) widths.push(w);
+      for (const width of widths) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.waitForFunction((w) => innerWidth === w, width);
+        results.browse[width] = await page.evaluate(() => {
+          const all = [...document.querySelectorAll('a')].filter((a) => a.textContent.trim() === 'Browse by state');
+          const links = all.filter((a) => a.getClientRects().length > 0);
+          if (links.length !== 1) return { links: links.length };
+          const a = links[0];
+          const box = a.getBoundingClientRect();
+          const tops = () => ['.rt-map-frame', '.rt-side .rt-scroll-list'].map((q) => document.querySelector(q)?.getBoundingClientRect().top ?? NaN);
+          const frame = document.querySelector('.rt-map-frame').getBoundingClientRect();
+          const out = {
+            links: 1,
+            place: a.closest('.filter-bar') ? 'the filter bar' : a.closest('.location-controls') ? 'location' : box.bottom <= frame.top ? 'above the map' : 'elsewhere',
+            height: Math.round(box.height),
+            firstScreen: box.top >= 0 && box.bottom <= innerHeight,
+            tappable: [1, box.height / 2, box.height - 1].every((y) => document.elementFromPoint(box.left + box.width / 2, box.top + y) === a),
+          };
+          const bar = document.querySelector('.filter-bar').offsetHeight;
+          const [map, list] = tops();
+          all.forEach((x) => x.style.setProperty('display', 'none', 'important'));
+          const [map0, list0] = tops();
+          out.bar = bar - document.querySelector('.filter-bar').offsetHeight;
+          out.map = Math.round(map - map0);
+          out.list = Math.round(list - list0);
+          all.forEach((x) => x.style.removeProperty('display'));
+          return out;
+        });
+      }
+      await ctx.close();
+    }
+    results.browseClick = {};
+    for (const viewport of [WIDE, PHONE]) {
+      const ctx = await newContext(browser, viewport);
+      const page = await open(ctx, base, '/', `case26 click ${viewport.width}`);
+      await page.waitForSelector('.rt-map-layout', { timeout: 15000 });
+      const link = page.locator('a:visible', { hasText: /^Browse by state$/ });
+      if ((await link.count()) === 1) {
+        await link.click();
+        await page.waitForURL('**/campgrounds', { timeout: 10000 }).catch(() => {});
+        await page.waitForTimeout(SETTLE_MS);
+        results.browseClick[viewport.width] = { path: path(page), h1s: await h1(page) };
+      }
+      await ctx.close();
+    }
+    const ctx = await newContext(browser, PHONE);
+    const page = await open(ctx, base, '/campgrounds', 'case27 /campgrounds 390');
+    const walk = { list: await h1(page), sideways: await page.evaluate(SIDEWAYS) };
+    // Where the h1 is inside the scrolling part of the page, and how far that is scrolled.
+    const top = () =>
+      page.evaluate(() => {
+        const main = document.querySelector('.app-main');
+        const box = document.querySelector('h1')?.getBoundingClientRect();
+        const view = main.getBoundingClientRect();
+        return { scrolled: Math.round(main.scrollTop), inView: !!box && box.top >= view.top && box.bottom <= view.bottom };
+      });
+    const scrollDown = () => page.evaluate(() => {
+      const main = document.querySelector('.app-main');
+      main.scrollTop = main.scrollHeight;
+      return Math.round(main.scrollTop);
+    });
+    const missouri = page.locator('.app-main a', { hasText: /^Missouri$/ });
+    if ((await missouri.count()) === 1) {
+      await missouri.click();
+      await page.waitForURL('**/campgrounds/missouri', { timeout: 10000 }).catch(() => {});
+      await page.waitForTimeout(SETTLE_MS);
+      walk.state = { path: path(page), h1s: await h1(page) };
+      const all = page.locator('.app-main a', { hasText: /^All states$/ });
+      if ((await all.count()) === 1) {
+        await all.click();
+        await page.waitForURL('**/campgrounds', { timeout: 10000 }).catch(() => {});
+        await page.waitForTimeout(SETTLE_MS);
+        walk.back = { path: path(page), h1s: await h1(page) };
+      }
+    }
+    // From the bottom of the list (Wyoming), and back from a scrolled state page: each page opens at its top.
+    if (walk.back?.path === '/campgrounds') {
+      walk.listDown = await scrollDown();
+      await page.locator('.app-main a', { hasText: /^Wyoming$/ }).click();
+      await page.waitForURL('**/campgrounds/wyoming', { timeout: 10000 }).catch(() => {});
+      await page.waitForTimeout(SETTLE_MS);
+      walk.wyoming = { path: path(page), ...(await top()) };
+      walk.stateDown = await scrollDown();
+      await page.evaluate(() => [...document.querySelectorAll('.app-main a')].find((a) => a.textContent.trim() === 'All states')?.click());
+      await page.waitForURL('**/campgrounds', { timeout: 10000 }).catch(() => {});
+      await page.waitForTimeout(SETTLE_MS);
+      walk.listAgain = { path: path(page), ...(await top()) };
+    }
+    await page.evaluate(() => {
+      history.pushState(null, '', '/campgrounds/nowhere');
+      dispatchEvent(new PopStateEvent('popstate', { state: null }));
+    });
+    await page.waitForTimeout(SETTLE_MS);
+    walk.nowhere = await page.title();
+    results.walk = walk;
+    await ctx.close();
+  }
+
   // ---- Task 19 ----
   if (done(19)) {
     await get('/help');
@@ -723,7 +856,7 @@ if (done(17)) {
   }
   {
     const r = raw['/sitemap.xml'];
-    const want = ['/', '/about', '/help', ...(done(18) ? STATES.map((s) => `/campgrounds/${s.slug}`) : [])];
+    const want = ['/', '/about', '/help', ...(done(21) ? ['/campgrounds'] : []), ...(done(18) ? STATES.map((s) => `/campgrounds/${s.slug}`) : [])];
     const locs = [...r.html.matchAll(/<url>\s*<loc>([^<]*)<\/loc>\s*<\/url>/g)].map((m) => decode(m[1]));
     const bad = [];
     if (r.status !== 200 || !/xml/.test(r.type)) bad.push(`${r.status} ${r.type}`);
@@ -965,6 +1098,60 @@ if (done(20)) {
     if (!same(results.amidonLinks, want)) bad.push(`Amidon's card in the Finder has ${JSON.stringify(results.amidonLinks ?? 'no card')}, not ${JSON.stringify(want)}`);
     if (results.moPhone.page || results.moPhone.main) bad.push(`Missouri scrolls sideways at 390px ${JSON.stringify(results.moPhone)}`);
     judge(24, 'directions', bad);
+  }
+}
+if (done(21)) {
+  {
+    const bad = [];
+    const r = raw['/campgrounds'];
+    const home = links(raw['/'].html.match(/<nav\b[^>]*class="by-state"[^>]*>([\s\S]*?)<\/nav>/)?.[1]);
+    const got = links(byClass(r.html, 'main', 'app-main'));
+    if (r.status !== 200 || !isPrerendered('/campgrounds')) bad.push(`${r.status}${isPrerendered('/campgrounds') ? '' : ', not prerendered'}`);
+    if (!same(h1s(r.html), [PAGES['/campgrounds'].h1])) bad.push(`h1s ${JSON.stringify(h1s(r.html))}`);
+    if (!text(bodyOf(r.html)).includes(STATES_INTRO)) bad.push('no intro');
+    if (home.length !== 51 || !same(got, home)) bad.push(`${got.length} links, the home page has ${home.length}; first differences: ${JSON.stringify(got.filter((l, i) => !same(l, home[i])).slice(0, 3))}`);
+    const without = STATES.filter((s) => links(bodyOf(raw[`/campgrounds/${s.slug}`].html)).filter((l) => same(l, { href: '/campgrounds', text: 'All states' })).length !== 1);
+    if (without.length) bad.push(`${without.length} state pages without exactly one "All states" link, e.g. ${without[0].slug}`);
+    judge(25, 'the list of states', bad);
+  }
+  {
+    const bad = [];
+    const at = {}; // each fault and the widths it's seen at
+    const fault = (w, text) => (at[text] ??= []).push(Number(w));
+    for (const [w, r] of Object.entries(results.browse)) {
+      if (r.links !== 1) {
+        fault(w, `${r.links} visible "Browse by state" links`);
+        continue;
+      }
+      const small = Number(w) <= 900;
+      if (r.place !== (small ? 'above the map' : 'location')) fault(w, `the link is in/at: ${r.place}`);
+      if (r.height !== 24) fault(w, `the link is ${r.height}px high`);
+      if (!r.firstScreen) fault(w, "the link isn't on the first screen");
+      if (!r.tappable) fault(w, "part of the link can't be tapped");
+      if (r.bar !== 0) fault(w, `the filter bar is ${r.bar}px taller`);
+      // On a small screen the list is below the map and moves with it.
+      if (!(r.map <= (small ? 20 : 0))) fault(w, `the map is ${r.map}px lower`);
+      if (!(r.list <= (small ? 20 : 4))) fault(w, `the list is ${r.list}px lower`);
+    }
+    for (const [text, ws] of Object.entries(at)) bad.push(`${text} (${ws.length} widths, ${Math.min(...ws)} to ${Math.max(...ws)}px)`);
+    if (Object.keys(results.browse).length !== 802) bad.push(`measured ${Object.keys(results.browse).length} widths, not 802`);
+    for (const w of [WIDE.width, PHONE.width]) {
+      if (!same(results.browseClick[w], { path: '/campgrounds', h1s: ['Campgrounds by state'] })) bad.push(`${w}px: clicking it gave ${JSON.stringify(results.browseClick[w])}`);
+    }
+    judge(26, 'Browse by state in the Finder', bad);
+  }
+  {
+    const w = results.walk;
+    const bad = [];
+    if (!same(w.list, ['Campgrounds by state'])) bad.push(`h1s ${JSON.stringify(w.list)}`);
+    if (w.sideways.page || w.sideways.main) bad.push(`scrolls sideways at 390px ${JSON.stringify(w.sideways)}`);
+    if (!same(w.state, { path: '/campgrounds/missouri', h1s: ['Campgrounds in Missouri'] })) bad.push(`"Missouri" gave ${JSON.stringify(w.state)}`);
+    if (!same(w.back, { path: '/campgrounds', h1s: ['Campgrounds by state'] })) bad.push(`"All states" gave ${JSON.stringify(w.back)}`);
+    if (!(w.listDown > 0 && w.stateDown > 0)) bad.push(`nothing to scroll: the list ${w.listDown}px, Wyoming ${w.stateDown}px`);
+    if (!same(w.wyoming, { path: '/campgrounds/wyoming', scrolled: 0, inView: true })) bad.push(`"Wyoming", from the bottom of the list, gave ${JSON.stringify(w.wyoming)}`);
+    if (!same(w.listAgain, { path: '/campgrounds', scrolled: 0, inView: true })) bad.push(`"All states", from the bottom of Wyoming, gave ${JSON.stringify(w.listAgain)}`);
+    if (w.nowhere !== `Page not found · ${SUFFIX}`) bad.push(`/campgrounds/nowhere inside the app: ${JSON.stringify(w.nowhere)}`);
+    judge(27, 'to a state and back', bad);
   }
 }
 if (done(19)) {

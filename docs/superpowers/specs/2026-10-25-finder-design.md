@@ -322,6 +322,8 @@ Shawn reviewed V1's behaviors and asked for them addressed. He handed the detail
    - **Applying** sets each of those (values the app no longer knows are dropped; it waits for the park list if it's still loading), closes the menu and searches once from the current location, and **the map fits that search's results** when they arrive (`fitToCampgrounds`, 32px padding, as Favorites). Any later search (a chip, Where, Park, Miles, Reset filters, a typed or picked location) leaves the map where it is, as before. With no results the map stays put.
    - **`SavedFiltersService`** (root) loads the list the first time the menu opens for a user, keeps it as a signal, and clears it on sign-out.
 
+16. **Browse by state** (Shawn, 2026-12-15; design `2026-12-15-browse-by-state-design.md`; Task 21). A plain link **Browse by state** goes to `/campgrounds`, the list of states. Above 900px it comes after "Use my device location", over the results list. At 900px and below, where the list is under the map, it has its own line between the filter bar and the map, which moves the map down 20px. Only one shows at a time. It's never in the filter bar, which stays as it is at every width. With the map maximized above 900px it's hidden with the rest of the results side. The home page's own "Browse by state" list stays as it is. The filters don't change.
+
 ## Out of scope
 
 - Favorites, Trips and Trip detail pages (their own specs). They reuse the shared pieces above.

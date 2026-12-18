@@ -250,3 +250,7 @@ Nothing else changes. The search title "Campground Finder: …" (the SEO launch 
 - Production settings and deployment (by hand, later).
 - A dark palette, a 404 page and any other new feature, unless Shawn marks the behaviors above for fixing.
 - The Forge Angular scaffold (extracted from Campsites after it works).
+
+## Change #9: a page opens at its top (2026-12-15)
+
+Pages scroll inside `.app-main`, not the window, and `.app-main` stays when the page changes. So a page used to open as far down as the last one was scrolled: on a phone, a state picked low in a list of states opened past its heading. Now, when the path changes, `.app-main` goes back to the top. An address with a `#section` is left to the page itself (Help). Changing only the query or the `#section` moves nothing, and going Back opens at the top too. Task 21; design `2026-12-15-browse-by-state-design.md` §5.

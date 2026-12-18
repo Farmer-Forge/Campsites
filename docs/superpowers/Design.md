@@ -78,6 +78,7 @@ They live in `src/app/shared/ui/` (spec 3, **Shared pieces**):
 | `app-campground-map` | Any map of campgrounds (Finder, Favorites, Trip detail) |
 | `app-campground-detail-panel` | A campground's description, Reserve and Directions |
 | `app-favorite-toggle` | The heart |
+| `app-state-links` | The links to the 51 state pages, in a grid (home page, `/campgrounds`; Task 21) |
 | `app-add-to-trip` | The inline add-to-trip panel |
 
 ## Copy
