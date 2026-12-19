@@ -1,6 +1,6 @@
 # Campsites: open work (punch list)
 
-Last updated 2026-12-18 by Lisa. **Start here** when picking Campsites back up. Shawn's shared list across projects is Tongs' `TODO.md`. This file is Campsites' own copy, with more detail.
+Last updated 2026-12-19 by Lisa. **Start here** when picking Campsites back up. Shawn's shared list across projects is Tongs' `TODO.md`. This file is Campsites' own copy, with more detail.
 
 **Order (Shawn, 2026-12-12):** the Ralph loop matrix upgrade comes first, across the loops. **Done (Shawn, 2026-12-13).** The MDC design's Part A is live (Task 20, 2026-12-15), and so are Browse by state (Task 21, 2026-12-17) and the small update (Task 22, 2026-12-19: the Forge Outdoors delete wording, the state-page label spaces, and MILES FROM ME starting at 250). Next: name search (Part B), then Suggestions (Part C). **Part C may change** after Shawn sees Part B (Shawn, 2026-12-18: "I might change my mind on this one once I see it"), so plan it only once Part B is live. Shawn's own launch checks (section 1) can happen any time. **Dropped:** federal agencies in a dropdown (Shawn, 2026-12-19: "lets not put the agency in a drop down"); the AGENCY chips stay.
 
