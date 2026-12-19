@@ -1,6 +1,6 @@
 # Campsite Finder V1.1 Implementation Plan
 
-> **For the loop:** `ralphloop/doloop.sh` (or `ralphloop/chain.sh`) works through this file task by task, one worker call per unchecked `- [ ]` step, one PR per task. Task 1 is manual infrastructure and stays checked. Tasks 2–9 build the app. Task 10 (added 2026-11-14) fixes bug 5 in the built app. Task 11 (added 2026-11-16) rebrands the shell as Forge Outdoors · Campsites (spec 2, change #6). Task 12 (added 2026-11-21) adds a switch to maximize or reduce the map (spec 3, change #13). Task 13 (added 2026-11-26) shows state-run and retired campgrounds (spec 3, change #14), on top of the hand-written database change `0025`–`0026`. Task 14 (added 2026-11-27) adds saved filters and the Park option "Not in a national park" (spec 3, change #15), on top of the hand-written `0028`. Task 15 (added 2026-11-29) adds a Help page and the header "?" (spec 2 change #7, spec 9 Help). Tasks 16–18 (added 2026-12-05) make the public pages findable by search engines (the SEO launch design): prerendering and search tags (16); the home intro, a calmer location prompt, About's story, `robots.txt` and `sitemap.xml` (17); and a page for each state (18). Task 19 (added 2026-12-07) makes the header say "Campsites" once (spec 2, change #8); it runs right after Task 16, so the order is 16, 19, 17, 18 (Shawn, 2026-12-08). Task 20 (added 2026-12-15) brings Missouri's conservation areas into the app's words, credits and directions (the MDC design, Part A), on top of the hand-written `0029`–`0030`. Task 21 (added 2026-12-15) links the Finder to the state pages: Browse by state, a page at `/campgrounds` and a Help section.
+> **For the loop:** `ralphloop/doloop.sh` (or `ralphloop/chain.sh`) works through this file task by task, one worker call per unchecked `- [ ]` step, one PR per task. Task 1 is manual infrastructure and stays checked. Tasks 2–9 build the app. Task 10 (added 2026-11-14) fixes bug 5 in the built app. Task 11 (added 2026-11-16) rebrands the shell as Forge Outdoors · Campsites (spec 2, change #6). Task 12 (added 2026-11-21) adds a switch to maximize or reduce the map (spec 3, change #13). Task 13 (added 2026-11-26) shows state-run and retired campgrounds (spec 3, change #14), on top of the hand-written database change `0025`–`0026`. Task 14 (added 2026-11-27) adds saved filters and the Park option "Not in a national park" (spec 3, change #15), on top of the hand-written `0028`. Task 15 (added 2026-11-29) adds a Help page and the header "?" (spec 2 change #7, spec 9 Help). Tasks 16–18 (added 2026-12-05) make the public pages findable by search engines (the SEO launch design): prerendering and search tags (16); the home intro, a calmer location prompt, About's story, `robots.txt` and `sitemap.xml` (17); and a page for each state (18). Task 19 (added 2026-12-07) makes the header say "Campsites" once (spec 2, change #8); it runs right after Task 16, so the order is 16, 19, 17, 18 (Shawn, 2026-12-08). Task 20 (added 2026-12-15) brings Missouri's conservation areas into the app's words, credits and directions (the MDC design, Part A), on top of the hand-written `0029`–`0030`. Task 21 (added 2026-12-15) links the Finder to the state pages: Browse by state, a page at `/campgrounds` and a Help section. Task 22 (added 2026-12-18) says that deleting the account deletes the Forge Outdoors account, adds the state pages' missing label spaces, and starts MILES FROM ME at 250.
 >
 > **Specs (binding, approved by Shawn or, since 2026-12-12, by the Codex gate):** read the one a task names before its first step.
 > - `docs/superpowers/specs/2026-10-24-schema-contract-design.md` (spec 1: the database you build on, unchanged);
@@ -12,7 +12,8 @@
 > - `2026-10-25-admin-about-design.md` (8, 9);
 > - `2026-11-30-seo-launch-design.md` (the SEO launch design: Tasks 16–18);
 > - `2026-12-13-mdc-name-search-suggestions-design.md` (the MDC design: Part A is Task 20; Parts B and C aren't planned yet);
-> - `2026-12-15-browse-by-state-design.md` (Browse by state: Task 21).
+> - `2026-12-15-browse-by-state-design.md` (Browse by state: Task 21);
+> - `2026-12-18-small-update-design.md` (the account deletion wording, state-page spaces and Miles starting at 250: Task 22).
 >
 > **Each spec's "Changes from V1" section wins over its V1 description.** Every UI step follows `docs/superpowers/style-task.md` (worker prompt rule 8).
 
@@ -78,11 +79,12 @@ mkdir -p src/environments && printf "export const environment = {\n  production:
 4. **A calm prompt that hides a real error** (Task 17). Only a denied location (`LocationDeniedError`, code 1) is drawn calmly; a timeout or an unavailable position stays an error, and so does a search that fails after a denial (`locationDenied` is cleared when each search starts). Case 5.
 5. **State counts that don't match the Finder** (Task 18). Case 11 takes each state's rows from `nearest_campgrounds` itself, so 0,0 and retired rows match the app.
 6. **A state page that ships empty** (Task 18). A prerender that can't load a state's rows throws, which fails the build; the browser shows a message instead. Case 10 requires all 51 pages.
-7. **Breaking Tasks 10–15, or other pages** (Tasks 16–18, Task 20 and Task 21). Each Verify step reruns `header-check.mjs`, `help-check.mjs`, `saved-check.mjs`, `state-check.mjs`, `map-check.mjs` and `scroll-check.mjs`, plus `app-check.sh`.
+7. **Breaking Tasks 10–15, or other pages** (Tasks 16–18 and Tasks 20–22). Each Verify step reruns `header-check.mjs`, `help-check.mjs`, `saved-check.mjs`, `state-check.mjs`, `map-check.mjs` and `scroll-check.mjs`, plus `app-check.sh`.
 8. **A header that says "Campsites" twice, or "Finder"** (Task 19). `seo-check` case 21 reads the header's visible words at four widths, signed out and in; `help-check` case 4 keeps Help's bold names real labels.
-9. **Touching more than the task's files** (Tasks 16–19, Task 20 and Task 21), `vercel.json` beyond Task 16's exact content, or `package.json` by hand. Each Verify step's whole-tree `git diff` must list exactly the task's files.
+9. **Touching more than the task's files** (Tasks 16–22), `vercel.json` beyond Task 16's exact content, or `package.json` by hand. Each Verify step's whole-tree `git diff` must list exactly the task's files.
 10. **A campground credited to the wrong source, or directions that don't direct** (Task 20). `STATE` rows come from OpenStreetMap and MDC; the credits go by row id, and an MDC row's map link must never reach a Directions button. `seo-check` case 14 requires the OpenStreetMap credit exactly where an `osm:` row is listed, case 23 the same for MDC (the seed has a User-added `STATE` row in Rhode Island that must get neither; it can't tell a hard-coded Missouri from the row rule, because MDC's data is all in Missouri), and case 24 compares every row's Directions link on all 51 state pages, plus Amidon's card in the Finder.
 11. **A link nobody can find, or one that crowds the Finder** (Task 21). `seo-check` case 26 requires exactly one visible link at every second width from 320 to 1920px, on the first screen (beside "Change location" above 900px; on its own line above the map at 900px and below), with the filter bar no taller and the map at most 20px lower; case 25 requires `/campgrounds` to hold the home page's 51 links; case 27 walks to a state and back, and requires a page opened from the bottom of the last one to open at its top (`app.ts`; not for an address with a `#section`). With the map maximized above 900px the link is hidden with the rest of the results side, by design. `/campgrounds` is both a page and a folder of pages: only the Vercel preview proves how Vercel serves it (QC, by Lisa).
+12. **Copy that promises the wrong thing, or a check that deletes an account** (Task 22). `seo-check` case 29 reads the confirmation's visible text exactly, and fails if anything calls `delete-account` (it presses **Cancel**); case 30 reads Help's sentence in the raw page; case 28 requires the space after both labels on all 51 state pages, raw and on screen. **And a Miles default that cuts off results it promised:** case 31 checks 250 on a first visit and after **Reset filters**, **All** after choosing it, after a reload and after a WHERE or PARK pick, and a distance kept when WHERE widens again; case 17 keeps "Open <state> in the finder" at no limit.
 
 Task 15's review focus (Help) is in this file's history (PR #63). Task 14's review focus (saved filters) is in this file's history (PR #62). Task 11's review focus (the header) is in this file's history (PR #50).
 
@@ -7007,6 +7009,187 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
 
 ---
 
+## Task 22: A small update: deleting the Forge Outdoors account, state-page label spaces, and Miles starting at 250 (design 2026-12-18)
+
+> Added 2026-12-18 (Shawn, 2026-12-18: "start the small update"; design `docs/superpowers/specs/2026-12-18-small-update-design.md`, read it first). Task 21 is done and merged. Frontend only: no database or edge-function change. Gear's database is joining Campsites' hosted Supabase project, so one sign-in will serve every Forge Outdoors app; Account and Help now say that deleting the account deletes it for every app. The state pages also get the space that's missing after "By who runs them:" and "Nearby:". And the Finder's MILES FROM ME starts at 250 instead of All (Shawn, 2026-12-18: "lets defult miles at 250, the load time is starting to drag"): on production, All's first search is eight requests of 1000 rows, about 3.7 s. **Run this task with `doloop.sh` only, never `chain.sh`:** merging to `main` deploys to production.
+
+**Files:** Modify: `src/app/features/account/account.component.html`, `src/app/features/finder/finder.component.ts`, `src/app/features/help/help.component.html`, `src/app/features/state/state-page.component.html`. No other file.
+
+**Interfaces:** Consumes: Account's Delete Account card (Task 6), the Finder's MILES FROM ME control and **Reset filters** (spec 3), Help's "Narrow the list" and "My account" sections (Task 15), the state page's labels and "Open <state> in the finder" (Task 18). Produces: nothing new.
+
+**Why each piece:**
+- **The copy names no other app.** Gear isn't on the hosted project yet, so "Campsites and every other Forge Outdoors app" is true now and after it joins (design, approaches).
+- **`{{ ' ' }}`, not a typed space.** Angular drops whitespace-only text between elements, which is the bug; an interpolated space is kept, in the prerendered HTML too.
+- **The delete function doesn't change,** and `seo-check` case 29 never confirms the delete: it fails if anything calls `delete-account`.
+- **"Open <state> in the finder" sets near-me off itself.** It used to get All from the starting value; it promises every campground in the state, searching from the state's middle when the location isn't known, so 250 miles would cut off part of a big state. Case 17 already requires its search to have no limit.
+- **Picking a place turns Miles to All** (Shawn, 2026-12-18, design §5): from Minneapolis, WHERE = Utah within 250 miles would be empty. Only a WHERE or PARK change that leaves less than everything selected does it, through `placePicked`; a distance chosen afterwards stays until the next one. Agency chips don't touch Miles.
+- **What a tab remembered, and a saved filter, keep their own Miles choice.** They set the filters directly, not through the WHERE or PARK handlers. Only a first visit and **Reset filters** start at 250. Case 31 checks a first visit, **All**, a reload, **Reset filters**, WHERE's West region off and back on, and a PARK option unticked.
+- **`saved-check` now chooses All after each load** (changed in this plan's PR, not by this task): its cases need the Ozarks, about 500 miles from its Minneapolis location. It waits for that search to finish before reading the page.
+
+- [ ] **Step 1: The two sentences, the two spaces, and Miles at 250.**
+  1. In `src/app/features/account/account.component.html` (the confirmation sentence; the heading, the buttons and the error message stay), replace:
+     ```html
+           <p class="confirm-text">Delete your account? This cannot be undone.</p>
+     ```
+     with:
+     ```html
+           <p class="confirm-text">
+             Delete your Forge Outdoors account? It will be deleted for Campsites and every other Forge Outdoors app. This
+             can't be undone.
+           </p>
+     ```
+  2. In `src/app/features/finder/finder.component.ts` (MILES FROM ME starts at 250: the starting value, "Reset filters" and the starting-filters test follow it; "Open <state> in the finder" turns near-me off itself, and so does picking a place in WHERE or PARK), replace:
+     ```ts
+     const DEFAULT_RADIUS = 50;
+     ```
+     with:
+     ```ts
+     /** MILES FROM ME starts at 250 (Shawn, 2026-12-18: "All" loaded every campground first, which got slow). */
+     const DEFAULT_RADIUS = 250;
+     ```
+     then replace:
+     ```ts
+       protected readonly nearMeEnabled = signal(false);
+     ```
+     with:
+     ```ts
+       protected readonly nearMeEnabled = signal(true);
+     ```
+     then replace:
+     ```ts
+           !this.nearMeEnabled() &&
+     ```
+     with:
+     ```ts
+           this.nearMeEnabled() &&
+     ```
+     then replace:
+     ```ts
+         this.selectedStates.set([state.code]);
+     ```
+     with:
+     ```ts
+         this.selectedStates.set([state.code]);
+         this.nearMeEnabled.set(false);
+     ```
+     then replace:
+     ```ts
+         this.selectedStates.set(ALL_STATES.filter((s) => states.includes(s)));
+     ```
+     with:
+     ```ts
+         this.selectedStates.set(ALL_STATES.filter((s) => states.includes(s)));
+         this.placePicked(this.selectedStates().length < ALL_STATES.length);
+     ```
+     then replace:
+     ```ts
+         this.selectedParks.set([NO_PARK, ...this.parkCodes()].filter((c) => parks.includes(c)));
+         this.refresh();
+       }
+     ```
+     with:
+     ```ts
+         this.selectedParks.set([NO_PARK, ...this.parkCodes()].filter((c) => parks.includes(c)));
+         this.placePicked(!this.allParksSelected());
+         this.refresh();
+       }
+
+       /**
+        * Picking a place turns MILES FROM ME to All (Shawn, 2026-12-18): from Minneapolis, Utah within 250 miles
+        * would be empty. Only a change that leaves less than everything selected does it; a distance chosen
+        * afterwards stays until the next one.
+        */
+       private placePicked(narrower: boolean): void {
+         if (narrower) this.nearMeEnabled.set(false);
+       }
+     ```
+     then replace:
+     ```ts
+         this.selectedParks.set([NO_PARK, ...this.parkCodes()]);
+         this.nearMeEnabled.set(false);
+     ```
+     with:
+     ```ts
+         this.selectedParks.set([NO_PARK, ...this.parkCodes()]);
+         this.nearMeEnabled.set(true);
+     ```
+  3. In `src/app/features/help/help.component.html` (two sentences added at the end of the MILES FROM ME step, and one at the end of "My account" step 3), replace:
+     ```html
+           <li><strong>MILES FROM ME</strong> keeps only campgrounds within that distance.</li>
+     ```
+     with:
+     ```html
+           <li><strong>MILES FROM ME</strong> keeps only campgrounds within that distance. It starts at 250 miles; choose All to see every campground, however far. Picking states or parks switches it to All.</li>
+     ```
+     then replace:
+     ```html
+           <li>On <strong>Account</strong> you can change your display name (then <strong>Save Name</strong>), type a new password twice (then <strong>Update Password</strong>), or <strong>Delete Account</strong>.</li>
+     ```
+     with:
+     ```html
+           <li>On <strong>Account</strong> you can change your display name (then <strong>Save Name</strong>), type a new password twice (then <strong>Update Password</strong>), or <strong>Delete Account</strong>. It's your Forge Outdoors account, so deleting it deletes it for Campsites and every other Forge Outdoors app. This can't be undone.</li>
+     ```
+  4. In `src/app/features/state/state-page.component.html` (a real space after each label: Angular drops whitespace-only text between elements, but keeps an interpolated one), replace:
+     ```html
+             <span class="rt-label">By who runs them:</span>
+     ```
+     with:
+     ```html
+             <span class="rt-label">By who runs them:</span>{{ ' ' }}
+     ```
+     then replace:
+     ```html
+           <span class="rt-label">Nearby:</span>
+     ```
+     with:
+     ```html
+           <span class="rt-label">Nearby:</span>{{ ' ' }}
+     ```
+
+- [ ] **Step 2: Verify.**
+  ```bash
+  npx ng lint
+  # expect: "All files pass linting."
+  rm -rf dist && for i in 1 2 3; do npx ng build --configuration production,local && break; echo "build failed (try $i)"; sleep 20; done
+  # expect: "Application bundle generation complete" and "Prerendered 55 static routes." within three tries, no errors (the existing warnings are fine: the initial budget, and "Module 'leaflet' … is not ESM" twice; "Inlining of fonts failed" is a network blip, retried)
+  node ralphloop/seo-check.mjs dist/campsite-finder/browser 22; echo "exit $?"
+  # expect: 31 lines starting PASS, then "SEO CHECK (task 22) PASSED: all 31.", then "exit 0" (on "exit 2", run it once more)
+  node ralphloop/help-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "HELP CHECK PASSED: all 7.", then "exit 0" (on "exit 2", run it once more)
+  node ralphloop/header-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "HEADER CHECK PASSED: 7 of 7.", then "exit 0"
+  node ralphloop/saved-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "SAVED CHECK PASSED: all 7.", then "exit 0" (on "exit 2", run it once more)
+  node ralphloop/state-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "STATE CHECK PASSED: all 8.", then "exit 0" (on "exit 2", run it once more)
+  node ralphloop/map-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "MAP CHECK PASSED: 6 of 6.", then "exit 0" (on "exit 2", run it once more)
+  node ralphloop/scroll-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: "SCROLL CHECK PASSED: 5 of 5.", then "exit 0" (on a lone FAIL 3 run it once more; FAIL twice in a row is BLOCKED)
+  MB=$(git merge-base main HEAD) || { echo "BLOCKED: no merge base with main"; exit 1; }
+  git diff --name-only "$MB" -- . ':(exclude)ralphloop/task.md' ':(exclude)ralphloop/activity.md' | sort
+  # expect exactly these 4 lines:
+  #   src/app/features/account/account.component.html
+  #   src/app/features/finder/finder.component.ts
+  #   src/app/features/help/help.component.html
+  #   src/app/features/state/state-page.component.html
+  git status --porcelain -- . ':(exclude)ralphloop/task.md' ':(exclude)ralphloop/activity.md'
+  # expect: nothing
+  bash ralphloop/app-check.sh
+  # expect: ends with "CONSOLE CHECK PASSED" (on a lone net::ERR_NETWORK_CHANGED, run it once more)
+  ```
+  Re-read the design's §1–§3 and §5, and run `style-task.md`'s self-check.
+
+- [ ] **Step 3: Commit.** `git commit -m "Task 22: deleting the Forge Outdoors account, state-page label spaces, and Miles starting at 250 (design 2026-12-18)"`
+
+**QC (for Shawn, in the browser; the Vercel preview shows production's data):**
+- Sign in, open **Account** and press **Delete Account**: the confirmation names the Forge Outdoors account and every Forge Outdoors app. Press **Cancel**.
+- Help, "My account": the last step ends with the same point.
+- Missouri's page reads "By who runs them: State parks…" and "Nearby: Arkansas, …", with a space after each colon.
+- Open the Finder in a new tab: MILES FROM ME shows **250** and the list appears quickly. **All** shows every campground; **Reset filters** goes back to 250. Pick a faraway state in WHERE: Miles switches to **All** and that state's campgrounds show. On Missouri's page, "Open Missouri in the finder" opens at **All**.
+
+---
+
 ## Out of Scope (this plan)
 
 - V1.1's own Supabase cloud project, its Vercel site, and production settings (by hand, later, when V1.1 is ready).
@@ -7014,6 +7197,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
 - Any change to the database, edge functions or their tests.
 - V1.2 ideas: showing campground attributes to users, moderator powers, and a dark palette.
 - Tasks 16–18 leave out: the domain move, Search Console, Bing and analytics (by hand, others and Shawn; design §5.1, §5.7); the real share image (others; Lisa's placeholder ships in `public/`); national park pages (February) and state + agency pages (design non-goals); hydration; rebuilding after each OpenStreetMap sync; and any database change.
+- Task 22 leaves out: any change to `delete-account`, `admin-delete-account` or what deleting removes; the Admin page (its delete control has no sentence); naming Gear (it isn't on the hosted project yet); lighter rows or a faster **All** (that changes the search function); a message when nothing is within 250 miles; and every database change.
 - Task 21 leaves out: campground counts, a map or a search box on `/campgrounds`, a header button, a link from About Us, the empty District of Columbia page (bug #12, PR #73), and any change to the Where filter.
 - Task 20 leaves out: name search and Suggestions (the MDC design's Parts B and C, their own plans), an MDC-only filter or badge, showing the area's regulations link, county or number of spots as their own fields, the home page's words, and every database or edge-function change.
 - Task 19 leaves out: the search title "Campground Finder: …", Help's other mentions of the Finder, Favorites' empty text, the state pages' "Open <State> in the finder" and the code names (Shawn, 2026-12-07).
@@ -7027,6 +7211,19 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
 ---
 
 ## Self-Review Notes
+
+Task 22 (Lisa, 2026-12-18; ralph-architect; decisions in `docs/superpowers/reviews/2026-12-18-task22-architect-decisions.md`):
+- **The spec's approval had to be redone.** Round 2's APPROVE was given on the unrevised file: the revision failed one `assert` and never saved, and the gate ran straight after it in the same command. Round 3 judged the real file; round 4 approved; round 5 approved the place rule (below). The edit and the gate now run separately, with a grep for each new phrase in between.
+- **The plan's own text was built and judged.** A script read Step 1 out of this file and applied it to `main` `bac57ae`; each old text occurred exactly once, and the result is identical to the tree tested on a throwaway stack on Ralph (`cs-t22`, ports 55390–55399). Hashes (sha256, first 12): `account.component.html` e6630585cd44; `finder.component.ts` ac4666f30663; `help.component.html` 37c744f35c17; `state-page.component.html` 8db1435c8953.
+- **Green:** lint clean; "Prerendered 55 static routes."; seo 31 of 31; saved 7, help 7, header 7, state 8, map 6, scroll 5; `app-check.sh` passes (16 loads). The version before the place rule also passed `app-check.sh` three runs of three.
+- **Red on today's code:** `seo-check 22` fails cases 28, 29, 30 and 31 (4 of 31); `seo-check 21` passes all 27; `saved-check` passes all 7 (it presses **All** only when **All** isn't on), and so does the stricter case 17.
+- **Fourteen break-tests, each change alone on the green tree, each failing only the case named:** the Account sentence → 29; Help's account sentence → 30; no space after "Nearby:", or after "By who runs them:" → 28; no near-me-off in "Open <state> in the finder" → 17 (blocked and located visitors both); the starting value back to All, a 100-mile start, Reset back to All, the old starting-filters test, Help's 250 sentence, Help's place sentence, no place rule for WHERE, none for PARK, and the place rule firing on every change (widening too) → 31. The five Finder breaks from before the place rule were run again on the final checks.
+- **Load time, measured on production from Ralph (Columbia, MO), 2026-12-18:** All's first search is 8 requests of 1000 rows one after another (about 13.5 MB, about 3.7 s); 250 miles is one request of 665 rows (0.8 MB, about 0.27 s).
+- **Plan-adversary round 1** (`docs/superpowers/reviews/2026-12-18-task22-plan-adversary-r1.md`): 0 High, 2 Med, 3 Low, with answers at its end. F1: the checks' waits didn't wait (the seed does have 141 rows within 250 miles of Minneapolis); they now wait for each search. F2: the 250 start limited WHERE and PARK picks; Shawn chose "picking a place turns Miles to All".
+- **Code review** (`/code-review` medium; 1 important, 3 nits): turning a region off also counts as a pick (kept as Shawn chose, D9, and he has been told); case 17 now also checks the located visitor's distance and that only **All** is pressed; spec 3 names the place rule; `CLAUDE.md`'s status heading date.
+- **Faults found in the checks, not the task:** saved-check's first helper looked for a button reading exactly "All" (its text has spaces round it); case 31's second WHERE click hit the dropdown while it animated and redrew, so it now closes the dropdown before reopening it and retries the click.
+- **Loop tests on Ralph:** 548 passed, 0 failed (this PR changes none of the loop's scripts).
+- **This PR's check files:** `ralphloop/seo-check.mjs` ad8963c5acd6; `ralphloop/saved-check.mjs` 674ef3751ee7.
 
 Task 21 (Lisa, 2026-12-15 and 16; ralph-architect; decisions in `docs/superpowers/reviews/2026-12-15-task21-architect-decisions.md`):
 - **The plan's own text was built and judged.** A script read Step 1 out of this file and applied it to `main` `727bcc8`; each old text occurred exactly once, and the result is identical to the tree tested on a throwaway stack on Ralph (`cs-t21`, ports 55390–55399). Hashes (sha256, first 12): `src/app/app.ts` abba3749b8b0; `src/app/shared/ui/state-links/state-links.component.ts` 84c40af37576; `src/app/features/finder/home-intro.component.ts` 5fe9c37b45d6; `src/app/features/state/states-page.component.ts` ea84cb1027c5; `src/app/app.routes.ts` 87b1b5de4d95; `src/app/app.routes.server.ts` e8995e77d4d4; `public/sitemap.xml` f39049e416ed; `src/app/features/finder/finder.component.html` e6138da223bf; `src/app/features/finder/finder.component.scss` 5a7d51ccb040; `src/app/features/state/state-page.component.html` 8e7371d62f96; `src/app/features/help/help.component.ts` b0b1ef11c068; `src/app/features/help/help.component.html` dc11e12f012b.

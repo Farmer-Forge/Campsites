@@ -53,7 +53,7 @@ Changing any filter reruns the search from the current search location. Nothing 
 - **Park** (multiselect, with a filter box), shown only once park codes have loaded:
   - Options are park names (truncated to 30 characters with "…"), sorted by name; the value is the park code. All are selected to start.
   - Labels: "All parks", "{n} parks", "No parks".
-- **MILES FROM ME:** a segmented control, `All · 25 · 50 · 100 · 250`. "All" turns near-me off; a number turns it on with that radius. The default is All, with the radius remembered as 50. Each segment has `aria-pressed`.
+- **MILES FROM ME:** a segmented control, `All · 25 · 50 · 100 · 250`. "All" turns near-me off; a number turns it on with that radius. The default is 250 (near-me on, radius 250; Task 22, small-update design 2026-12-18: "All" fetched every campground first, about 3.7 s). Until Task 22 the default was All, with the radius remembered as 50. "Open <state> in the finder" still opens at All, and a WHERE or PARK change that leaves less than everything selected switches it to All (Shawn, 2026-12-18; small-update design §5). A distance chosen after that stays until the next such change. Each segment has `aria-pressed`.
 - **Reset filters** (change #11): a button at the end of the row.
 
 Regions and their states:
@@ -289,7 +289,7 @@ Shawn reviewed V1's behaviors and asked for them addressed. He handed the detail
    - AGENCY: all five chips on;
    - Where: all regions and states selected;
    - Park: all parks selected;
-   - MILES FROM ME: All, with the remembered radius back to 50.
+   - MILES FROM ME: 250 (Task 22; until then All, with the remembered radius back to 50).
 
    It keeps the current search location: resetting doesn't ask for your location again or move you back to it. As with any filter change, nothing is searched if there's no location yet. It's disabled, not hidden, when the filters are already at those starting values. The saved state is written after the search succeeds, as for any other filter change.
 
