@@ -577,3 +577,6 @@ RATIFIED: Task 21
 
 ## Task 22, call 1
 - Step 1: made the four-file edits (Account confirm text, Finder Miles 250 + placePicked, Help sentences, state-page label spaces). lint passes; app-check passes (build, CONSOLE CHECK PASSED 16 loads). Step 2 runs the full check set.
+
+## Task 22, call 2
+- Step 2: ran every Verify command. lint pass, build (55 routes), seo 22 all 31, help 7, header 7, saved 7, state 8, map 6, scroll 5, diff list is exactly the 4 files, tree clean, app-check CONSOLE CHECK PASSED. Changes are copy/logic only, no new UI pattern. Ticked.
