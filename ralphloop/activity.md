@@ -580,3 +580,8 @@ RATIFIED: Task 21
 
 ## Task 22, call 2
 - Step 2: ran every Verify command. lint pass, build (55 routes), seo 22 all 31, help 7, header 7, saved 7, state 8, map 6, scroll 5, diff list is exactly the 4 files, tree clean, app-check CONSOLE CHECK PASSED. Changes are copy/logic only, no new UI pattern. Ticked.
+
+## Task 22, call 3
+- Step 3: Commit. Checkpoint commits already hold all four app files (`git log main..HEAD --stat`); tree clean, nothing to commit. Ticked.
+
+TASK 22 COMPLETE

@@ -7180,7 +7180,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
   ```
   Re-read the design's §1–§3 and §5, and run `style-task.md`'s self-check.
 
-- [ ] **Step 3: Commit.** `git commit -m "Task 22: deleting the Forge Outdoors account, state-page label spaces, and Miles starting at 250 (design 2026-12-18)"`
+- [x] **Step 3: Commit.** `git commit -m "Task 22: deleting the Forge Outdoors account, state-page label spaces, and Miles starting at 250 (design 2026-12-18)"`
 
 **QC (for Shawn, in the browser; the Vercel preview shows production's data):**
 - Sign in, open **Account** and press **Delete Account**: the confirmation names the Forge Outdoors account and every Forge Outdoors app. Press **Cancel**.
