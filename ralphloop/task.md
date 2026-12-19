@@ -7026,7 +7026,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
 - **What a tab remembered, and a saved filter, keep their own Miles choice.** They set the filters directly, not through the WHERE or PARK handlers. Only a first visit and **Reset filters** start at 250. Case 31 checks a first visit, **All**, a reload, **Reset filters**, WHERE's West region off and back on, and a PARK option unticked.
 - **`saved-check` now chooses All after each load** (changed in this plan's PR, not by this task): its cases need the Ozarks, about 500 miles from its Minneapolis location. It waits for that search to finish before reading the page.
 
-- [ ] **Step 1: The two sentences, the two spaces, and Miles at 250.**
+- [x] **Step 1: The two sentences, the two spaces, and Miles at 250.**
   1. In `src/app/features/account/account.component.html` (the confirmation sentence; the heading, the buttons and the error message stay), replace:
      ```html
            <p class="confirm-text">Delete your account? This cannot be undone.</p>

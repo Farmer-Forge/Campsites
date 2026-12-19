@@ -574,3 +574,6 @@ What I tried to break:
 
 For the person merging: as the QC list says, only the Vercel preview can prove that /campgrounds (both a page and a folder of pages) returns 200 with its heading, and that /campgrounds/nowhere still returns 404. Also, the router's scroll reset runs on back/forward navigation too, so going back opens the earlier page at its top rather than where it was left. That follows the plan as written; it isn't a defect. I didn't see the activity log's text. I changed no repository file: the build wrote only the gitignored dist/ and environment.local.ts.
 RATIFIED: Task 21
+
+## Task 22, call 1
+- Step 1: made the four-file edits (Account confirm text, Finder Miles 250 + placePicked, Help sentences, state-page label spaces). lint passes; app-check passes (build, CONSOLE CHECK PASSED 16 loads). Step 2 runs the full check set.
