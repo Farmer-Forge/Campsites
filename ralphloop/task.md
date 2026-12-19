@@ -7026,7 +7026,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
 - **What a tab remembered, and a saved filter, keep their own Miles choice.** They set the filters directly, not through the WHERE or PARK handlers. Only a first visit and **Reset filters** start at 250. Case 31 checks a first visit, **All**, a reload, **Reset filters**, WHERE's West region off and back on, and a PARK option unticked.
 - **`saved-check` now chooses All after each load** (changed in this plan's PR, not by this task): its cases need the Ozarks, about 500 miles from its Minneapolis location. It waits for that search to finish before reading the page.
 
-- [ ] **Step 1: The two sentences, the two spaces, and Miles at 250.**
+- [x] **Step 1: The two sentences, the two spaces, and Miles at 250.**
   1. In `src/app/features/account/account.component.html` (the confirmation sentence; the heading, the buttons and the error message stay), replace:
      ```html
            <p class="confirm-text">Delete your account? This cannot be undone.</p>
@@ -7146,7 +7146,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
            <span class="rt-label">Nearby:</span>{{ ' ' }}
      ```
 
-- [ ] **Step 2: Verify.**
+- [x] **Step 2: Verify.**
   ```bash
   npx ng lint
   # expect: "All files pass linting."
@@ -7180,7 +7180,7 @@ Read the Admin section and Proposed changes #1–#3 in `2026-10-25-admin-about-d
   ```
   Re-read the design's §1–§3 and §5, and run `style-task.md`'s self-check.
 
-- [ ] **Step 3: Commit.** `git commit -m "Task 22: deleting the Forge Outdoors account, state-page label spaces, and Miles starting at 250 (design 2026-12-18)"`
+- [x] **Step 3: Commit.** `git commit -m "Task 22: deleting the Forge Outdoors account, state-page label spaces, and Miles starting at 250 (design 2026-12-18)"`
 
 **QC (for Shawn, in the browser; the Vercel preview shows production's data):**
 - Sign in, open **Account** and press **Delete Account**: the confirmation names the Forge Outdoors account and every Forge Outdoors app. Press **Cancel**.

@@ -574,3 +574,33 @@ What I tried to break:
 
 For the person merging: as the QC list says, only the Vercel preview can prove that /campgrounds (both a page and a folder of pages) returns 200 with its heading, and that /campgrounds/nowhere still returns 404. Also, the router's scroll reset runs on back/forward navigation too, so going back opens the earlier page at its top rather than where it was left. That follows the plan as written; it isn't a defect. I didn't see the activity log's text. I changed no repository file: the build wrote only the gitignored dist/ and environment.local.ts.
 RATIFIED: Task 21
+
+## Task 22, call 1
+- Step 1: made the four-file edits (Account confirm text, Finder Miles 250 + placePicked, Help sentences, state-page label spaces). lint passes; app-check passes (build, CONSOLE CHECK PASSED 16 loads). Step 2 runs the full check set.
+
+## Task 22, call 2
+- Step 2: ran every Verify command. lint pass, build (55 routes), seo 22 all 31, help 7, header 7, saved 7, state 8, map 6, scroll 5, diff list is exactly the 4 files, tree clean, app-check CONSOLE CHECK PASSED. Changes are copy/logic only, no new UI pattern. Ticked.
+
+## Task 22, call 3
+- Step 3: Commit. Checkpoint commits already hold all four app files (`git log main..HEAD --stat`); tree clean, nothing to commit. Ticked.
+
+TASK 22 COMPLETE
+
+## Task 22, ratify
+What I ran (Step 2, as written): `npx ng lint` passed ("All files pass linting."). A clean production,local build prerendered 55 static routes and completed with no errors. Every browser check passed on that build: seo-check 22 (all 31, exit 0), help-check (all 7), header-check (7 of 7), saved-check (all 7), state-check (all 8), map-check (6 of 6) and scroll-check (5 of 5). The changed-file list from the merge base, leaving out task.md and activity.md, is exactly the four planned files. `git status` for the same paths is empty. `bash ralphloop/app-check.sh` ends "CONSOLE CHECK PASSED: 16 page loads, no console errors."
+
+Diff review: every hunk in account.component.html, finder.component.ts, help.component.html and state-page.component.html is the plan's replacement text, byte for byte. The task.md change only ticks the three boxes. Nothing changed under supabase/, nothing in vercel.json, scripts/, environments or the tests, and nothing outside the task's scope. No private details. ralphloop/activity.md already showed as modified in the checkout before I ran anything, and I didn't read its contents.
+
+What I tried to break (Miles default, Review Focus 12):
+- Region chips: toggleRegion goes through onStatesChange, so turning off a region (anything less than all states) switches Miles to All. Turning it back on to all states leaves Miles alone, so a distance chosen in between stays. This matches the design.
+- PARK: placePicked(!allParksSelected()) runs after selectedParks is set, so it reads the new value.
+- Agency chips don't touch nearMeEnabled.
+- "Open <state> in the finder" (openState) sets near-me off before the search, so case 17's no-limit search still holds.
+- A restored tab snapshot (line 176) and an applied saved filter (line 452) set nearMeEnabled directly, from their own stored value, not through placePicked. They keep their own Miles choice, as the plan says.
+- The isDefault computed now needs nearMeEnabled && radius === 250, which matches the new start and Reset filters, so the Reset button state stays right.
+- With location denied, the first visit behaves as before (the same error path). The radius only applies once a location is known.
+- Delete account: the delete call and its handler are unchanged; only the confirmation text changed. seo-check case 29 presses Cancel and fails on any delete-account call, and it passed.
+- State-page spaces: the interpolated {{ ' ' }} is in both places. Case 28 checks all 51 pages, raw and on screen, and passed.
+
+I wrote nothing to the database and left no rows behind. For the person merging: the QC list's browser checks on the Vercel preview, especially that the first Finder load at 250 miles feels quicker on production data, and that Missouri's "Open Missouri in the finder" opens at All.
+RATIFIED: Task 22
