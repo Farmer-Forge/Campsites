@@ -64,7 +64,10 @@
   <div class="rt-page-card danger-zone">
     <h2 class="rt-heading">Delete Account</h2>
     @if (confirming()) {
-      <p class="confirm-text">Delete your account? This cannot be undone.</p>
+      <p class="confirm-text">
+        Delete your Forge Outdoors account? It will be deleted for Campsites and every other Forge Outdoors app. This
+        can't be undone.
+      </p>
       <div class="confirm-actions">
         <button class="rt-btn" type="button" (click)="confirming.set(false)">Cancel</button>
         <button

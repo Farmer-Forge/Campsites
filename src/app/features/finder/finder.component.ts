@@ -21,7 +21,8 @@ const SHOW_ALL_METERS = 20038000;
 const AGENCIES = ['NPS', 'USFS', 'BLM', 'USACE', 'FWS', 'STATE'];
 const AGENCIES_VERSION = 2;
 const RADIUS_CHOICES: (number | null)[] = [null, 25, 50, 100, 250];
-const DEFAULT_RADIUS = 50;
+/** MILES FROM ME starts at 250 (Shawn, 2026-12-18: "All" loaded every campground first, which got slow). */
+const DEFAULT_RADIUS = 250;
 const REGIONS: Record<string, string[]> = {
   Northeast: ['CT', 'ME', 'MA', 'NH', 'RI', 'VT', 'NJ', 'NY', 'PA'],
   Midwest: ['IL', 'IN', 'IA', 'KS', 'MI', 'MN', 'MO', 'NE', 'ND', 'OH', 'SD', 'WI'],
@@ -82,7 +83,7 @@ export class FinderComponent implements OnInit {
   protected readonly selectedParks = signal<string[]>([]);
   protected readonly parkCodes = signal<string[]>([]);
   protected readonly parkNames = signal<Record<string, string>>({});
-  protected readonly nearMeEnabled = signal(false);
+  protected readonly nearMeEnabled = signal(true);
   protected readonly radiusMiles = signal(DEFAULT_RADIUS);
 
   protected readonly results = signal<Campground[]>([]);
@@ -143,7 +144,7 @@ export class FinderComponent implements OnInit {
       this.selectedAgencies().length === AGENCIES.length &&
       this.selectedStates().length === ALL_STATES.length &&
       this.allParksSelected() &&
-      !this.nearMeEnabled() &&
+      this.nearMeEnabled() &&
       this.radiusMiles() === DEFAULT_RADIUS,
   );
 
@@ -188,6 +189,7 @@ export class FinderComponent implements OnInit {
    */
   private openState(state: UsState): void {
     this.selectedStates.set([state.code]);
+    this.nearMeEnabled.set(false);
     this.pendingFit = true;
     this.parksLoaded = this.loadParks(null);
     void this.geolocation
@@ -303,6 +305,7 @@ export class FinderComponent implements OnInit {
 
   protected onStatesChange(states: string[]): void {
     this.selectedStates.set(ALL_STATES.filter((s) => states.includes(s)));
+    this.placePicked(this.selectedStates().length < ALL_STATES.length);
     this.refresh();
   }
 
@@ -322,7 +325,17 @@ export class FinderComponent implements OnInit {
 
   protected onParksChange(parks: string[]): void {
     this.selectedParks.set([NO_PARK, ...this.parkCodes()].filter((c) => parks.includes(c)));
+    this.placePicked(!this.allParksSelected());
     this.refresh();
+  }
+
+  /**
+   * Picking a place turns MILES FROM ME to All (Shawn, 2026-12-18): from Minneapolis, Utah within 250 miles
+   * would be empty. Only a change that leaves less than everything selected does it; a distance chosen
+   * afterwards stays until the next one.
+   */
+  private placePicked(narrower: boolean): void {
+    if (narrower) this.nearMeEnabled.set(false);
   }
 
   protected setRadius(miles: number | null): void {
@@ -339,7 +352,7 @@ export class FinderComponent implements OnInit {
     this.selectedAgencies.set([...AGENCIES]);
     this.selectedStates.set([...ALL_STATES]);
     this.selectedParks.set([NO_PARK, ...this.parkCodes()]);
-    this.nearMeEnabled.set(false);
+    this.nearMeEnabled.set(true);
     this.radiusMiles.set(DEFAULT_RADIUS);
     this.refresh();
   }

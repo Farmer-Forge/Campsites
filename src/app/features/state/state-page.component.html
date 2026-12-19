@@ -7,7 +7,7 @@
     }
     @if (page().counts.length) {
       <p class="by-agency">
-        <span class="rt-label">By who runs them:</span>
+        <span class="rt-label">By who runs them:</span>{{ ' ' }}
         @for (c of page().counts; track c.agency) {
           <span class="agency-count">{{ c.name }} {{ c.count }}</span>
           @if (!$last) {
@@ -22,7 +22,7 @@
       >
     </div>
     <p class="nearby">
-      <span class="rt-label">Nearby:</span>
+      <span class="rt-label">Nearby:</span>{{ ' ' }}
       @for (s of near(); track s.code) {
         <a [routerLink]="['/campgrounds', s.slug]">{{ s.name }}</a>
         @if (!$last) {
