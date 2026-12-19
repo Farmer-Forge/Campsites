@@ -31,7 +31,8 @@
 // SUPABASE_ANON_KEY) and the dev seed with 0028. Map tiles are stubbed. Leaflet's map is
 // reached by hooking window.L as the page loads, as in map-check.mjs. It adds and removes
 // Pat's saved filters named "check-…" (cleaned up before and after).
-// Written by Lisa, 2026-11-27.
+// Written by Lisa, 2026-11-27. Task 22 (2026-12-18): the Finder starts at 250 miles, so the check
+// chooses "All" after each load (finderReady).
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { serveSpa } from './serve-spa.mjs';
@@ -147,19 +148,40 @@ async function settle(page) {
 }
 
 const FINDER_READY = () => !!window.__map && document.querySelectorAll('.campground-card').length > 0;
+// A search has finished (the list's title shows only then) and the map is up.
+const FINDER_SEARCHED = () => !!window.__map && !!document.querySelector('.rt-list-title');
+
+// Task 22 (design 2026-12-18, §5): the Finder starts at 250 miles, which leaves out the Ozarks (about 500
+// miles from Minneapolis) that cases 1 and 3–5 need. So once a search has finished, the check chooses "All"
+// if it isn't on already (a restored tab keeps its own choice) and waits for that search to finish: nothing
+// "Updating…", and the tab's snapshot (written after a search succeeds) has near-me off. Then the list.
+async function finderReady(page) {
+  await page.waitForFunction(FINDER_SEARCHED, null, { timeout: 30000 });
+  const miles = page.locator('.filter-group', { has: page.locator('.rt-label', { hasText: /^MILES FROM ME$/ }) });
+  const all = miles.locator('button', { hasText: /^\s*All\s*$/ });
+  if ((await all.getAttribute('aria-pressed')) !== 'true') {
+    await all.click();
+    await page.waitForFunction(
+      (k) => !document.body.innerText.includes('Updating…') && JSON.parse(sessionStorage.getItem(k) ?? 'null')?.nearMeEnabled === false,
+      FINDER_KEY,
+      { timeout: 30000 },
+    );
+  }
+  await page.waitForFunction(FINDER_READY, null, { timeout: 30000 });
+}
 
 async function openFinder(ctx, label, allowRefusals = false) {
   const page = await ctx.newPage();
   watch(page, label, allowRefusals);
   await page.goto(`${BASE}/`, { waitUntil: 'load', timeout: 30000 });
-  await page.waitForFunction(FINDER_READY, null, { timeout: 30000 });
+  await finderReady(page);
   await settle(page);
   return page;
 }
 
 async function reloadFinder(page) {
   await page.reload({ waitUntil: 'load' });
-  await page.waitForFunction(FINDER_READY, null, { timeout: 30000 });
+  await finderReady(page);
   await settle(page);
 }
 

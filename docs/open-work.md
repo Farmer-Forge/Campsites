@@ -1,17 +1,17 @@
 # Campsites: open work (punch list)
 
-Last updated 2026-12-15 by Lisa. **Start here** when picking Campsites back up. Shawn's shared list across projects is Tongs' `TODO.md`. This file is Campsites' own copy, with more detail.
+Last updated 2026-12-18 by Lisa. **Start here** when picking Campsites back up. Shawn's shared list across projects is Tongs' `TODO.md`. This file is Campsites' own copy, with more detail.
 
-**Order (Shawn, 2026-12-12):** the Ralph loop matrix upgrade comes first, across the loops. **Done (Shawn, 2026-12-13).** The MDC design's Part A is live (Task 20, 2026-12-15). Next: Browse by state (Task 21; Shawn, 2026-12-15), then name search (Part B) and Suggestions (Part C). Shawn's own launch checks (section 1) can happen any time.
+**Order (Shawn, 2026-12-12):** the Ralph loop matrix upgrade comes first, across the loops. **Done (Shawn, 2026-12-13).** The MDC design's Part A is live (Task 20, 2026-12-15), and so is Browse by state (Task 21, 2026-12-17). Next: a small update (Task 22: the account deletion wording Gear's move to the shared database needs, the state-page label spaces, and MILES FROM ME starting at 250 for load time; Shawn, 2026-12-18), then name search (Part B), then Suggestions (Part C). **Part C may change** after Shawn sees Part B (Shawn, 2026-12-18: "I might change my mind on this one once I see it"), so plan it only once Part B is live. Shawn's own launch checks (section 1) can happen any time.
 
 Each code change still goes spec → plan → `doloop.sh`, and every merge to `main` deploys to production, so each one needs Shawn's review of the preview and his go (see `CLAUDE.md` and `~/CLAUDE.md` on Lisa).
 
 ## Where things stand
 
-- **Production:** `campsites.forgeoutdoors.app`, `main` `727bcc8` (Task 20, PR #77, 2026-12-15). The old domain `campsites.farmer-forge.com` answers 308 to the same path on the new one.
-- **The SEO launch is live:** all four tasks (16 #66, 19 #68, 17 #70, 18 #71). The public pages `/`, `/about`, `/help` and the 51 state pages (`/campgrounds/<state>`) are prerendered at build time. `robots.txt`, `sitemap.xml` (54 pages) and real 404s are in place. Spec: `docs/superpowers/specs/2026-11-30-seo-launch-design.md`. Running notes: Tongs thread `threads/2026-12-08-campsites-seo-launch.md`.
+- **Production:** `campsites.forgeoutdoors.app`, `main` `bac57ae` (PR #73, docs only, 2026-12-18; the app code is Task 21's `907c74b`, PR #79, 2026-12-17). The old domain `campsites.farmer-forge.com` answers 308 to the same path on the new one.
+- **The SEO launch is live:** all four tasks (16 #66, 19 #68, 17 #70, 18 #71). The public pages `/`, `/about`, `/help` and the 51 state pages (`/campgrounds/<state>`) are prerendered at build time. `robots.txt`, `sitemap.xml` (55 pages since Task 21) and real 404s are in place. Spec: `docs/superpowers/specs/2026-11-30-seo-launch-design.md`. Running notes: Tongs thread `threads/2026-12-08-campsites-seo-launch.md`.
 - **Database:** migrations through `0030` in production (2026-12-14): Missouri's 234 conservation areas, refreshed by `mdc-sync` (a daily check, a sync about every 27 days).
-- **Ralph:** the clone is on `main`, and the review app (4200) is refreshed. `task.md` has Tasks 1–20 ticked and Task 21 open (Browse by state, 2026-12-15). The `cs-seo` scratch stack (553xx) is stopped.
+- **Ralph:** the clone is on `main`, and the review app (4200) is refreshed. `task.md` has Tasks 1–21 ticked and Task 22 open (the small update, 2026-12-18). The `cs-seo` scratch stack (553xx) is stopped.
 
 ## 1. Shawn's launch checks (before marketing, late January 2027)
 
@@ -56,7 +56,7 @@ From the SEO spec's §5.7 and §8 ("Done when"):
 - [ ] **#9:** a list click on a tall card scrolls further than expected (seen, not diagnosed).
 - [ ] **#10:** two location-message oddities, both live since before the SEO launch.
 - [ ] **State page search description, one campground:** it would read "Map of 1 public campgrounds in …". No live state has only one (Rhode Island has the fewest, 2, on 2026-12-15). `seo-check` case 22 expects today's words, so change both together.
-- [ ] **State pages: no space after "By who runs them:" and "Nearby:"** (live since Task 18; seen 2026-12-15). Angular drops the space between the label and what follows.
+- [ ] **State pages: no space after "By who runs them:" and "Nearby:"** (live since Task 18; seen 2026-12-15). **Fixed by Task 22**; tick when it's live.
 
 ## 6. Later (not scheduled)
 

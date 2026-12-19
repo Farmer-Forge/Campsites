@@ -1,12 +1,12 @@
-// SEO CHECK — judges Tasks 16–21 (design docs/superpowers/specs/2026-11-30-seo-launch-design.md:
+// SEO CHECK — judges Tasks 16–22 (design docs/superpowers/specs/2026-11-30-seo-launch-design.md:
 // prerendered public pages, search tags, crawl files, the home intro and the state pages) in a
 // production build, against the local stack and the dev seed. The loop's own file: workers never
 // edit it.
 //
-//   node ralphloop/seo-check.mjs dist/campsite-finder/browser <16|17|18|19|20|21>
+//   node ralphloop/seo-check.mjs dist/campsite-finder/browser <16|17|18|19|20|21|22>
 //
 // It judges the cases of the task given and of the tasks run before it, plus case 20 (console
-// errors) always. The run order is 16, 19, 17, 18, 20, 21 (Shawn, 2026-12-08: the header fix goes live
+// errors) always. The run order is 16, 19, 17, 18, 20, 21, 22 (Shawn, 2026-12-08: the header fix goes live
 // first), so "… 19" judges Task 16's cases and 21, and "… 17" and "… 18" include 21. "Raw" means the HTML the server sends, read without running any JavaScript (what a
 // search engine reads); "in the browser" means headless Chromium. The server is serve-spa.mjs,
 // which answers as vercel.json's routes say.
@@ -97,6 +97,22 @@
 //      back, and /campgrounds/nowhere, reached inside the app, is "Page not found". /campgrounds has one h1
 //      and doesn't scroll sideways at 390px. A page opened from the bottom of the one before it opens at its
 //      top, with its h1 in view (Wyoming from the list, and the list from Wyoming).
+// Task 22 (a small update, design 2026-12-18: account deletion wording, state-page label spaces, and
+// MILES FROM ME starting at 250).
+//  28. State pages: on all 51 (raw), "Nearby:" and, where the page has counts, "By who runs them:" are
+//      followed by whitespace before the next tag or word; in the browser, Missouri's two lines read
+//      "By who runs them: …" and "Nearby: …" (innerText) at 1280px and 390px.
+//  29. Account, signed in as the camper: "Delete Account" shows exactly the new confirmation sentence and
+//      "Yes, delete my account"; "Cancel" closes it. The check never confirms; it blocks any call to the
+//      delete-account function, and fails if one is made.
+//  30. Help (raw): "My account" step 3 ends with the new sentence about the Forge Outdoors account.
+//  31. Finder, location allowed (Minneapolis): on a first visit "250" is the one pressed Miles choice, every
+//      search asks for 250 miles (402,335 m) and "Reset filters" is disabled; after "All" every search asks
+//      for no limit (20,038,000 m) and "Reset filters" is enabled; a reload keeps "All"; "Reset filters" brings
+//      back 250. In a new tab, turning WHERE's West region off gives "All" and a search with no limit and
+//      without Utah; then 100, and West back on, keeps 100; then unticking PARK's first option gives "All".
+//      Help (raw): the MILES FROM ME step ends with the two sentences about starting at 250.
+//      ("Open <state> in the finder" staying at All is case 17's.)
 // Always
 //  20. No console errors on any page loaded in the browser (except /no-such-page's and
 //      /campgrounds/narnia's own 404).
@@ -115,12 +131,12 @@ const { chromium } = require('playwright');
 const BUILD_DIR = process.argv[2];
 const TASK = Number(process.argv[3]);
 // Tasks in the order they run; done(n): task n runs at or before TASK, so its cases are judged.
-const RUN_ORDER = [16, 19, 17, 18, 20, 21];
+const RUN_ORDER = [16, 19, 17, 18, 20, 21, 22];
 const done = (n) => RUN_ORDER.indexOf(n) <= RUN_ORDER.indexOf(TASK);
 const API = process.env.SUPABASE_URL;
 const ANON = process.env.SUPABASE_ANON_KEY;
 if (!BUILD_DIR || !RUN_ORDER.includes(TASK) || !API || !ANON) {
-  console.error('usage: SUPABASE_URL=… SUPABASE_ANON_KEY=… node seo-check.mjs <build dir> <16|17|18|19|20|21>');
+  console.error('usage: SUPABASE_URL=… SUPABASE_ANON_KEY=… node seo-check.mjs <build dir> <16|17|18|19|20|21|22>');
   process.exit(2);
 }
 if (!existsSync(join(BUILD_DIR, 'index.html'))) {
@@ -159,6 +175,9 @@ const PAGES = {
     },
   }),
 };
+const DELETE_CONFIRM = "Delete your Forge Outdoors account? It will be deleted for Campsites and every other Forge Outdoors app. This can't be undone.";
+const HELP_DELETE = "It's your Forge Outdoors account, so deleting it deletes it for Campsites and every other Forge Outdoors app. This can't be undone.";
+const HELP_MILES = 'It starts at 250 miles; choose All to see every campground, however far. Picking states or parks switches it to All.';
 const STATES_INTRO = 'Pick a state to see every public campground in it, on a map and in a list.';
 const CLIENT_ONLY = ['/favorites', '/trips/1', '/account', '/admin', '/login', '/signup', '/forgot-password', '/reset-password'];
 const INTRO_H1 = 'Every public campground near you, on one map.';
@@ -558,7 +577,11 @@ try {
         await lp.waitForTimeout(SETTLE_MS);
         saved = await lp.evaluate(() => JSON.parse(sessionStorage.getItem('campsite-finder.finder') ?? 'null')?.location ?? null);
       }
-      results.located17 = { calls: lcalls.map((b) => JSON.parse(b || '{}')), saved };
+      // Which MILES FROM ME choice is pressed (Task 22: the Finder starts at 250, but this link opens at All).
+      const pressed = await lp.evaluate(() =>
+        [...document.querySelectorAll('.radius-group button[aria-pressed="true"]')].map((b) => b.textContent.trim()),
+      );
+      results.located17 = { calls: lcalls.map((b) => JSON.parse(b || '{}')), saved, pressed };
       const bogus = await open(located, base, '/?state=zz', 'case17 /?state=zz');
       await bogus.waitForURL((u) => !u.search.includes('state'), { timeout: 10000 }).catch(() => {});
       results.bogus17 = bogus.url().replace(base, '');
@@ -713,6 +736,167 @@ try {
     walk.nowhere = await page.title();
     results.walk = walk;
     await ctx.close();
+  }
+
+  // ---- Task 22 ----
+  if (done(22)) {
+    results.labels = {};
+    for (const viewport of [WIDE, PHONE]) {
+      const ctx = await newContext(browser, viewport, { located: false });
+      const page = await open(ctx, base, '/campgrounds/missouri', `case28 /campgrounds/missouri ${viewport.width}`);
+      results.labels[viewport.width] = await page.evaluate(() =>
+        ['.by-agency', '.nearby'].map((q) => document.querySelector(q)?.innerText.replace(/\s+/g, ' ').trim().slice(0, 40) ?? null),
+      );
+      await ctx.close();
+    }
+    const camper = await signIn(CAMPER);
+    const ctx = await newContext(browser, WIDE, { session: camper, located: false });
+    const deletes = [];
+    // Any delete call is recorded and blocked, so no run can delete the seeded camper.
+    await ctx.route(/\/functions\/v1\/delete-account/, (r) => r.abort());
+    const page = await open(ctx, base, '/account', 'case29 /account', (p) =>
+      p.on('request', (r) => {
+        if (r.url().includes('/functions/v1/delete-account')) deletes.push(r.url());
+      }),
+    );
+    const account = { deletes };
+    const start = page.locator('button', { hasText: /^\s*Delete Account\s*$/ });
+    await start.waitFor({ timeout: 15000 }).catch(() => {});
+    if ((await start.count()) === 1) {
+      await start.click();
+      await page.waitForTimeout(300);
+      account.confirm = await page.evaluate(() => document.querySelector('.danger-zone .confirm-text')?.innerText.replace(/\s+/g, ' ').trim() ?? null);
+      account.yes = await page.locator('button:visible', { hasText: /^\s*Yes, delete my account\s*$/ }).count();
+      await page.locator('button', { hasText: /^\s*Cancel\s*$/ }).click().catch(() => {});
+      await page.waitForTimeout(300);
+      account.closed = (await page.locator('.danger-zone .confirm-text').count()) === 0;
+    }
+    results.account = account;
+    await ctx.close();
+
+    // Case 31: MILES FROM ME starts at 250, and picking a place turns it to All (location allowed, HOME).
+    // Opens the Finder in a new tab and records the body of every search it sends.
+    const finder31 = async (label) => {
+      const c = await newContext(browser, WIDE);
+      const calls = [];
+      const p = await open(c, base, '/', label, (pg) =>
+        pg.on('request', (r) => {
+          if (r.url().includes('/rpc/nearest_campgrounds')) calls.push(r.postData() ?? '');
+        }),
+      );
+      const miles = p.locator('.filter-group', { has: p.locator('.rt-label', { hasText: /^MILES FROM ME$/ }) }).locator('button');
+      const reset = p.locator('button', { hasText: /^\s*Reset filters\s*$/ });
+      // Waits for the search a load or click started: the list's title is up (it shows once a search has
+      // finished), nothing is "Updating…", and the tab's snapshot (written after a search succeeds) matches
+      // `want` (nearMeEnabled, stateCount: how many states, parksSet: a park list rather than all parks).
+      // A wrong app times out here and fails below.
+      const searched = (want) =>
+        p
+          .waitForFunction(
+            ([k, w]) => {
+              const s = JSON.parse(sessionStorage.getItem(k) ?? 'null');
+              if (!s || !document.querySelector('.rt-list-title') || document.body.innerText.includes('Updating…')) return false;
+              return Object.entries(w).every(([key, v]) =>
+                key === 'stateCount' ? s.states?.length === v : key === 'parksSet' ? (s.parks !== null) === v : s[key] === v,
+              );
+            },
+            ['campsite-finder.finder', want],
+            { timeout: 30000 },
+          )
+          .catch(() => {});
+      // The pressed choices, whether Reset is disabled, and the distance each search since the last look asked for.
+      const look = async () => {
+        const bodies = calls.splice(0).map((b) => JSON.parse(b || '{}'));
+        return {
+          pressed: await miles.evaluateAll((bs) => bs.filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.textContent.trim())),
+          resetDisabled: (await reset.count()) === 1 ? await reset.isDisabled() : null,
+          distances: bodies.map((b) => b.max_distance_m ?? null),
+          states: bodies.length ? (bodies[bodies.length - 1].state_filter ?? null) : undefined,
+        };
+      };
+      const choose = async (name) => {
+        const b = miles.filter({ hasText: new RegExp(`^\\s*${name}\\s*$`) });
+        if ((await b.count()) !== 1) return false;
+        await b.click();
+        return true;
+      };
+      return { c, p, reset, searched, look, choose };
+    };
+    const m31 = {};
+    {
+      const { c, p, reset, searched, look, choose } = await finder31('case31 /');
+      await searched({ nearMeEnabled: true });
+      m31.first = await look();
+      if (await choose('All')) {
+        await searched({ nearMeEnabled: false });
+        m31.all = await look();
+        await p.reload({ waitUntil: 'load' });
+        await p.waitForSelector('nav.app-nav', { timeout: 30000 });
+        await searched({ nearMeEnabled: false });
+        m31.reloaded = await look();
+        if ((await reset.count()) === 1 && !(await reset.isDisabled())) {
+          await reset.click();
+          await searched({ nearMeEnabled: true });
+        }
+        m31.reset = await look();
+      }
+      await c.close();
+    }
+    {
+      // Places: WHERE's West region off, 100, West back on, then PARK's first option ("Not in a national park") off.
+      const { c, p, searched, look, choose } = await finder31('case31 places');
+      await searched({ nearMeEnabled: true });
+      await look();
+      const where = p.locator('.filter-group', { has: p.locator('.rt-label', { hasText: /^WHERE$/ }) }).locator('p-multiselect');
+      const west = p.locator('button.rt-text-btn', { hasText: /\bWest\s*$/ });
+      // The dropdown animates open and redraws its region buttons when the states change, so the click is
+      // retried, and the dropdown is closed before it's opened again.
+      const overlay = p.locator('.p-multiselect-overlay');
+      const toggleWest = async () => {
+        for (let t = 0; t < 3; t++) {
+          if (!(await overlay.isVisible())) await where.click();
+          await west.first().waitFor({ timeout: 10000 }).catch(() => {});
+          if ((await west.count()) !== 1) return false;
+          try {
+            await west.click({ timeout: 5000 });
+          } catch {
+            continue;
+          }
+          await p.keyboard.press('Escape');
+          await overlay.waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
+          return true;
+        }
+        return false;
+      };
+      if (await toggleWest()) {
+        await searched({ nearMeEnabled: false, stateCount: 38 });
+        m31.westOff = await look();
+        if (await choose('100')) {
+          await searched({ nearMeEnabled: true, radiusMiles: 100 });
+          await look();
+          if (await toggleWest()) {
+            await searched({ nearMeEnabled: true, stateCount: 51 });
+            m31.westOn = await look();
+          }
+        }
+      }
+      const park = p.locator('.filter-group', { has: p.locator('.rt-label', { hasText: /^PARK$/ }) }).locator('p-multiselect');
+      if (await overlay.isVisible()) {
+        await p.keyboard.press('Escape');
+        await overlay.waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
+      }
+      await park.click();
+      const option = p.locator('[role="option"]').first();
+      await option.waitFor({ timeout: 10000 }).catch(() => {});
+      if ((await option.count()) === 1) {
+        await option.click();
+        await p.keyboard.press('Escape');
+        await searched({ nearMeEnabled: false, parksSet: true });
+        m31.parkOff = await look();
+      }
+      await c.close();
+    }
+    results.miles = m31;
   }
 
   // ---- Task 19 ----
@@ -1007,6 +1191,8 @@ if (done(18)) {
       if (!llast) bad.push('location allowed: the finder made no search');
       else if (!same(llast.state_filter, ['UT']) || !near(llast.user_lat, HOME.latitude) || !near(llast.user_lng, HOME.longitude))
         bad.push(`location allowed: the search ran from ${JSON.stringify([llast.user_lat, llast.user_lng])} for ${JSON.stringify(llast.state_filter)}, not from the visitor for Utah`);
+      else if (llast.max_distance_m !== EVERYWHERE) bad.push(`location allowed: the search asked for ${llast.max_distance_m} m, not every distance`);
+      if (!same(l.pressed, ['All'])) bad.push(`location allowed: MILES FROM ME shows ${JSON.stringify(l.pressed)} pressed, not only All`);
       if (!l.saved || !near(l.saved.lat, HOME.latitude) || !near(l.saved.lng, HOME.longitude))
         bad.push(`location allowed: the tab remembers ${JSON.stringify(l.saved)} as the visitor's location`);
       if (results.bogus17 !== '/') bad.push(`/?state=zz: the address is ${results.bogus17}, not /`);
@@ -1168,6 +1354,66 @@ if (done(19)) {
   if (!step.startsWith('Open the Campsite Finder. ')) bad.push(`Help's first step: ${JSON.stringify(step.slice(0, 60))}`);
   if (/<strong\b[^>]*>\s*Finder\s*<\/strong>/i.test(help)) bad.push('Help still names a bold "Finder"');
   judge(21, 'the header says Campsites once', bad);
+}
+
+if (done(22)) {
+  {
+    const bad = [];
+    for (const s of STATES) {
+      const html = bodyOf(raw[`/campgrounds/${s.slug}`].html);
+      for (const label of ['By who runs them:', 'Nearby:']) {
+        const at = html.indexOf(`${label}</span>`);
+        if (at < 0) {
+          if (label === 'Nearby:') bad.push(`${s.slug}: no "Nearby:" label`);
+          continue;
+        }
+        if (!/^\s/.test(html.slice(at + label.length + '</span>'.length))) bad.push(`${s.slug}: no space after "${label}"`);
+      }
+    }
+    for (const [w, [counts, near]] of Object.entries(results.labels)) {
+      if (!/^By who runs them: \S/.test(counts ?? '')) bad.push(`${w}px Missouri shows ${JSON.stringify(counts)}`);
+      if (!/^Nearby: \S/.test(near ?? '')) bad.push(`${w}px Missouri shows ${JSON.stringify(near)}`);
+    }
+    judge(28, 'state page label spaces', bad.length > 6 ? [...bad.slice(0, 6), `and ${bad.length - 6} more`] : bad);
+  }
+  {
+    const a = results.account;
+    const bad = [];
+    if (a.confirm !== DELETE_CONFIRM) bad.push(`the confirmation reads ${JSON.stringify(a.confirm)}`);
+    if (a.yes !== 1) bad.push(`${a.yes ?? 0} visible "Yes, delete my account" buttons`);
+    if (!a.closed) bad.push('"Cancel" left the confirmation open');
+    if (a.deletes.length) bad.push(`delete-account was called ${a.deletes.length} times`);
+    judge(29, 'account deletion wording', bad);
+  }
+  {
+    const help = raw['/help'].html;
+    const bad = [];
+    const steps = [...(help.match(/id="account"[\s\S]*?<\/ol>/)?.[0] ?? '').matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map((m) => text(m[1]));
+    if (!steps[2]?.endsWith(HELP_DELETE)) bad.push(`"My account" step 3 reads ${JSON.stringify(steps[2] ?? null)}`);
+    judge(30, 'Help on deleting the account', bad);
+  }
+  {
+    const m = results.miles;
+    const bad = [];
+    const at250 = (d) => d?.length > 0 && d.every((x) => Math.abs(x - 250 * 1609.34) < 1);
+    const atAll = (d) => d?.length > 0 && d.every((x) => x === EVERYWHERE);
+    const only = (l, want) => same(l?.pressed, [want]);
+    if (!only(m.first, '250') || m.first.resetDisabled !== true || !at250(m.first.distances)) bad.push(`first visit ${JSON.stringify(m.first)}`);
+    if (!only(m.all, 'All') || m.all?.resetDisabled !== false || !atAll(m.all?.distances)) bad.push(`after "All" ${JSON.stringify(m.all ?? null)}`);
+    if (!only(m.reloaded, 'All') || !atAll(m.reloaded?.distances)) bad.push(`after a reload ${JSON.stringify(m.reloaded ?? null)}`);
+    if (!only(m.reset, '250') || m.reset?.resetDisabled !== true || !at250(m.reset?.distances)) bad.push(`after "Reset filters" ${JSON.stringify(m.reset ?? null)}`);
+    const w = m.westOff;
+    if (!only(w, 'All') || !atAll(w?.distances) || w.states?.length !== 38 || w.states.includes('UT')) bad.push(`after turning West off ${JSON.stringify(w ?? null)}`);
+    const at100 = (d) => d?.length > 0 && d.every((x) => Math.abs(x - 100 * 1609.34) < 1);
+    if (!only(m.westOn, '100') || !at100(m.westOn?.distances) || m.westOn.states !== null) bad.push(`after 100 and West back on ${JSON.stringify(m.westOn ?? null)}`);
+    if (!only(m.parkOff, 'All') || !atAll(m.parkOff?.distances)) bad.push(`after unticking a PARK option ${JSON.stringify(m.parkOff ?? null)}`);
+    const help = raw['/help'].html;
+    const step = [...(help.match(/id="filters"[\s\S]*?<\/ol>/)?.[0] ?? '').matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)]
+      .map((x) => text(x[1]))
+      .find((t) => t.startsWith('MILES FROM ME'));
+    if (!step?.endsWith(HELP_MILES)) bad.push(`Help's MILES FROM ME step reads ${JSON.stringify(step ?? null)}`);
+    judge(31, 'MILES FROM ME starts at 250', bad);
+  }
 }
 
 let failed = 0;

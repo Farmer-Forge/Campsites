@@ -36,7 +36,7 @@ Last updated: 2026-10-25
 
 - **Look:** a cherry border with no shadow, and a cherry heading "Delete Account".
 - **"Delete Account"** (`rt-btn--danger-outline`) asks to confirm:
-  - "Delete your account? This cannot be undone."
+  - "Delete your Forge Outdoors account? It will be deleted for Campsites and every other Forge Outdoors app. This can't be undone." (Task 22, 2026-12-18, design `2026-12-18-small-update-design.md`: one sign-in serves every Forge Outdoors app once Gear joins the hosted project. Before: "Delete your account? This cannot be undone.")
   - **Cancel**, or **"Yes, delete my account"** (cherry), which is disabled while deleting.
 - **Confirm:**
   1. Call the `delete-account` edge function. It deletes the caller's auth user, and the database cascades to their profile, favorites, trips and stops.
