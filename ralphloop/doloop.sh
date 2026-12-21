@@ -5,12 +5,14 @@
 # Runs ON ralph. Each invocation does exactly ONE task from task.md, start to
 # finish, in its own git worktree/branch, then pushes and opens a PR against
 # main and exits — it does NOT continue to the next task automatically.
-# Shawn reviews and merges the PR, then re-runs this script for the next task.
+# Lisa checks the PR and merges it (Codex gate APPROVE, plus Shawn's go
+# because a merge to main deploys; ~/CLAUDE.md, Merging), then re-runs this
+# script for the next task.
 #
 # Why one task per run, not the whole plan: tasks depend on each other's
 # output (Task N+1's worktree branches from main, which only has Task N's
-# work once its PR is merged), and Shawn wants a review checkpoint after each
-# task rather than a single end-of-run diff covering several tasks at once.
+# work once its PR is merged), and each task gets its own review checkpoint
+# rather than a single end-of-run diff covering several tasks at once.
 #
 # The worker (one `claude -p` call per step) runs inside a throwaway Docker
 # container built from worker.Dockerfile, not directly as the host `claude`
