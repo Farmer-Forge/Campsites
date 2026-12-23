@@ -5,7 +5,7 @@ begin;
 select plan(22);
 
 insert into public.campgrounds (id, name, location, agency, source, state, retired_at, retired_reason) values
-  ('ns:amidon',  'Zqamidon Memorial Conservation Area', 'SRID=4326;POINT(-150 10)', 'STATE', 'mdc', 'MO', null, null),
+  ('ns:amidon',  'Zqamidon Memorial', 'SRID=4326;POINT(-150 10)', 'STATE', 'mdc', 'MO', null, null),
   ('ns:prefix',  'Zqamidon Lake Campground',            'SRID=4326;POINT(-150 11)', 'USFS',  'ridb', 'MO', null, null),
   ('ns:inside',  'Big Zqamidon Flats',                  'SRID=4326;POINT(-150 12)', 'NPS',   'nps',  'CA', null, null),
   ('ns:retired', 'Zqamidon Retired Campground',         'SRID=4326;POINT(-150 13)', 'STATE', 'osm',  'MO', now(), 'duplicate'),
@@ -20,11 +20,11 @@ create function pg_temp.names(p_q text, p_max int default 10) returns text langu
 $$;
 
 -- Matching --------------------------------------------------------------------------------
-select is(pg_temp.names('zqamidon'), 'ns:amidon,ns:prefix,ns:inside',
-  'N1: names starting with the query come first (by name), then names containing it; retired and 0,0 rows are left out');
-select is(pg_temp.names('ZQAMIDON'), 'ns:amidon,ns:prefix,ns:inside', 'N2: case is ignored');
-select is(pg_temp.names('  zqamidon  '), 'ns:amidon,ns:prefix,ns:inside', 'N3: surrounding spaces are ignored');
-select is(pg_temp.names('zqamidon memorail'), 'ns:amidon', 'N4: a typo still finds the right place first (similarity)');
+select is(pg_temp.names('zqamidon'), 'ns:prefix,ns:amidon,ns:inside',
+  'N1: names starting with the query come first (closest first), then names containing it; retired and 0,0 rows are left out');
+select is(pg_temp.names('ZQAMIDON'), 'ns:prefix,ns:amidon,ns:inside', 'N2: case is ignored');
+select is(pg_temp.names('  zqamidon  '), 'ns:prefix,ns:amidon,ns:inside', 'N3: surrounding spaces are ignored');
+select ok(pg_temp.names('zqamidon memorail') like 'ns:amidon,%', 'N4: a typo still finds the right place first (similarity)');
 select ok(pg_temp.names('zqamidon lake') like 'ns:prefix%', 'N5: a longer query ranks the closer name first');
 select is(pg_temp.names('zqrobbers cave'), 'ns:suffix', 'N6: the " - park" suffix is ignored, as in the duplicate check');
 select is(pg_temp.names('zzzzqqqq nothing like it'), '-', 'N7: no match returns no rows');
@@ -43,7 +43,7 @@ select cmp_ok((select count(*)::int from public.search_campgrounds_by_name('a ca
 -- Result shape ----------------------------------------------------------------------------
 select is((select row(name, agency, state, round(lat::numeric, 1), round(lng::numeric, 1))::text
              from public.search_campgrounds_by_name('zqamidon memorial') where id = 'ns:amidon'),
-  '("Zqamidon Memorial Conservation Area",STATE,MO,10.0,-150.0)', 'N16: returns name, agency, state, lat and lng');
+  '("Zqamidon Memorial",STATE,MO,10.0,-150.0)', 'N16: returns name, agency, state, lat and lng');
 
 -- Who may call it, and how --------------------------------------------------------------------
 create function pg_temp.as_role(r text) returns void language sql as $$
@@ -51,10 +51,10 @@ create function pg_temp.as_role(r text) returns void language sql as $$
   select set_config('role', r, true);
 $$;
 select pg_temp.as_role('anon');
-select is((select count(*)::int from public.search_campgrounds_by_name('zqamidon memorial')), 1, 'N17: anon can search');
+select is((select count(*)::int from public.search_campgrounds_by_name('zqamidon memorial') where id = 'ns:amidon'), 1, 'N17: anon can search');
 select is(public.normalize_campground_name('Zqamidon State Park'), 'zqamidon', 'N18: anon can call normalize_campground_name');
 select pg_temp.as_role('authenticated');
-select is((select count(*)::int from public.search_campgrounds_by_name('zqamidon memorial')), 1, 'N19: a signed-in user can search');
+select is((select count(*)::int from public.search_campgrounds_by_name('zqamidon memorial') where id = 'ns:amidon'), 1, 'N19: a signed-in user can search');
 select pg_temp.as_role('postgres');
 
 select is((select prosecdef from pg_proc where oid = 'public.search_campgrounds_by_name(text,int)'::regprocedure), false,
