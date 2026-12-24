@@ -93,7 +93,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
 - **The dropdown reuses `rt-menu`.** Its own styles only open it under the box from the left edge. Rows are buttons (`mousedown` doesn't steal focus, so picking works before the box's blur closes the list); the box is a combobox with `aria-activedescendant`, ArrowUp/Down, Enter and Escape.
 - **Debounce and stale answers.** 3 trimmed characters, 250 ms after the last key; every keystroke bumps a request number, so a slow answer for an older text is dropped.
 
-- [ ] **Step 1: Precondition: the stack has the search function.**
+- [x] **Step 1: Precondition: the stack has the search function.**
   ```bash
   psql "$DATABASE_URL" -Atc "select to_regprocedure('public.search_campgrounds_by_name(text,integer)')"
   # expect: search_campgrounds_by_name(text,integer)
