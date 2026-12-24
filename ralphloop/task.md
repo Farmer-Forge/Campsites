@@ -615,7 +615,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
      .filter-group {
      ```
 
-- [ ] **Step 5: Verify.**
+- [x] **Step 5: Verify.**
   ```bash
   npx ng lint
   # expect: "All files pass linting."
@@ -656,7 +656,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   ```
   Re-read the spec's Part B ("Finder: search by name") and run `style-task.md`'s self-check.
 
-- [ ] **Step 6: Commit.** `git commit -m "Task 23: search the Finder by name (MDC design, Part B)"`
+- [x] **Step 6: Commit.** `git commit -m "Task 23: search the Finder by name (MDC design, Part B)"`
 
 **QC (for Shawn, in the browser; the Vercel preview shows production's data):**
 - Open the Finder. The first thing in the filter bar is a box: "Find a campground by name".
