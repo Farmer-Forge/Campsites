@@ -102,7 +102,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   ```
   If the first prints an empty line, or the second fails or prints 0, the stack predates `20261223031558` or the seed: write a `BLOCKED:` line (rule 6). The gate resets and reseeds; never write SQL.
 
-- [ ] **Step 2: The data call.**
+- [x] **Step 2: The data call.**
   In `src/app/core/services/campgrounds.service.ts`:
 
   1. Replace:
