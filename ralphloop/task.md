@@ -70,7 +70,7 @@ mkdir -p src/environments && printf "export const environment = {\n  production:
 12. **Copy that promises the wrong thing, or a check that deletes an account** (Task 22). `seo-check` case 29 reads the confirmation's visible text exactly, and fails if anything calls `delete-account` (it presses **Cancel**); case 30 reads Help's sentence in the raw page; case 28 requires the space after both labels on all 51 state pages, raw and on screen. **And a Miles default that cuts off results it promised:** case 31 checks 250 on a first visit and after **Reset filters**, **All** after choosing it, after a reload and after a WHERE or PARK pick, and a distance kept when WHERE widens again; case 17 keeps "Open <state> in the finder" at no limit.
 
 Task 15's review focus (Help) is in this file's history (PR #63). Task 14's review focus (saved filters) is in this file's history (PR #62). Task 11's review focus (the header) is in this file's history (PR #50).
-13. **A search that fires too early, too often, or lists what it shouldn't** (Task 23). `name-search-check` case 1 requires nothing sent under 3 characters and exactly one search for "amidon" typed quickly (the 250 ms debounce); case 2 a typo still lists the place; case 3 the "no match" text and that a query of only generic words ("campground") lists nothing; case 4 that a retired campground is never listed. The database function already filters retired and 0,0 rows (`20261223031558`, live); the check proves the app doesn't route around it.
+13. **A search that fires too early, too often, or lists what it shouldn't** (Task 23). `name-search-check` case 1 requires nothing sent under 3 characters and exactly one search for "amidon" typed quickly (the 250 ms debounce); case 2 a typo still lists the place; case 3 the "no match" text and that a query of only generic words ("campground") lists nothing; case 4 that a retired campground is never listed; case 10 that typing another character hides the old rows at once, so none can be picked before the new text's answer arrives. The database function already filters retired and 0,0 rows (`20261223031558`, live); the check proves the app doesn't route around it.
 14. **A pick that silently loses the campground, or moves Miles** (Task 23). Picking a result searches from the campground's own location and leaves MILES FROM ME and every filter alone. If the filters leave it out of the list (its agency chip is off, WHERE leaves out its state, or PARK leaves out its park), the Finder says so and offers **Clear filters**. The test is whether the campground is in the results, not a guess from the three filters, so a campground with no state or park is covered too. `name-search-check` cases 5 to 7b: Miles unchanged, the first card, the map centred, and the message, with the list free of the campground, for an agency chip, WHERE and PARK; **Clear filters** brings it back as the first card.
 15. **A dropdown that breaks the page** (Task 23). It closes on pick, Escape and blur, never stays over the list, and at 390px stays inside the screen with no sideways scroll (case 9); the rest of the Finder's checks (`seo-check` case 26 among them) keep passing with the new box in the filter bar.
 
@@ -97,7 +97,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   ```bash
   psql "$DATABASE_URL" -Atc "select to_regprocedure('public.search_campgrounds_by_name(text,integer)')"
   # expect: search_campgrounds_by_name(text,integer)
-  psql "$DATABASE_URL" -Atc "select count(*) from public.search_campgrounds_by_name('amidon')"
+  psql "$DATABASE_URL" -Atc "select count(*) from public.search_campgrounds_by_name('amidon') where id = 'mdc:8426'"
   # expect: 1 (Amidon Memorial Conservation Area, from the dev seed)
   ```
   If the first prints an empty line, or the second fails or prints 0, the stack predates `20261223031558` or the seed: write a `BLOCKED:` line (rule 6). The gate resets and reseeds; never write SQL.
@@ -214,11 +214,12 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
       const id = ++this.requestId;
       const query = value.trim();
       this.active.set(-1);
+      // The rows on screen belong to the old text: hide them until this text's answer arrives.
+      this.open.set(false);
       if (query.length < MIN_CHARS) {
         this.matches.set([]);
         this.searched.set(null);
         this.failed.set(false);
-        this.open.set(false);
         return;
       }
       this.timer = setTimeout(() => void this.run(query, id), DEBOUNCE_MS);
@@ -574,7 +575,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   rm -rf dist && for i in 1 2 3; do npx ng build --configuration production,local && break; echo "build failed (try $i)"; sleep 20; done
   # expect: "Application bundle generation complete" and "Prerendered 55 static routes." within three tries, no errors (the existing warnings are fine: the initial budget, and "Module 'leaflet' … is not ESM" twice; "Inlining of fonts failed" is a network blip, retried)
   node ralphloop/name-search-check.mjs dist/campsite-finder/browser; echo "exit $?"
-  # expect: 11 lines starting PASS (1 to 6, 7, 7b, 8 to 10), then "NAME SEARCH CHECK PASSED: all 11.", then "exit 0" (on "exit 2", run it once more)
+  # expect: 12 lines starting PASS (1 to 6, 7, 7b, 8 to 11), then "NAME SEARCH CHECK PASSED: all 12.", then "exit 0" (on "exit 2", run it once more)
   node ralphloop/seo-check.mjs dist/campsite-finder/browser 22; echo "exit $?"
   # expect: 31 lines starting PASS, then "SEO CHECK (task 22) PASSED: all 31.", then "exit 0" (on "exit 2", run it once more)
   node ralphloop/help-check.mjs dist/campsite-finder/browser; echo "exit $?"
@@ -630,10 +631,10 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
 ## Self-Review Notes
 
 Task 23 (Lisa, 2026-12-23; ralph-architect, Tier M; decisions in `docs/superpowers/reviews/2026-12-23-task23-architect-decisions.md`):
-- **The plan's own text was built and judged.** A script read Step 3's three files out of this file with `plan-byte-check.py --extract-to` and applied Step 2 and Step 4's 11 replacements to `main` `38a8c9a`; each old text occurred exactly once, and the result is identical to the tree tested on a throwaway stack on Ralph (`csnsscratch`, ports 5534x, since torn down). Hashes (sha256, first 12): `campgrounds.service.ts` 8023180d2229; `finder.component.ts` 93425b3c2cef; `finder.component.html` 104a30d03a4d; `finder.component.scss` a66d1e415514; `name-search.component.ts` 750b140988ab; `.html` 96266bbcdaaf; `.scss` c744f38e2fcf.
-- **Green on that tree:** lint clean; production build; `name-search-check` 11 of 11; `seo-check 22` 31 of 31; header 7, help 7, saved 7, state 8, map 6, scroll 5. So the new box in the filter bar breaks no layout case (`seo-check` case 26 included).
-- **The check was fixed three times before it was right,** all faults in the check, not the code: the Finder's list is empty at 250 miles from Minneapolis (the seed's campgrounds are in the Ozarks and Rhode Island), so "a card is drawn" can't be a wait condition; the waits after typing returned while the debounce was still running, so they now wait for the search request; and the "hidden" message joins the notice and the button with no space.
-- **Five break-tests, each change alone on the green tree, each failing only the cases named:** no hidden message → 6, 7, 7b; Miles turned to All when a name is picked → 5 and 6; no debounce → 1; two characters enough → 1; the dropdown left open after a pick → 5.
+- **The plan's own text was built and judged.** A script read Step 3's three files out of this file with `plan-byte-check.py --extract-to` and applied Step 2 and Step 4's 11 replacements to `main` `38a8c9a`; each old text occurred exactly once, and the result is identical to the tree tested on a throwaway stack on Ralph (`csnsscratch`, ports 5534x, torn down after). Hashes (sha256, first 12): `campgrounds.service.ts` 8023180d2229; `finder.component.ts` 93425b3c2cef; `finder.component.html` 104a30d03a4d; `finder.component.scss` a66d1e415514; `name-search.component.ts` 718ee520e9fc; `.html` 96266bbcdaaf; `.scss` c744f38e2fcf. `ralphloop/name-search-check.mjs` 5d30e2c8bd8a.
+- **Green on that tree:** the Step 1 precondition; lint clean; "Prerendered 55 static routes."; `name-search-check` 12 of 12; `seo-check 22` 31 of 31 (its first run ended `exit 2` on one `net::ERR_NETWORK_CHANGED`, and the second passed, as Step 5 says); help 7, header 7, saved 7, state 8, map 6, scroll 5; `app-check.sh` passes (16 page loads). So the new box in the filter bar breaks no layout case (`seo-check` case 26 included).
+- **Six break-tests, each change alone on the green tree, each failing only the cases named:** no hidden message → 6, 7, 7b; Miles turned to All when a name is picked → 5 and 6; no debounce → 1; two characters enough → 1; the dropdown left open after a pick → 5; the old rows left on screen while typing → 10.
 - **Not break-tested (so named):** the keyboard case (8), the 390px case (9) and the typo, no-match and retired cases (2 to 4) passed on the green tree and were not each broken.
-- **The migration's behavior, found while building the check:** "amidon memorail" finds Amidon, but a short typo like "amidn" doesn't (the long official name dilutes the similarity). That is the live function's threshold (0.3, spec); decision D9.
+- **Faults found in the check, not the code:** the Finder's list is empty at 250 miles from Minneapolis (the seed's campgrounds are in the Ozarks and Rhode Island), so "a card is drawn" can't be a wait condition; the waits after typing returned while the debounce was still running, so they now wait for the search request; the "hidden" message joins the notice and the button with no space. And in the plan: Step 1 expected 1 row for `search_campgrounds_by_name('amidon')`, but the seed returns 2 (a second name is close enough), so it now counts Amidon's own id.
+- **Plan-adversary round 1** (Codex, `docs/superpowers/reviews/2026-12-23-plan-adversary-r1.md`): 1 High, 1 Med. F1 (a second `*/` in the `namePicked` replacement) is wrong: the text has exactly one, and the same text built and passed on the stack. F2 (old rows stay pickable while a new query is debouncing) was real: `onInput` now closes the list at once, and case 10 plus its break-test cover it.
 - **No SQL in this plan,** so `adversary-sql-check.sh` wasn't needed; the function was tested with the DB PR (#84: pgTAP 22 tests, a break test, 180 ms on 10,000 rows).

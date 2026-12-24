@@ -18,7 +18,9 @@
 //   8. Keyboard: ArrowDown marks the first row (aria-selected), Enter picks it; Escape closes the
 //      dropdown and keeps the text.
 //   9. At 390px wide the open dropdown sits inside the screen and the page doesn't scroll sideways.
-//  10. No console errors on any page above.
+//  10. Typing another character hides the old rows at once, so none can be picked before the new
+//      text's answer arrives.
+//  11. No console errors on any page above.
 // Exit 0 all pass, 1 a case fails, 2 the check couldn't run (no build, the stack or the seed
 // missing, or only network errors in the console).
 //
@@ -241,6 +243,11 @@ try {
   await typeAndWait(page, 'amidon memorail');
   r[2] = await state(page);
 
+  // Case 10: one more character, and the rows for the old text must be gone before its answer arrives.
+  await page.locator(BOX).pressSequentially('x');
+  await page.waitForTimeout(60);
+  r[10] = await state(page);
+
   // Case 3: no match, and generic words only.
   await typeAndWait(page, 'zzzzqqqq');
   const none = await state(page);
@@ -415,12 +422,18 @@ for (const [n, title, c] of [
   judge(9, 'a phone', bad);
 }
 {
+  const s = r[10];
+  const bad = [];
+  if (s.options.length || s.listOpen) bad.push(`${s.options.length} rows were still on screen right after another character`);
+  judge(10, 'old rows are not pickable while typing', bad);
+}
+{
   const real = errors.filter((e) => !/net::ERR_/.test(e));
   if (errors.length > 0 && real.length === 0) {
     console.log(`ERROR only network errors in the console: ${errors.join(' | ')}`);
     process.exit(2);
   }
-  judge(10, 'no console errors', real);
+  judge(11, 'no console errors', real);
 }
 
 let failed = 0;
