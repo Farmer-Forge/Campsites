@@ -70,7 +70,7 @@ mkdir -p src/environments && printf "export const environment = {\n  production:
 12. **Copy that promises the wrong thing, or a check that deletes an account** (Task 22). `seo-check` case 29 reads the confirmation's visible text exactly, and fails if anything calls `delete-account` (it presses **Cancel**); case 30 reads Help's sentence in the raw page; case 28 requires the space after both labels on all 51 state pages, raw and on screen. **And a Miles default that cuts off results it promised:** case 31 checks 250 on a first visit and after **Reset filters**, **All** after choosing it, after a reload and after a WHERE or PARK pick, and a distance kept when WHERE widens again; case 17 keeps "Open <state> in the finder" at no limit.
 
 Task 15's review focus (Help) is in this file's history (PR #63). Task 14's review focus (saved filters) is in this file's history (PR #62). Task 11's review focus (the header) is in this file's history (PR #50).
-13. **A search that fires too early, too often, or lists what it shouldn't** (Task 23). `name-search-check` case 1 requires nothing sent under 3 characters and exactly one search for "amidon" typed quickly (the 250 ms debounce); case 2 a typo still lists the place; case 3 the "no match" text and that a query of only generic words ("campground") lists nothing; case 4 that a retired campground is never listed; case 10 that typing another character hides the old rows at once, so none can be picked before the new text's answer arrives. The database function already filters retired and 0,0 rows (`20261223031558`, live); the check proves the app doesn't route around it.
+13. **A search that fires too early, too often, or lists what it shouldn't** (Task 23). `name-search-check` case 1 requires nothing sent under 3 characters and exactly one search for "amidon" typed quickly (the 250 ms debounce); case 2 a typo still lists the place; case 3 the "no match" text, the "Suggest it →" link (to `/login` when signed out) and that a query of only generic words ("campground") lists nothing; cases 3b and 3c that the signed-out link comes back to the Finder after sign-in and the signed-in button says Suggestions aren't open yet instead of doing nothing; case 4 that a retired campground is never listed; case 10 that typing another character hides the old rows at once, so none can be picked before the new text's answer arrives. The database function already filters retired and 0,0 rows (`20261223031558`, live); the check proves the app doesn't route around it.
 14. **A pick that silently loses the campground, or moves Miles** (Task 23). Picking a result searches from the campground's own location and leaves MILES FROM ME and every filter alone. If the filters leave it out of the list (its agency chip is off, WHERE leaves out its state, or PARK leaves out its park), the Finder says so and offers **Clear filters**. The test is whether the campground is in the results, not a guess from the three filters, so a campground with no state or park is covered too. `name-search-check` cases 5 to 7b: Miles unchanged, the first card, the map centred, and the message, with the list free of the campground, for an agency chip, WHERE and PARK; **Clear filters** brings it back as the first card.
 15. **A dropdown that breaks the page** (Task 23). It closes on pick, Escape and blur, never stays over the list, and at 390px stays inside the screen with no sideways scroll (case 9); the rest of the Finder's checks (`seo-check` case 26 among them) keep passing with the new box in the filter bar.
 
@@ -82,14 +82,14 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
 
 **Files:** Create: `src/app/features/finder/name-search.component.ts`, `src/app/features/finder/name-search.component.html`, `src/app/features/finder/name-search.component.scss`. Modify: `src/app/core/services/campgrounds.service.ts`, `src/app/features/finder/finder.component.ts`, `src/app/features/finder/finder.component.html`, `src/app/features/finder/finder.component.scss`. No other file. (`ralphloop/name-search-check.mjs` is the loop's check for this task, added by this plan's PR; never edit it.)
 
-**Interfaces:** Consumes: the RPC `search_campgrounds_by_name(q text, max_results int)`, which returns `id text, name text, agency text, state text, lat double precision, lng double precision` (at most 25 rows; nothing for a query under 3 characters after trimming or made only of generic words such as "campground"); `FinderComponent.loadNearest`, `resetFilters`, `results` and the private `requestId` (Task 6, Task 22); the shared `rt-menu`, `rt-menu-item`, `rt-input`, `rt-notice`, `rt-btn` classes. Produces: `NameMatch` and `CampgroundsService.findByName(query)` (10 rows at most); `NameSearchComponent` (`app-name-search`, output `picked: NameMatch`); `FinderComponent.namePicked(match)`, `hiddenPick`, and `pickLocation` now returning its promise.
+**Interfaces:** Consumes: `SupabaseService.session`; the RPC `search_campgrounds_by_name(q text, max_results int)`, which returns `id text, name text, agency text, state text, lat double precision, lng double precision` (at most 25 rows; nothing for a query under 3 characters after trimming or made only of generic words such as "campground"); `FinderComponent.loadNearest`, `resetFilters`, `results` and the private `requestId` (Task 6, Task 22); the shared `rt-menu`, `rt-menu-item`, `rt-input`, `rt-notice`, `rt-btn` classes. Produces: `NameMatch` and `CampgroundsService.findByName(query)` (10 rows at most); `NameSearchComponent` (`app-name-search`, outputs `picked: NameMatch` and `suggested: string`); `FinderComponent.namePicked(match)`, `hiddenPick`, `suggestRequested(name)`, `suggestNote`, and `pickLocation` now returning its promise.
 
 **Why each piece:**
 - **Nothing to extract.** The spec says "Search from here" lives only in the map's popup and the plan extracts it. Since then the popup only emits `locationPick`, and the Finder's `pickLocation` already runs `loadNearest` from that point without touching `nearMeEnabled` or `radiusMiles`. So the dropdown calls `pickLocation` too; the only change is that it returns its promise, so a pick can find out what the search returned. The popup's behavior doesn't change.
 - **Hidden means "not in the results".** Whether the filters hide the pick is decided after the search, by whether its id is in `results()`. That covers the agency chip, WHERE and PARK, and also a campground with no state (a state filter drops those) or no park, without the Finder having to know each rule. The search the pick starts is the one judged: `requestId` is read right after `pickLocation` starts it, and a later search (another pick, a filter change) cancels the verdict.
 - **Clear filters is the existing `resetFilters()`.** It sets every filter back, including MILES FROM ME to 250, and searches again from the same place, so the campground (0 miles away) comes back as the first card. A pick alone never changes Miles.
 - **The search box lives in the filter bar** (spec), which only shows while there's a search location. Someone whose location failed with no earlier search sees the home page's manual-location panel instead and has no name box until a search has run (decision D2).
-- **No "Suggest it" link.** Suggestions (Part C) aren't built, so the "no match" state says only `No campgrounds match “<text>”.` (decision D1). Part C adds the link and updates `name-search-check` case 3.
+- **"Suggest it →" is there, but Suggestions aren't built** (the Codex gate ruled D1 on 2026-12-23: Part B requires the link and the sign-in round trip). Signed out, it is a link to `/login?returnUrl=/`, and the login page already returns to the Finder. Signed in, it emits `suggested` with the text that found nothing, and `FinderComponent.suggestRequested(name)` shows `Suggestions aren't open yet, so “<text>” can't be sent.` with **Dismiss**. That method is the one place Part C changes: it opens the Suggest a campground dialog, the name pre-filled, and `name-search-check` case 3c changes with it.
 - **The dropdown reuses `rt-menu`.** Its own styles only open it under the box from the left edge. Rows are buttons (`mousedown` doesn't steal focus, so picking works before the box's blur closes the list); the box is a combobox with `aria-activedescendant`, ArrowUp/Down, Enter and Escape.
 - **Debounce and stale answers.** 3 trimmed characters, 250 ms after the last key; every keystroke bumps a request number, so a slow answer for an older text is dropped.
 
@@ -174,7 +174,9 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   ```ts
   import { Component, computed, inject, OnDestroy, output, signal } from '@angular/core';
   import { FormsModule } from '@angular/forms';
+  import { RouterLink } from '@angular/router';
   import { CampgroundsService, NameMatch } from '../../core/services/campgrounds.service';
+  import { SupabaseService } from '../../core/services/supabase.service';
 
   const MIN_CHARS = 3;
   const DEBOUNCE_MS = 250;
@@ -182,14 +184,17 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   /** The Finder's "Find a campground by name" box and its dropdown (MDC design, Part B). */
   @Component({
     selector: 'app-name-search',
-    imports: [FormsModule],
+    imports: [FormsModule, RouterLink],
     templateUrl: './name-search.component.html',
     styleUrl: './name-search.component.scss',
   })
   export class NameSearchComponent implements OnDestroy {
     private readonly campgrounds = inject(CampgroundsService);
+    protected readonly supabase = inject(SupabaseService);
 
     readonly picked = output<NameMatch>();
+    /** "Suggest it" pressed by a signed-in visitor, with the text that found nothing. */
+    readonly suggested = output<string>();
 
     protected readonly text = signal('');
     protected readonly matches = signal<NameMatch[]>([]);
@@ -245,6 +250,12 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
       this.open.set(false);
       this.active.set(-1);
       this.picked.emit(match);
+    }
+
+    protected suggest(): void {
+      const name = this.searched() ?? this.text().trim();
+      this.close();
+      this.suggested.emit(name);
     }
 
     /** Closing (blur, Escape) also drops a search still on its way, so its answer can't reopen the list. */
@@ -322,6 +333,23 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
     @if (showEmpty()) {
       <div class="rt-menu name-menu name-empty" role="status">
         <p>No campgrounds match “{{ searched() }}”.</p>
+        <p class="name-suggest">
+          Know a place we're missing?
+          @if (supabase.session()) {
+            <button type="button" class="rt-text-btn rt-text-btn--teal" (mousedown)="$event.preventDefault()" (click)="suggest()">
+              Suggest it →
+            </button>
+          } @else {
+            <a
+              class="rt-text-btn rt-text-btn--teal"
+              routerLink="/login"
+              [queryParams]="{ returnUrl: '/' }"
+              (mousedown)="$event.preventDefault()"
+            >
+              Suggest it →
+            </a>
+          }
+        </p>
       </div>
     }
     @if (open() && failed()) {
@@ -440,6 +468,8 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
      ```ts
        /** The name of a campground the person picked by name that their filters leave out of the list. */
        protected readonly hiddenPick = signal<string | null>(null);
+       /** The text a signed-in visitor tried to suggest; Part C opens its dialog here instead. */
+       protected readonly suggestNote = signal<string | null>(null);
        protected readonly locationBlocked = signal(false);
      ```
 
@@ -455,6 +485,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
      ```ts
          this.pageError.set(null);
          this.hiddenPick.set(null);
+         this.suggestNote.set(null);
          this.locationDenied.set(false);
      ```
 
@@ -489,6 +520,15 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
            this.hiddenPick.set(match.name);
          }
        }
+
+       /**
+        * "Suggest it" from the name search's no-match state, for a signed-in visitor (a signed-out one goes
+        * through /login and comes back to the Finder). Suggestions (Part C) don't exist yet, so this says so;
+        * Part C replaces the body with the Suggest a campground dialog, the name pre-filled.
+        */
+       protected suggestRequested(name: string): void {
+         this.suggestNote.set(name);
+       }
      ```
 
   In `src/app/features/finder/finder.component.html`:
@@ -508,7 +548,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
      @if (!pageError()) {
        <div class="filter-bar">
          <div class="filter-group">
-           <app-name-search (picked)="namePicked($event)" />
+           <app-name-search (picked)="namePicked($event)" (suggested)="suggestRequested($event)" />
          </div>
 
          <div class="filter-group">
@@ -534,6 +574,12 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
          <div class="pick-hidden" role="status">
            <p class="rt-notice">“{{ name }}” is hidden by your filters.</p>
            <button type="button" class="rt-btn rt-btn--sm" (click)="resetFilters()">Clear filters</button>
+         </div>
+       }
+       @if (suggestNote(); as name) {
+         <div class="pick-hidden" role="status">
+           <p class="rt-notice">Suggestions aren't open yet, so “{{ name }}” can't be sent.</p>
+           <button type="button" class="rt-text-btn rt-text-btn--teal" (click)="suggestNote.set(null)">Dismiss</button>
          </div>
        }
      }
@@ -576,7 +622,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   rm -rf dist && for i in 1 2 3; do npx ng build --configuration production,local && break; echo "build failed (try $i)"; sleep 20; done
   # expect: "Application bundle generation complete" and "Prerendered 55 static routes." within three tries, no errors (the existing warnings are fine: the initial budget, and "Module 'leaflet' … is not ESM" twice; "Inlining of fonts failed" is a network blip, retried)
   node ralphloop/name-search-check.mjs dist/campsite-finder/browser; echo "exit $?"
-  # expect: 12 lines starting PASS (1 to 6, 7, 7b, 8 to 11), then "NAME SEARCH CHECK PASSED: all 12.", then "exit 0" (on "exit 2", run it once more)
+  # expect: 14 lines starting PASS (1, 2, 3, 3b, 3c, 4 to 6, 7, 7b, 8 to 11), then "NAME SEARCH CHECK PASSED: all 14.", then "exit 0" (on "exit 2", run it once more)
   node ralphloop/seo-check.mjs dist/campsite-finder/browser 22; echo "exit $?"
   # expect: 31 lines starting PASS, then "SEO CHECK (task 22) PASSED: all 31.", then "exit 0" (on "exit 2", run it once more)
   node ralphloop/help-check.mjs dist/campsite-finder/browser; echo "exit $?"
@@ -617,14 +663,14 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
 - Type "amidon": after a moment a list drops down with **Amidon Memorial Conservation Area** and "STATE · MO". Type fewer than 3 letters: nothing appears.
 - Pick it: the map moves to Amidon, it is the first card in the list, and MILES FROM ME stays as it was.
 - Turn the **STATE** chip off and pick Amidon again: a notice says it is hidden by your filters, with **Clear filters**. Press it: the chip comes back on and Amidon is first.
-- Type something nonsense, like "zzzz": the list says `No campgrounds match “zzzz”.` (no Suggest link yet).
+- Type something nonsense, like "zzzz": the list says `No campgrounds match “zzzz”.` and "Know a place we're missing? Suggest it →". Signed out, that goes to Sign In and comes back to the Finder. Signed in, it says Suggestions aren't open yet (Part C is the dialog), with Dismiss.
 - Try the keyboard (↓, Enter, Esc) and a phone-width window: the list stays on screen.
 
 ---
 
 ## Out of Scope (this plan)
 
-- Task 23 leaves out: the "Suggest it" link and everything in Part C (Suggestions, the moderation queue, My suggestions); a Help page change; a name box when the first location fails (the home page's manual panel); a campground page (picking a result only searches from it); searching retired rows (the admin page's `searchByName` still does, on purpose); changing the typo threshold or the 10-row limit; and every database, edge-function and loop-script change (the migration is live, PR #84).
+- Task 23 leaves out: everything in Part C (the Suggest a campground dialog and its database, the moderation queue, My suggestions, the map's "Suggest a campground here"); a Help page change; a name box when the first location fails (the home page's manual panel); a campground page (picking a result only searches from it); searching retired rows (the admin page's `searchByName` still does, on purpose); changing the typo threshold or the 10-row limit; and every database, edge-function and loop-script change (the migration is live, PR #84).
 - Everything the archived plan leaves out stays out: V1.1's own Supabase project and Vercel site, unit and end-to-end tests, V1.2 ideas (`ralphloop/archive/task-v1.1.md`, "Out of Scope").
 
 ---
@@ -632,10 +678,11 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
 ## Self-Review Notes
 
 Task 23 (Lisa, 2026-12-23; ralph-architect, Tier M; decisions in `docs/superpowers/reviews/2026-12-23-task23-architect-decisions.md`):
-- **The plan's own text was built and judged.** A script read Step 3's three files out of this file with `plan-byte-check.py --extract-to` and applied Step 2 and Step 4's 11 replacements to `main` `38a8c9a`; each old text occurred exactly once, and the result is identical to the tree tested on a throwaway stack on Ralph (`csnsscratch`, ports 5534x, torn down after). Hashes (sha256, first 12): `campgrounds.service.ts` 8023180d2229; `finder.component.ts` 93425b3c2cef; `finder.component.html` 104a30d03a4d; `finder.component.scss` a66d1e415514; `name-search.component.ts` aca41c153487; `.html` 96266bbcdaaf; `.scss` c744f38e2fcf. `ralphloop/name-search-check.mjs` 00c0482c0ffc.
-- **Green on that tree:** the Step 1 precondition; lint clean; "Prerendered 55 static routes."; `name-search-check` 12 of 12; `seo-check 22` 31 of 31 (its first run ended `exit 2` on one `net::ERR_NETWORK_CHANGED`, and the second passed, as Step 5 says); help 7, header 7, saved 7, state 8, map 6, scroll 5; `app-check.sh` passes (16 page loads). So the new box in the filter bar breaks no layout case (`seo-check` case 26 included).
-- **Eight break-tests, each change alone on the green tree, each failing only the cases named:** no hidden message → 6, 7, 7b; Miles turned to All when a name is picked → 5 and 6; no debounce → 1; two characters enough → 1; the dropdown left open after a pick → 5; the old rows only hidden, not dropped, while typing (ArrowDown brings them back) → 10; blur not cancelling a search on its way → 10. (The first old-rows version, which only closed the list, failed 10 too, and round 2 showed ArrowDown got round it; the final code drops the rows.)
+- **The plan's own text was built and judged.** A script read Step 3's three files out of this file with `plan-byte-check.py --extract-to` and applied Step 2 and Step 4's 11 replacements to `main` `38a8c9a`; each old text occurred exactly once, and the result is identical to the tree tested on a throwaway stack on Ralph (`csnsscratch`, ports 5534x, torn down after). Hashes (sha256, first 12): `campgrounds.service.ts` 8023180d2229; `finder.component.ts` 9966bc6c1592; `finder.component.html` ff272fad50d1; `finder.component.scss` a66d1e415514; `name-search.component.ts` 454573d8074e; `.html` da23fb01c726; `.scss` c744f38e2fcf. `ralphloop/name-search-check.mjs` 42abc0d18bd8.
+- **Green on that tree:** the Step 1 precondition; lint clean; "Prerendered 55 static routes."; `name-search-check` 14 of 14; `seo-check 22` 31 of 31 (its first run ended `exit 2` on one `net::ERR_NETWORK_CHANGED`, and the second passed, as Step 5 says); help 7, header 7, saved 7, state 8, map 6, scroll 5; `app-check.sh` passes (16 page loads). So the new box in the filter bar breaks no layout case (`seo-check` case 26 included).
+- **Eleven break-tests, each change alone on the green tree, each failing only the cases named:** no hidden message → 6, 7, 7b; Miles turned to All when a name is picked → 5 and 6; no debounce → 1; two characters enough → 1; the dropdown left open after a pick → 5; the old rows kept (ArrowDown brings them back) → 10; blur not cancelling a search on its way → 10; no `returnUrl` on the sign-in link → 3b; `suggestRequested` doing nothing → 3c; the signed-in button not wired → 3c. (The first old-rows version, which only closed the list, failed 10 too, and round 2 showed ArrowDown got round it; the final code drops the rows.)
 - **Not break-tested (so named):** the keyboard case (8), the 390px case (9) and the typo, no-match and retired cases (2 to 4) passed on the green tree and were not each broken.
-- **Faults found in the check, not the code:** the Finder's list is empty at 250 miles from Minneapolis (the seed's campgrounds are in the Ozarks and Rhode Island), so "a card is drawn" can't be a wait condition; the waits after typing returned while the debounce was still running, so they now wait for the search request; the "hidden" message joins the notice and the button with no space. And in the plan: Step 1 expected 1 row for `search_campgrounds_by_name('amidon')`, but the seed returns 2 (a second name is close enough), so it now counts Amidon's own id.
+- **Faults found in the check, not the code:** the Finder's list is empty at 250 miles from Minneapolis (the seed's campgrounds are in the Ozarks and Rhode Island), so "a card is drawn" can't be a wait condition; the waits after typing returned while the debounce was still running, so they now wait for the search request; the "hidden" message joins the notice and the button with no space; reading Leaflet's map on the login page throws (its map is gone), so the reader catches that; the no-match text and the notice are compared by their own paragraph. And in the plan: Step 1 expected 1 row for `search_campgrounds_by_name('amidon')`, but the seed returns 2 (a second name is close enough), so it now counts Amidon's own id.
+- **The Codex gate on this plan** (round 1, `CHANGES REQUESTED`, one Med): it ruled D1 against the draft, so the "no match" state now offers "Suggest it →", with the signed-out visit to `/login` and back (cases 3, 3b, 3c) and a notice for the signed-in press that Suggestions aren't open yet (D10). Round 2 follows this commit.
 - **Plan-adversary, Codex, 2 rounds** (Tier M's limit): round 1 (`docs/superpowers/reviews/2026-12-23-plan-adversary-r1.md`): 1 High, 1 Med. F1 (a second `*/` in the `namePicked` replacement) is wrong: the text has exactly one (`awk '/A campground picked from the name search/{f=1} f&&/\*\//{c++} /protected async namePicked/{print c; exit}' ralphloop/task.md` prints 1), and the same text built and passed on the stack. F2 (old rows pickable while a new query debounces) was real and fixed. Round 2 (`…-plan-adversary-r2.md`): 0 High, 3 Med: F1, ArrowDown reopening the old rows, and F2, a late answer opening the list after blur, were real and are fixed (old rows dropped in `onInput`; `close()` cancels the timer and bumps the request number; check case 10 covers both). F3, no "Suggest it" link, is D1 (a Must answer) for the gate.
 - **No SQL in this plan,** so `adversary-sql-check.sh` wasn't needed; the function was tested with the DB PR (#84: pgTAP 22 tests, a break test, 180 ms on 10,000 rows).

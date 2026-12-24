@@ -6,8 +6,12 @@
 //   1. Typing: under 3 characters shows nothing and sends nothing; typing "amidon" quickly sends
 //      exactly one search, "amidon"; the dropdown's first row is Amidon with "STATE · MO".
 //   2. A typo ("amidon memorail") still lists Amidon.
-//   3. No match ("zzzzqqqq") says `No campgrounds match “zzzzqqqq”.` and offers no Suggest link
-//      (Part C adds it); a query of only generic words ("campground") lists nothing.
+//   3. No match ("zzzzqqqq") says `No campgrounds match “zzzzqqqq”.` and "Know a place we're missing?
+//      Suggest it →", a link to /login when signed out; a query of only generic words ("campground")
+//      lists nothing.
+//  3b. Signed out, that link goes to /login and, once Pat signs in, comes back to the Finder.
+//  3c. Signed in, it is a button; Suggestions aren't built (Part C), so it shows "Suggestions aren't
+//      open yet, so “zzzzqqqq” can't be sent." and stays on the Finder.
 //   4. A retired campground (one with no live twin of the same name) is never listed.
 //   5. Picking Amidon from Minneapolis: Miles stays where it was (250), the list's first card is
 //      Amidon, the map is centred on it, the dropdown closes and nothing says it's hidden.
@@ -52,6 +56,8 @@ const BLANK_PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
   'base64',
 );
+const CAMPER = { email: 'pat@campsites.test', password: 'campsites-pat' };
+const KEY = `sb-${new URL(API).hostname.split('.')[0]}-auth-token`;
 const HOME = { latitude: 44.98, longitude: -93.27 }; // Minneapolis, far from Amidon (southeast Missouri)
 const WIDE = { width: 1280, height: 800 };
 const PHONE = { width: 390, height: 844 };
@@ -90,10 +96,30 @@ async function rest(method, path, body) {
   return res.json();
 }
 
-async function newContext(browser, viewport = WIDE) {
+async function signIn({ email, password }) {
+  const res = await fetch(`${API}/auth/v1/token?grant_type=password`, {
+    method: 'POST',
+    headers: { apikey: ANON, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  });
+  if (!res.ok) throw new Error(`sign-in as ${email} failed: HTTP ${res.status}`);
+  const s = await res.json();
+  s.expires_at ??= Math.floor(Date.now() / 1000) + s.expires_in;
+  return s;
+}
+
+async function newContext(browser, viewport = WIDE, session = null) {
   const ctx = await browser.newContext({ viewport, geolocation: HOME, permissions: ['geolocation'] });
   await ctx.route(/tile\.openstreetmap\.org/, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: BLANK_PNG }));
   await ctx.addInitScript(HOOK);
+  if (session) {
+    await ctx.addInitScript(
+      ([k, v]) => {
+        if (!localStorage.getItem(k)) localStorage.setItem(k, v);
+      },
+      [KEY, JSON.stringify(session)],
+    );
+  }
   return ctx;
 }
 
@@ -152,15 +178,26 @@ const STATE = () => {
   const box = document.querySelector('input[aria-label="Find a campground by name"]');
   const list = document.querySelector('.name-menu');
   const rect = list?.getBoundingClientRect();
-  const center = window.__map?.getCenter();
+  let center = null;
+  try {
+    center = window.__map?.getCenter() ?? null;
+  } catch {
+    // On a page with no map (the login page), Leaflet's last map is gone.
+  }
   return {
     options,
     listOpen: !!document.querySelector('[role="listbox"]'),
-    empty: document.querySelector('.name-empty')?.textContent.replace(/\s+/g, ' ').trim() ?? null,
+    empty: document.querySelector('.name-empty p')?.textContent.replace(/\s+/g, ' ').trim() ?? null,
     miles: miles?.querySelector('button[aria-pressed="true"]')?.textContent.trim() ?? null,
     firstCard: document.querySelector('.campground-card')?.getAttribute('data-id') ?? null,
     cards: [...document.querySelectorAll('.campground-card')].map((c) => c.getAttribute('data-id')),
-    hidden: document.querySelector('.pick-hidden')?.textContent.replace(/\s+/g, ' ').trim() ?? null,
+    hidden: [...document.querySelectorAll('.pick-hidden')].map((e) => e.textContent.replace(/\s+/g, ' ').trim()).find((t) => t.includes('is hidden by your filters')) ?? null,
+    note: [...document.querySelectorAll('.pick-hidden p')].map((e) => e.textContent.replace(/\s+/g, ' ').trim()).find((t) => t.includes('Suggestions aren')) ?? null,
+    suggest: (() => {
+      const e = document.querySelector('.name-suggest a, .name-suggest button');
+      return e ? { tag: e.tagName, text: e.textContent.replace(/\s+/g, ' ').trim(), href: e.getAttribute('href'), around: e.parentElement.textContent.replace(/\s+/g, ' ').trim() } : null;
+    })(),
+    where: location.pathname + location.search,
     clearButton: !![...document.querySelectorAll('.pick-hidden button')].find((b) => b.textContent.trim() === 'Clear filters'),
     stateChip: chip('STATE'),
     boxText: box?.value ?? null,
@@ -268,6 +305,32 @@ try {
   r[4] = { retired: retiredPick, after: await state(page) };
   await ctx.close();
 
+  // Case 3b: signed out, "Suggest it" goes to /login and Pat's sign-in comes back to the Finder.
+  const ctx3b = await newContext(browser);
+  const p3b = await openFinder(ctx3b, 'suggest-out');
+  await typeAndWait(p3b, 'zzzzqqqq');
+  await p3b.locator('.name-suggest a').click();
+  await p3b.waitForURL(/\/login/, { timeout: 15000 });
+  const atLogin = await state(p3b);
+  await p3b.fill('input[name="email"]', CAMPER.email);
+  await p3b.fill('input[name="password"]', CAMPER.password);
+  await p3b.locator('button[type="submit"]').click();
+  await p3b.waitForFunction(() => location.pathname === '/' && !!document.querySelector('.rt-list-title'), null, { timeout: 30000 }).catch(() => {});
+  await settle(p3b);
+  r['3b'] = { atLogin, back: await state(p3b) };
+  await ctx3b.close();
+
+  // Case 3c: signed in, it is a button and says suggestions aren't open yet.
+  const camper = await signIn(CAMPER);
+  const ctx3c = await newContext(browser, WIDE, camper);
+  const p3c = await openFinder(ctx3c, 'suggest-in');
+  await typeAndWait(p3c, 'zzzzqqqq');
+  const beforeClick = await state(p3c);
+  await p3c.locator('.name-suggest button').click();
+  await p3c.waitForTimeout(400);
+  r['3c'] = { beforeClick, after: await state(p3c) };
+  await ctx3c.close();
+
   // Case 5: picking Amidon.
   const ctx5 = await newContext(browser);
   const p5 = await openFinder(ctx5, 'pick');
@@ -364,9 +427,30 @@ judge(2, 'a typo still finds it', r[2].options.some((o) => o.id === AMIDON.id) ?
   const bad = [];
   if (none.empty !== 'No campgrounds match “zzzzqqqq”.') bad.push(`no match said ${JSON.stringify(none.empty)}`);
   if (none.options.length) bad.push('no match still listed rows');
-  if (/suggest/i.test(none.bodyText)) bad.push('the page offers a Suggest link (Part C, not this task)');
+  const sg = none.suggest;
+  if (!sg || sg.text !== 'Suggest it →') bad.push(`the Suggest link is ${JSON.stringify(sg)}`);
+  else {
+    if (!sg.around.startsWith("Know a place we're missing?")) bad.push(`the line around it reads ${JSON.stringify(sg.around)}`);
+    if (sg.tag !== 'A' || !/^\/login(\?|$)/.test(sg.href ?? '')) bad.push(`signed out, the Suggest link is ${sg.tag} ${JSON.stringify(sg.href)}, want a link to /login`);
+  }
   if (generic.options.length || generic.listOpen) bad.push(`"campground" listed ${generic.options.length} rows`);
   judge(3, 'no match and generic words', bad);
+}
+{
+  const { atLogin, back } = r['3b'];
+  const bad = [];
+  if (!atLogin.where.startsWith('/login')) bad.push(`it went to ${atLogin.where}`);
+  if (!/returnUrl=(%2F|\/)(&|$)/.test(atLogin.where)) bad.push(`the login address ${atLogin.where} has no returnUrl for the Finder`);
+  if (back.where !== '/') bad.push(`after signing in it is at ${back.where}, want the Finder at /`);
+  judge('3b', 'Suggest it, signed out, round trip', bad);
+}
+{
+  const { beforeClick, after } = r['3c'];
+  const bad = [];
+  if (beforeClick.suggest?.tag !== 'BUTTON') bad.push(`signed in, the Suggest control is ${JSON.stringify(beforeClick.suggest)}, want a button`);
+  if (after.note !== "Suggestions aren't open yet, so “zzzzqqqq” can't be sent.") bad.push(`after pressing it the page says ${JSON.stringify(after.note)}`);
+  if (after.where !== '/') bad.push(`pressing it left the Finder for ${after.where}`);
+  judge('3c', 'Suggest it, signed in', bad);
 }
 {
   const { retired, after } = r[4];
