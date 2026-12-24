@@ -18,8 +18,9 @@
 //   8. Keyboard: ArrowDown marks the first row (aria-selected), Enter picks it; Escape closes the
 //      dropdown and keeps the text.
 //   9. At 390px wide the open dropdown sits inside the screen and the page doesn't scroll sideways.
-//  10. Typing another character hides the old rows at once, so none can be picked before the new
-//      text's answer arrives.
+//  10. Typing another character drops the old rows at once, so none can be shown (ArrowDown included)
+//      or picked before the new text's answer arrives; and leaving the box while a search is on its
+//      way means its answer doesn't open the list.
 //  11. No console errors on any page above.
 // Exit 0 all pass, 1 a case fails, 2 the check couldn't run (no build, the stack or the seed
 // missing, or only network errors in the console).
@@ -246,7 +247,15 @@ try {
   // Case 10: one more character, and the rows for the old text must be gone before its answer arrives.
   await page.locator(BOX).pressSequentially('x');
   await page.waitForTimeout(60);
-  r[10] = await state(page);
+  const typed = await state(page);
+  await page.keyboard.press('ArrowDown');
+  await page.waitForTimeout(60);
+  const arrowed = await state(page);
+  // And a search on its way when the box loses focus must not open the list afterwards.
+  await page.locator(BOX).fill('amidon');
+  await page.locator(BOX).blur();
+  await page.waitForTimeout(1200);
+  r[10] = { typed, arrowed, blurred: await state(page) };
 
   // Case 3: no match, and generic words only.
   await typeAndWait(page, 'zzzzqqqq');
@@ -422,10 +431,12 @@ for (const [n, title, c] of [
   judge(9, 'a phone', bad);
 }
 {
-  const s = r[10];
+  const { typed, arrowed, blurred } = r[10];
   const bad = [];
-  if (s.options.length || s.listOpen) bad.push(`${s.options.length} rows were still on screen right after another character`);
-  judge(10, 'old rows are not pickable while typing', bad);
+  if (typed.options.length || typed.listOpen) bad.push(`${typed.options.length} rows were still on screen right after another character`);
+  if (arrowed.options.length || arrowed.listOpen) bad.push(`ArrowDown brought back ${arrowed.options.length} old rows`);
+  if (blurred.options.length || blurred.listOpen) bad.push(`a search that was on its way when the box lost focus opened the list (${blurred.options.length} rows)`);
+  judge(10, 'old rows and late answers', bad);
 }
 {
   const real = errors.filter((e) => !/net::ERR_/.test(e));

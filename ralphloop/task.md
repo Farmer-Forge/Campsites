@@ -214,14 +214,12 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
       const id = ++this.requestId;
       const query = value.trim();
       this.active.set(-1);
-      // The rows on screen belong to the old text: hide them until this text's answer arrives.
+      // The rows on screen belong to the old text: drop them until this text's answer arrives.
+      this.matches.set([]);
+      this.searched.set(null);
+      this.failed.set(false);
       this.open.set(false);
-      if (query.length < MIN_CHARS) {
-        this.matches.set([]);
-        this.searched.set(null);
-        this.failed.set(false);
-        return;
-      }
+      if (query.length < MIN_CHARS) return;
       this.timer = setTimeout(() => void this.run(query, id), DEBOUNCE_MS);
     }
 
@@ -249,7 +247,10 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
       this.picked.emit(match);
     }
 
+    /** Closing (blur, Escape) also drops a search still on its way, so its answer can't reopen the list. */
     protected close(): void {
+      clearTimeout(this.timer);
+      this.requestId++;
       this.open.set(false);
       this.active.set(-1);
     }
@@ -631,10 +632,10 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
 ## Self-Review Notes
 
 Task 23 (Lisa, 2026-12-23; ralph-architect, Tier M; decisions in `docs/superpowers/reviews/2026-12-23-task23-architect-decisions.md`):
-- **The plan's own text was built and judged.** A script read Step 3's three files out of this file with `plan-byte-check.py --extract-to` and applied Step 2 and Step 4's 11 replacements to `main` `38a8c9a`; each old text occurred exactly once, and the result is identical to the tree tested on a throwaway stack on Ralph (`csnsscratch`, ports 5534x, torn down after). Hashes (sha256, first 12): `campgrounds.service.ts` 8023180d2229; `finder.component.ts` 93425b3c2cef; `finder.component.html` 104a30d03a4d; `finder.component.scss` a66d1e415514; `name-search.component.ts` 718ee520e9fc; `.html` 96266bbcdaaf; `.scss` c744f38e2fcf. `ralphloop/name-search-check.mjs` 5d30e2c8bd8a.
+- **The plan's own text was built and judged.** A script read Step 3's three files out of this file with `plan-byte-check.py --extract-to` and applied Step 2 and Step 4's 11 replacements to `main` `38a8c9a`; each old text occurred exactly once, and the result is identical to the tree tested on a throwaway stack on Ralph (`csnsscratch`, ports 5534x, torn down after). Hashes (sha256, first 12): `campgrounds.service.ts` 8023180d2229; `finder.component.ts` 93425b3c2cef; `finder.component.html` 104a30d03a4d; `finder.component.scss` a66d1e415514; `name-search.component.ts` aca41c153487; `.html` 96266bbcdaaf; `.scss` c744f38e2fcf. `ralphloop/name-search-check.mjs` 00c0482c0ffc.
 - **Green on that tree:** the Step 1 precondition; lint clean; "Prerendered 55 static routes."; `name-search-check` 12 of 12; `seo-check 22` 31 of 31 (its first run ended `exit 2` on one `net::ERR_NETWORK_CHANGED`, and the second passed, as Step 5 says); help 7, header 7, saved 7, state 8, map 6, scroll 5; `app-check.sh` passes (16 page loads). So the new box in the filter bar breaks no layout case (`seo-check` case 26 included).
-- **Six break-tests, each change alone on the green tree, each failing only the cases named:** no hidden message → 6, 7, 7b; Miles turned to All when a name is picked → 5 and 6; no debounce → 1; two characters enough → 1; the dropdown left open after a pick → 5; the old rows left on screen while typing → 10.
+- **Eight break-tests, each change alone on the green tree, each failing only the cases named:** no hidden message → 6, 7, 7b; Miles turned to All when a name is picked → 5 and 6; no debounce → 1; two characters enough → 1; the dropdown left open after a pick → 5; the old rows only hidden, not dropped, while typing (ArrowDown brings them back) → 10; blur not cancelling a search on its way → 10. (The first old-rows version, which only closed the list, failed 10 too, and round 2 showed ArrowDown got round it; the final code drops the rows.)
 - **Not break-tested (so named):** the keyboard case (8), the 390px case (9) and the typo, no-match and retired cases (2 to 4) passed on the green tree and were not each broken.
 - **Faults found in the check, not the code:** the Finder's list is empty at 250 miles from Minneapolis (the seed's campgrounds are in the Ozarks and Rhode Island), so "a card is drawn" can't be a wait condition; the waits after typing returned while the debounce was still running, so they now wait for the search request; the "hidden" message joins the notice and the button with no space. And in the plan: Step 1 expected 1 row for `search_campgrounds_by_name('amidon')`, but the seed returns 2 (a second name is close enough), so it now counts Amidon's own id.
-- **Plan-adversary round 1** (Codex, `docs/superpowers/reviews/2026-12-23-plan-adversary-r1.md`): 1 High, 1 Med. F1 (a second `*/` in the `namePicked` replacement) is wrong: the text has exactly one, and the same text built and passed on the stack. F2 (old rows stay pickable while a new query is debouncing) was real: `onInput` now closes the list at once, and case 10 plus its break-test cover it.
+- **Plan-adversary, Codex, 2 rounds** (Tier M's limit): round 1 (`docs/superpowers/reviews/2026-12-23-plan-adversary-r1.md`): 1 High, 1 Med. F1 (a second `*/` in the `namePicked` replacement) is wrong: the text has exactly one (`awk '/A campground picked from the name search/{f=1} f&&/\*\//{c++} /protected async namePicked/{print c; exit}' ralphloop/task.md` prints 1), and the same text built and passed on the stack. F2 (old rows pickable while a new query debounces) was real and fixed. Round 2 (`…-plan-adversary-r2.md`): 0 High, 3 Med: F1, ArrowDown reopening the old rows, and F2, a late answer opening the list after blur, were real and are fixed (old rows dropped in `onInput`; `close()` cancels the timer and bumps the request number; check case 10 covers both). F3, no "Suggest it" link, is D1 (a Must answer) for the gate.
 - **No SQL in this plan,** so `adversary-sql-check.sh` wasn't needed; the function was tested with the DB PR (#84: pgTAP 22 tests, a break test, 180 ms on 10,000 rows).
