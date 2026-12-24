@@ -414,7 +414,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   # expect: "All files pass linting."
   ```
 
-- [ ] **Step 4: The Finder uses it.**
+- [x] **Step 4: The Finder uses it.**
   In `src/app/features/finder/finder.component.ts`:
 
   1. Replace:

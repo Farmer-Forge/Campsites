@@ -15,6 +15,20 @@
   border-bottom: 2px dashed var(--rt-ink);
 }
 
+.pick-hidden {
+  flex: none;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 8px 32px;
+  border-bottom: 2px dashed var(--rt-ink);
+
+  p {
+    margin: 0;
+  }
+}
+
 .filter-group {
   display: flex;
   align-items: center;
