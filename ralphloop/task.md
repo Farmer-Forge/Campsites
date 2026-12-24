@@ -167,7 +167,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   # expect: "All files pass linting."
   ```
 
-- [ ] **Step 3: The name box and its dropdown.**
+- [x] **Step 3: The name box and its dropdown.**
 
   Create `src/app/features/finder/name-search.component.ts` with exactly this content:
 

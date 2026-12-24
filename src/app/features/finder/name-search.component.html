@@ -1,0 +1,66 @@
+<div class="name-search">
+  <input
+    class="rt-input name-input"
+    type="text"
+    name="campgroundName"
+    role="combobox"
+    autocomplete="off"
+    placeholder="Find a campground by name"
+    aria-label="Find a campground by name"
+    aria-autocomplete="list"
+    aria-controls="name-search-list"
+    [attr.aria-expanded]="open()"
+    [attr.aria-activedescendant]="active() >= 0 ? 'name-search-option-' + active() : null"
+    [ngModel]="text()"
+    (ngModelChange)="onInput($event)"
+    (keydown)="onKeydown($event)"
+    (blur)="close()"
+  />
+  @if (open() && matches().length > 0) {
+    <div id="name-search-list" class="rt-menu name-menu" role="listbox" aria-label="Campgrounds matching your search">
+      @for (match of matches(); track match.id; let i = $index) {
+        <button
+          type="button"
+          class="rt-menu-item name-option"
+          role="option"
+          [id]="'name-search-option-' + i"
+          [attr.data-id]="match.id"
+          [attr.aria-selected]="i === active()"
+          [class.is-active]="i === active()"
+          (mousedown)="$event.preventDefault()"
+          (click)="pick(match)"
+        >
+          <span class="name-option-name">{{ match.name }}</span>
+          <span class="name-option-detail">{{ detail(match) }}</span>
+        </button>
+      }
+    </div>
+  }
+  @if (showEmpty()) {
+    <div class="rt-menu name-menu name-empty" role="status">
+      <p>No campgrounds match “{{ searched() }}”.</p>
+      <p class="name-suggest">
+        Know a place we're missing?
+        @if (supabase.session()) {
+          <button type="button" class="rt-text-btn rt-text-btn--teal" (mousedown)="$event.preventDefault()" (click)="suggest()">
+            Suggest it →
+          </button>
+        } @else {
+          <a
+            class="rt-text-btn rt-text-btn--teal"
+            routerLink="/login"
+            [queryParams]="{ returnUrl: '/' }"
+            (mousedown)="$event.preventDefault()"
+          >
+            Suggest it →
+          </a>
+        }
+      </p>
+    </div>
+  }
+  @if (open() && failed()) {
+    <div class="rt-menu name-menu name-empty" role="alert">
+      <p class="rt-error">Couldn't search right now. Try again.</p>
+    </div>
+  }
+</div>
