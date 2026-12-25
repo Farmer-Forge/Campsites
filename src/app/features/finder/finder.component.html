@@ -39,6 +39,10 @@
 @if (!pageError()) {
   <div class="filter-bar">
     <div class="filter-group">
+      <app-name-search (picked)="namePicked($event)" (suggested)="suggestRequested($event)" />
+    </div>
+
+    <div class="filter-group">
       <span class="rt-label">AGENCY</span>
       @for (agency of agencies; track agency) {
         <button
@@ -198,6 +202,18 @@
       }
     </div>
   </div>
+  @if (hiddenPick(); as name) {
+    <div class="pick-hidden" role="status">
+      <p class="rt-notice">“{{ name }}” is hidden by your filters.</p>
+      <button type="button" class="rt-btn rt-btn--sm" (click)="resetFilters()">Clear filters</button>
+    </div>
+  }
+  @if (suggestNote(); as name) {
+    <div class="pick-hidden" role="status">
+      <p class="rt-notice">Suggestions aren't open yet, so “{{ name }}” can't be sent.</p>
+      <button type="button" class="rt-text-btn rt-text-btn--teal" (click)="suggestNote.set(null)">Dismiss</button>
+    </div>
+  }
 }
 
 @if (pageError(); as error) {

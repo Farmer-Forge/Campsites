@@ -93,7 +93,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
 - **The dropdown reuses `rt-menu`.** Its own styles only open it under the box from the left edge. Rows are buttons (`mousedown` doesn't steal focus, so picking works before the box's blur closes the list); the box is a combobox with `aria-activedescendant`, ArrowUp/Down, Enter and Escape.
 - **Debounce and stale answers.** 3 trimmed characters, 250 ms after the last key; every keystroke bumps a request number, so a slow answer for an older text is dropped.
 
-- [ ] **Step 1: Precondition: the stack has the search function.**
+- [x] **Step 1: Precondition: the stack has the search function.**
   ```bash
   psql "$DATABASE_URL" -Atc "select to_regprocedure('public.search_campgrounds_by_name(text,integer)')"
   # expect: search_campgrounds_by_name(text,integer)
@@ -102,7 +102,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   ```
   If the first prints an empty line, or the second fails or prints 0, the stack predates `20261223031558` or the seed: write a `BLOCKED:` line (rule 6). The gate resets and reseeds; never write SQL.
 
-- [ ] **Step 2: The data call.**
+- [x] **Step 2: The data call.**
   In `src/app/core/services/campgrounds.service.ts`:
 
   1. Replace:
@@ -167,7 +167,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   # expect: "All files pass linting."
   ```
 
-- [ ] **Step 3: The name box and its dropdown.**
+- [x] **Step 3: The name box and its dropdown.**
 
   Create `src/app/features/finder/name-search.component.ts` with exactly this content:
 
@@ -414,7 +414,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   # expect: "All files pass linting."
   ```
 
-- [ ] **Step 4: The Finder uses it.**
+- [x] **Step 4: The Finder uses it.**
   In `src/app/features/finder/finder.component.ts`:
 
   1. Replace:
@@ -615,7 +615,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
      .filter-group {
      ```
 
-- [ ] **Step 5: Verify.**
+- [x] **Step 5: Verify.**
   ```bash
   npx ng lint
   # expect: "All files pass linting."
@@ -656,7 +656,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   ```
   Re-read the spec's Part B ("Finder: search by name") and run `style-task.md`'s self-check.
 
-- [ ] **Step 6: Commit.** `git commit -m "Task 23: search the Finder by name (MDC design, Part B)"`
+- [x] **Step 6: Commit.** `git commit -m "Task 23: search the Finder by name (MDC design, Part B)"`
 
 **QC (for Shawn, in the browser; the Vercel preview shows production's data):**
 - Open the Finder. The first thing in the filter bar is a box: "Find a campground by name".

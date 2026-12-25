@@ -1,0 +1,44 @@
+.name-search {
+  position: relative;
+  width: 280px;
+  max-width: 100%;
+}
+
+.name-input {
+  width: 100%;
+}
+
+/* The shared menu opens under the box, from its left edge. */
+.name-menu {
+  left: 0;
+  right: auto;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+}
+
+.name-option {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  flex: none;
+
+  &.is-active {
+    background: color-mix(in srgb, var(--rt-cream), var(--rt-ink) 8%);
+  }
+}
+
+.name-option-name {
+  font-weight: 700;
+}
+
+.name-option-detail {
+  font-size: 13px;
+}
+
+.name-empty p {
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 15px;
+}

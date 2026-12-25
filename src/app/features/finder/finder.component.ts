@@ -4,10 +4,11 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MultiSelect } from 'primeng/multiselect';
 import { Campground } from '../../core/models/campground.model';
-import { CampgroundsService, Coordinates } from '../../core/services/campgrounds.service';
+import { CampgroundsService, Coordinates, NameMatch } from '../../core/services/campgrounds.service';
 import { FinderStateService } from '../../core/services/finder-state.service';
 import { GeolocationService, LocationDeniedError } from '../../core/services/geolocation.service';
 import { HomeIntroComponent } from './home-intro.component';
+import { NameSearchComponent } from './name-search.component';
 import { STATE_BY_CODE, UsState } from '../../core/us-states';
 import { CampgroundMapComponent } from '../../shared/ui/campground-map/campground-map.component';
 import { CampgroundTableComponent } from '../../shared/ui/campground-table/campground-table.component';
@@ -58,6 +59,7 @@ function saveErrorText(err: unknown, name: string): string {
     CampgroundMapComponent,
     CampgroundTableComponent,
     HomeIntroComponent,
+    NameSearchComponent,
   ],
   templateUrl: './finder.component.html',
   styleUrl: './finder.component.scss',
@@ -95,6 +97,10 @@ export class FinderComponent implements OnInit {
   protected readonly updating = signal(false);
   protected readonly pageError = signal<string | null>(null);
   protected readonly deviceError = signal<string | null>(null);
+  /** The name of a campground the person picked by name that their filters leave out of the list. */
+  protected readonly hiddenPick = signal<string | null>(null);
+  /** The text a signed-in visitor tried to suggest; Part C opens its dialog here instead. */
+  protected readonly suggestNote = signal<string | null>(null);
   protected readonly locationBlocked = signal(false);
   /** The last location request was denied: its message is a prompt, not an error (design 2026-11-30, §5.5). */
   protected readonly locationDenied = signal(false);
@@ -223,6 +229,8 @@ export class FinderComponent implements OnInit {
       this.loading.set(true);
     }
     this.pageError.set(null);
+    this.hiddenPick.set(null);
+    this.suggestNote.set(null);
     this.locationDenied.set(false);
     this.deviceError.set(null);
     if (!coords) {
@@ -365,9 +373,33 @@ export class FinderComponent implements OnInit {
     void this.loadNearest({ lat, lng });
   }
 
-  protected pickLocation(coords: Coordinates): void {
+  protected pickLocation(coords: Coordinates): Promise<void> {
     this.manualOpen.set(false);
-    void this.loadNearest(coords);
+    return this.loadNearest(coords);
+  }
+
+  /**
+   * A campground picked from the name search: "Search from here" at its location. MILES FROM ME and the
+   * filters stay as they are. If the search leaves the campground out (its agency, state or park is
+   * filtered out), say so, with a way to clear the filters, instead of leaving it out silently.
+   */
+  protected async namePicked(match: NameMatch): Promise<void> {
+    const search = this.pickLocation({ lat: match.lat, lng: match.lng });
+    const id = this.requestId;
+    await search;
+    if (id !== this.requestId || this.pageError()) return;
+    if (!this.results().some((c) => c.id === match.id)) {
+      this.hiddenPick.set(match.name);
+    }
+  }
+
+  /**
+   * "Suggest it" from the name search's no-match state, for a signed-in visitor (a signed-out one goes
+   * through /login and comes back to the Finder). Suggestions (Part C) don't exist yet, so this says so;
+   * Part C replaces the body with the Suggest a campground dialog, the name pre-filled.
+   */
+  protected suggestRequested(name: string): void {
+    this.suggestNote.set(name);
   }
 
   protected viewDetails(id: string): void {

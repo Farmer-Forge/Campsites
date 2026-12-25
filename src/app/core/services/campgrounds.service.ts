@@ -7,6 +7,16 @@ export interface Coordinates {
   lng: number;
 }
 
+/** One row of the Finder's name search (`search_campgrounds_by_name`). */
+export interface NameMatch {
+  id: string;
+  name: string;
+  agency: string;
+  state: string | null;
+  lat: number;
+  lng: number;
+}
+
 const PAGE_SIZE = 1000;
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -119,5 +129,24 @@ export class CampgroundsService {
       throw error;
     }
     return data ?? [];
+  }
+
+  /** The Finder's name search: up to 10 Searchable, non-retired campgrounds, best match first. */
+  async findByName(query: string): Promise<NameMatch[]> {
+    const { data, error } = await this.supabase.client.rpc('search_campgrounds_by_name', {
+      q: query,
+      max_results: 10,
+    });
+    if (error) {
+      throw error;
+    }
+    return (data ?? []).map((row: NameMatch) => ({
+      id: row.id,
+      name: row.name,
+      agency: row.agency,
+      state: row.state ?? null,
+      lat: row.lat,
+      lng: row.lng,
+    }));
   }
 }
