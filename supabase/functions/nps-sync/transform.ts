@@ -49,13 +49,21 @@ function resolveState(addresses: NpsAddressRecord[] | undefined): string | null 
 // positive longitude.
 const PRIEST_ROCK_ID = "7FDEE7A6-EB52-43E9-A4D8-193545AB5207";
 
+// "Fort Ebey State Park" (Washington): NPS sends a point in the Texas panhandle
+// (35.647, -101.629), though its address says WA. Corrected to the campground's
+// OpenStreetMap point (Shawn, 2026-12-24), so osm-sync also sees its own copy as the
+// duplicate it is. Only a point east of -110 is replaced, so a fix by NPS wins.
+const FORT_EBEY_ID = "2E0F6571-F19E-4AE9-98AC-6AC486B48B7C";
+const FORT_EBEY_POINT = { lat: 48.2169165, lng: -122.7596487 };
+
 export function toCampgroundRow(record: NpsCampgroundRecord): CampgroundRow | null {
-  const lat = parseFloat(record.latitude);
+  let lat = parseFloat(record.latitude);
   let lng = parseFloat(record.longitude);
   if (!record.id || Number.isNaN(lat) || Number.isNaN(lng)) {
     return null;
   }
   if (record.id === PRIEST_ROCK_ID && lng > 0) lng = -lng;
+  if (record.id === FORT_EBEY_ID && lng > -110) ({ lat, lng } = FORT_EBEY_POINT);
   return {
     id: record.id,
     park_code: record.parkCode,
