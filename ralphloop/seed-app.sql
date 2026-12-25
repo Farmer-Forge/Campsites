@@ -34,6 +34,11 @@ on conflict (id) do nothing;
 update public.campgrounds
 set location = st_setsrid(st_point(-st_x(location::geometry), st_y(location::geometry)), 4326)::geography
 where id = '7FDEE7A6-EB52-43E9-A4D8-193545AB5207' and st_x(location::geometry) > 0;
+-- "Fort Ebey State Park" (Washington) has a point in Texas (Shawn, 2026-12-24). Same
+-- correction as the fort_ebey_location migration, which runs before this data exists.
+update public.campgrounds
+set location = st_setsrid(st_point(-122.7596487, 48.2169165), 4326)::geography
+where id = '2E0F6571-F19E-4AE9-98AC-6AC486B48B7C' and st_x(location::geometry) > -110;
 
 do $$
 begin

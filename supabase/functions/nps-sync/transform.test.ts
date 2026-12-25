@@ -142,3 +142,29 @@ Deno.test("toCampgroundRow flips Priest Rock's longitude back to the western hem
   assertEquals(toCampgroundRow({ ...record, longitude: "-154.177" })?.location, "POINT(-154.177 60.3093333056)");
   assertEquals(toCampgroundRow({ ...record, id: "guam1", longitude: "144.7" })?.location, "POINT(144.7 60.3093333056)");
 });
+
+Deno.test("toCampgroundRow moves Fort Ebey from Texas to Washington", () => {
+  const record = {
+    id: "2E0F6571-F19E-4AE9-98AC-6AC486B48B7C",
+    parkCode: "ebla",
+    name: "Fort Ebey State Park",
+    description: "",
+    latitude: "35.6474198894",
+    longitude: "-101.628934057",
+    amenities: {},
+    fees: [],
+    reservationUrl: "",
+    directionsUrl: "",
+    images: [],
+    contacts: {},
+  };
+
+  assertEquals(toCampgroundRow(record)?.location, "POINT(-122.7596487 48.2169165)");
+  // NPS fixes its own point: keep theirs.
+  assertEquals(
+    toCampgroundRow({ ...record, latitude: "48.22", longitude: "-122.77" })?.location,
+    "POINT(-122.77 48.22)",
+  );
+  // Another campground at the same Texas point is left alone.
+  assertEquals(toCampgroundRow({ ...record, id: "tx1" })?.location, "POINT(-101.628934057 35.6474198894)");
+});
