@@ -2,7 +2,7 @@
 
 > A copy of `~/plans/2026-12-13-campsites-name-search-and-suggestions-design.md` on Lisa (approved by the Codex gate, round 2, 2026-12-14). The copy on Lisa is the one that changes; this one is refreshed with each part's PR.
 
-**Date:** 2026-12-13 · **Repo:** `Farmer-Forge/Campsites` (`~/projects/Campsites`) · **Owner of the work:** Campsite loop · **Status:** approved by the Codex gate, round 2 (2026-12-14); round 2's one Low (RLS on `mdc_campgrounds`) fixed after it
+**Date:** 2026-12-13 · **Repo:** `Farmer-Forge/Campsites` (`~/projects/Campsites`) · **Owner of the work:** Campsite loop · **Status:** approved by the Codex gate, round 2 (2026-12-14); round 2's one Low (RLS on `mdc_campgrounds`) fixed after it. **Amended 2026-12-20** (migration names and the 250-mile Finder, below; Codex gate on the amendment)
 
 ## Why
 
@@ -182,7 +182,9 @@ If Supabase's runtime can't reach `gisblue.mdc.mo.gov` (`osm-sync` hit a User-Ag
 
 ---
 
-### Part B: Name search (migration `0031_campground_name_search.sql`; renumbered 2026-12-14, `0030` went to the MDC sweep fix)
+### Part B: Name search (migration `<UTC timestamp>_campground_name_search.sql`)
+
+> **Amended 2026-12-20.** The migration was `0031_…`. Campsites now names new migrations `YYYYMMDDHHMMSS_name.sql` (UTC; Campsites `CLAUDE.md` hard rule 3, from the shared-database Stage A spec D2), so the plan picks the timestamp when it writes the migration. Since Task 22 (live 2026-12-19) the Finder starts at 250 miles. That doesn't change Part B: `search_campgrounds_by_name` searches every distance, and picking a result searches from that campground's own location. **Picking a result leaves MILES FROM ME as it is**: today's "Search from here" (`finder.component.ts`, `pickLocation`) runs `loadNearest` from the new point and doesn't touch `nearMeEnabled` or `radiusMiles`. The picked campground is 0 miles from that point, so it's inside any distance, and the rest of the list is what's within the current Miles of it. The plan's check asserts both: Miles unchanged after a pick, and the picked campground first in the list. Miles can't hide the result, so the "would the filters hide it" message covers the three filters that can: the agency chips, Where (its state), and Park.
 
 - **Index:** a GIN trigram index on `normalize_campground_name(name)`. The function is `immutable`, and `pg_trgm` is already in `extensions`.
 - **Grant:** `execute` on `normalize_campground_name` to `anon, authenticated` (today it's `service_role` only). It's a pure function.
@@ -209,12 +211,12 @@ If Supabase's runtime can't reach `gisblue.mdc.mo.gov` (`osm-sync` hit a User-Ag
  └───────────────────────────────────────────────────┘
 ```
 
-- **Picking a result** runs today's "Search from here" at that campground's location. That logic lives only in the map's right-click popup today (`campground-map.component.ts:111`, `:322`), so the plan extracts it into a Finder method that both the popup and the dropdown call. The popup's behavior is unchanged. Picking a result so the map centers there and it comes first in the list. The filters stay. If the active filters would hide the campground (its agency is off, or the Where filter leaves out its state), the app says so and offers "Clear filters", rather than silently leaving it out. No new campground page.
+- **Picking a result** runs today's "Search from here" at that campground's location. That logic lives only in the map's right-click popup today (`campground-map.component.ts:111`, `:322`), so the plan extracts it into a Finder method that both the popup and the dropdown call. The popup's behavior is unchanged. Picking a result so the map centers there and it comes first in the list. The filters stay. If the active filters would hide the campground (its agency is off, the Where filter leaves out its state, or the Park filter leaves it out), the app says so and offers "Clear filters", rather than silently leaving it out. (Park added 2026-12-20; see the note above.) No new campground page.
 - **No match** shows "Suggest it". When signed out, that goes to `/login` and comes back afterwards.
 
 ---
 
-### Part C: Suggestions (migration `0032_campground_suggestions.sql`)
+### Part C: Suggestions (migration `<UTC timestamp>_campground_suggestions.sql`; was `0032_…`, see Part B's note)
 
 **The table `campground_suggestions`:**
 
