@@ -111,7 +111,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   ```
   If any of them prints something else, the stack predates `20261226231100` or the seed: write a `BLOCKED:` line (rule 6). The gate resets and reseeds; never write SQL.
 
-- [ ] **Step 2: The data: the Suggestion model, its service and the Moderators' guard.**
+- [x] **Step 2: The data: the Suggestion model, its service and the Moderators' guard.**
 
   Create `src/app/core/models/suggestion.model.ts` with exactly this content:
 
