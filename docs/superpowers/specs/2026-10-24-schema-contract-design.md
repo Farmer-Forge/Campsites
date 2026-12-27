@@ -15,7 +15,8 @@ The contract is these files:
 - `supabase/migrations/0025_osm_state_campgrounds.sql` and `0026_osm_sync_schedule.sql`: state-run campgrounds from OpenStreetMap, retired rather than deleted, and the sync's weekly schedule (Shawn, 2026-11-26; see **Fixes** #12). Hand-written, applied by hand;
 - `supabase/migrations/0028_saved_filters.sql`: saved filters and the Park filter's "Not in a national park" (Shawn, 2026-11-27; see **Fixes** #13). Hand-written, applied by hand;
 - `supabase/migrations/0029_mdc_conservation_areas.sql`: Missouri Department of Conservation camping areas, one Campground per Conservation area, retired rather than deleted, and the sync's daily check (Shawn, 2026-12-13; see **Fixes** #14). Hand-written, applied by hand;
-- `supabase/migrations/0030_mdc_dup_check_spatial_first.sql`: `apply_mdc_sync`'s OSM-copy sweep finds the pairs within 10 km first and tests names only on those (2026-12-14; see **Fixes** #14). The rule is unchanged. `0029`'s first production run timed out on PostgREST's 8 s limit. Hand-written, applied by hand.
+- `supabase/migrations/0030_mdc_dup_check_spatial_first.sql`: `apply_mdc_sync`'s OSM-copy sweep finds the pairs within 10 km first and tests names only on those (2026-12-14; see **Fixes** #14). The rule is unchanged. `0029`'s first production run timed out on PostgREST's 8 s limit. Hand-written, applied by hand;
+- `supabase/migrations/20261227203500_trip_basics.sql`: a trip's start point and start date, and the nights at each stop (Shawn, 2026-12-26; see **Fixes** #18). Hand-written, applied by hand;
 - `supabase/functions/`: V1's six edge functions, plus `osm-sync` (2026-11-26, **Fixes** #12) and `mdc-sync` (2026-12-13, **Fixes** #14), plus a caller check added to `nps-sync` and `ridb-sync` (`_shared/service-role.ts`, see **Fixes**) and the Priest Rock correction in `nps-sync/transform.ts` (**Fixes** #9);
 - `supabase/migrations/0021_skip_zero_locations.sql`: search leaves out campgrounds at 0,0 (Shawn, 2026-10-27; see **Fixes** #8);
 - `supabase/migrations/0022_state_filter_excludes_unknown_state.sql`: a state filter no longer lets in campgrounds with no state (Shawn, 2026-11-14; see **Fixes** #10);
@@ -179,7 +180,10 @@ Reference geography from ForgeGeo (its README is the contract): the 56 Census st
 - `id` uuid PK;
 - `user_id` → `auth.users(id)`, on delete cascade;
 - `name` text, not null;
-- `created_at`.
+- `created_at`;
+- `starts_on` date, nullable, 2000-01-01 to 2100-12-31 (**Fixes** #18);
+- `start_label` text, nullable, 1 to 80 characters with no spaces at either end, and only with a start point (**Fixes** #18);
+- `start_lat`, `start_lng` double precision, nullable: both set or both null, in range, not 0,0 (**Fixes** #18). Often someone's home: never log them, and never return them to anyone but the trip's owner.
 
 **Policy:** "users manage own trips" (`auth.uid() = user_id`).
 
@@ -187,7 +191,8 @@ Reference geography from ForgeGeo (its README is the contract): the 56 Census st
 - `id` uuid PK;
 - `trip_id` → `trips(id)`, on delete cascade (indexed);
 - `campground_id` → `campgrounds(id)`, on delete cascade;
-- `position` int, not null. There's **no** uniqueness on `(trip_id, position)`; the app keeps the order.
+- `position` int, not null. Unique per trip since `0020` (**Fixes** #5); V1 had no such constraint, and its app kept the order;
+- `nights` smallint, not null, default 1, 0 to 60. 0 means passing through without staying (**Fixes** #18).
 
 **Policy:** "users manage own trip stops": all operations, allowed when the parent trip belongs to `auth.uid()`.
 
@@ -284,6 +289,7 @@ Shawn reviewed the behaviors below and asked for them fixed in V1.1, except `mod
 | 15 | **Fort Ebey State Park (Washington) was pinned in Texas** (added 2026-12-24; Shawn). NPS sends the wrong point, so #11 gave it the state TX. | `nps-sync` replaces that one campground's point with its OpenStreetMap point while NPS's is east of -110 (+1 Deno test); the migration corrects the live row, and `ralphloop/seed-app.sql` the dev data. Its state becomes WA through `0024`'s trigger. `osm-sync` then retires its own copy as a duplicate. **Live in production since 2026-12-25** (PR #87). | `20261225043000` |
 | 16 | **When a campground is missing, there was nothing a user could do about it** (added 2026-12-26; Shawn, 2026-12-13). Design `~/plans/2026-12-13-campsites-name-search-and-suggestions-design.md` (on Lisa), Part C. | `campground_suggestions` (own rows readable, Moderators read all, no direct writes) and six functions: `is_moderator`, `suggest_campground` (active users; 5 pending, 20 in 24 hours), `my_campground_suggestions`, `moderation_queue` (100 at most, with duplicate hints), `approve_campground_suggestion` (adds a campground with `source = 'user'`; its state comes from `0024`'s triggers) and `reject_campground_suggestion`. The app calls them from Task 24 on. Tests: `supabase/tests/campground_suggestions_test.sql` (86). **Live in production since 2026-12-26** (PR #88; pushed through `outdoor-db`). | `20261226231100` |
 | 17 | **Deleting an account left its Gear photo files behind** (added 2026-12-27; Shawn). Campsites and Gear share one login. Deleting the user removes their rows in both apps, but files in Storage have no foreign key to the user. Design `~/plans/2026-12-26-gearforge-password-reset-and-account-deletion-design.md` (on Lisa), section 5. | `delete-account` and `admin-delete-account`, after their caller checks, ask `gear.account_photo_files` (GearForge's migration `20261227000100`) for the person's files and remove them, and only then delete the user. If any file can't be removed they answer 500 and the account stays; running it again finishes. A household shared with someone else keeps its files. `delete-account` first refuses the last active admin with a 409, because the guard in #4 would refuse that deletion after the photos were gone. **Deploy only after that migration is live:** without it, every account deletion answers 500, as it does on the local stack, which has no `gear` schema. | `_shared/account-photos.ts` (+6 Deno tests) |
+| 18 | **A trip was only a name and a list of stops** (added 2026-12-27; Shawn, 2026-12-26). No start point, no dates, and no way to open the whole trip in Google Maps. Design [`2026-12-26-trip-routes-design.md`](2026-12-26-trip-routes-design.md), Part A. | New columns: `starts_on`, `start_label`, `start_lat` and `start_lng` on `trips`, all optional, and `nights` on `trip_stops`, 1 unless set. Checks refuse half a point, a point out of range or at 0,0, a bad name, a name without a point, a date outside 2000 to 2100, and nights outside 0 to 60. No new policy or grant: `0020`'s policies cover the new columns. The app uses them from Task 25 on. Tests: `supabase/tests/trip_basics_test.sql` (36). **Not yet in production:** to be pushed by hand through `outdoor-db` after Shawn's go. | `20261227203500` |
 
 **Correction to the first draft.** It said an admin could demote or suspend every other admin, leaving none. That can't happen: admins can't change their own role or suspension, so the caller always stays an admin. The real gaps were #3 (a suspended admin kept its powers) and #4 (self-deletion).
 

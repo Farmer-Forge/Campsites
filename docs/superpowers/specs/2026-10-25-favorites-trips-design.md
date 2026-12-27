@@ -110,7 +110,11 @@ The map-and-list layout:
 
 A favorite or a trip stop can be a **retired campground** (OpenStreetMap no longer lists it; spec 1, **Fixes** #12). It's kept, never removed. Its card shows "No longer listed", its **+** is disabled, and on Favorites its "Plan a trip" tick is disabled, so it can't start a new trip (spec 3, change #14). Trip detail's own stop cards show "No longer listed" too. On Trip detail, the "Choose a favorite to add..." list (`addable`) leaves retired favorites out, so a retired campground can't be added to a trip; a stop that's already there stays.
 
+## Change: trip routes (Shawn, 2026-12-26; spec 1, **Fixes** #18)
+
+Trips grow in three parts, designed in [`2026-12-26-trip-routes-design.md`](2026-12-26-trip-routes-design.md): a start point, a start date, nights at each stop and an Open in Google Maps link (Part A); the driving route (Part B); campgrounds along the way (Part C). Where that spec and this one differ, that one wins. Until Part A's pages ship (Task 25), Trip detail works as described above.
+
 ## Out of scope
 
 - Searching all campgrounds to add a stop: V1 adds only from favorites.
-- Sharing trips, trip dates, and drag-and-drop reordering (V1 dropped drag in the redesign).
+- Sharing trips, and drag-and-drop reordering (V1 dropped drag in the redesign).

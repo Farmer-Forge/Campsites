@@ -62,6 +62,24 @@ _Avoid_: valid campground, active campground
 The search control that limits results to chosen States or regions.
 _Avoid_: state filter (that's the RPC parameter), region picker
 
+### Trips
+
+**Trip**:
+A named, ordered list of Stops a user plans to drive, seen only by its owner. It may have a Start point and a start date.
+_Avoid_: itinerary, journey, route (a route is the road between Stops)
+
+**Stop**:
+One Campground on a Trip, at one place in its order. The same Campground can be a Stop on many Trips.
+_Avoid_: destination, waypoint (a waypoint is Google's word for a point in a link), leg (a leg is the drive between two points)
+
+**Start point**:
+Where a Trip's drive begins: a location with an optional name, often someone's home, so only the Trip's owner ever sees it. It isn't a Stop.
+_Avoid_: origin, home, first stop
+
+**Nights**:
+How many nights a camper stays at a Stop, 1 unless changed. 0 means passing through without staying.
+_Avoid_: days, duration, length of stay
+
 ### A Campground's state
 
 **State**:
