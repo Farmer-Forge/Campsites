@@ -623,7 +623,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   # expect: "exit 0" (a lone "Inlining of fonts failed" is a network blip: run it again)
   ```
 
-- [ ] **Step 4: The dialog, and the Finder that opens it.**
+- [x] **Step 4: The dialog, and the Finder that opens it.**
 
   Create `src/app/features/finder/suggest-dialog.component.ts` with exactly this content:
 

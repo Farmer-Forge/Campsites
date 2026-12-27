@@ -17,6 +17,15 @@
   max-width: none;
 }
 
+/* It scrolls by itself, so "Not listed? Suggest it" under it stays on the screen. */
+.name-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 45vh;
+  overflow-y: auto;
+}
+
 .name-option {
   display: flex;
   flex-direction: column;
@@ -37,7 +46,8 @@
   font-size: 13px;
 }
 
-.name-empty p {
+.name-empty p,
+.name-suggest {
   margin: 0;
   padding: 8px 10px;
   font-size: 15px;

@@ -8,3 +8,6 @@ Step 2: created suggestion.model.ts, suggestions.service.ts and moderator.guard.
 
 ## Task 24, call 3
 Step 3: added the rt-form/rt-field/rt-help/rt-dialog styles and textarea rule to styles.scss, the Design.md rows, and shared/ui/pin-map component. `ng lint` passes; production,local build exits 0. (No python in the worker: used Edit.)
+
+## Task 24, call 4
+Step 4: created the suggest dialog (ts + html); added suggestPick to the map popup; name search got the shared "Suggest it" template, scrolling list and activate(); Finder opens the dialog (suggesting signal, suggestHere, ?campground via startAt). The plan's finder.component.html edit 1 left a dangling `</div>` if applied literally, so I replaced the whole suggestNote block with `}` + `@if (suggesting())` + `@defer` dialog. `ng lint`, production,local build and app-check.sh all pass.

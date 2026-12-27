@@ -1,4 +1,5 @@
 import { Component, computed, inject, OnDestroy, output, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { CampgroundsService, NameMatch } from '../../core/services/campgrounds.service';
@@ -10,7 +11,7 @@ const DEBOUNCE_MS = 250;
 /** The Finder's "Find a campground by name" box and its dropdown (MDC design, Part B). */
 @Component({
   selector: 'app-name-search',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, NgTemplateOutlet, RouterLink],
   templateUrl: './name-search.component.html',
   styleUrl: './name-search.component.scss',
 })
@@ -99,14 +100,19 @@ export class NameSearchComponent implements OnDestroy {
     } else if (event.key === 'ArrowDown' && count > 0) {
       event.preventDefault();
       this.open.set(true);
-      this.active.set((this.active() + 1) % count);
+      this.activate((this.active() + 1) % count);
     } else if (event.key === 'ArrowUp' && count > 0) {
       event.preventDefault();
-      this.active.set((this.active() - 1 + count) % count);
+      this.activate((this.active() - 1 + count) % count);
     } else if (event.key === 'Enter' && this.open() && this.active() >= 0) {
       event.preventDefault();
       this.pick(this.matches()[this.active()]);
     }
+  }
+
+  private activate(index: number): void {
+    this.active.set(index);
+    document.getElementById(`name-search-option-${index}`)?.scrollIntoView({ block: 'nearest' });
   }
 
   protected detail(match: NameMatch): string {

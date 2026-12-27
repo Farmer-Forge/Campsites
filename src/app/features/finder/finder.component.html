@@ -208,11 +208,16 @@
       <button type="button" class="rt-btn rt-btn--sm" (click)="resetFilters()">Clear filters</button>
     </div>
   }
-  @if (suggestNote(); as name) {
-    <div class="pick-hidden" role="status">
-      <p class="rt-notice">Suggestions aren't open yet, so “{{ name }}” can't be sent.</p>
-      <button type="button" class="rt-text-btn rt-text-btn--teal" (click)="suggestNote.set(null)">Dismiss</button>
-    </div>
+}
+
+@if (suggesting(); as start) {
+  @defer (on immediate) {
+    <app-suggest-dialog
+      [startName]="start.name"
+      [startPin]="start.pin"
+      [center]="searchLocation()"
+      (closed)="suggesting.set(null)"
+    />
   }
 }
 
@@ -252,6 +257,7 @@
           (viewDetails)="viewDetails($event)"
           (addToTrip)="addToTrip($event)"
           (locationPick)="pickLocation($event)"
+          (suggestPick)="suggestHere($event)"
         />
       }
     </div>

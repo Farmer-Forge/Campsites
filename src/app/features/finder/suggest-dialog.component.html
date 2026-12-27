@@ -1,0 +1,85 @@
+<dialog #dialog class="rt-dialog" aria-labelledby="suggest-title" (close)="closed.emit()">
+  <h2 id="suggest-title" class="rt-heading">Suggest a campground</h2>
+  @if (sent()) {
+    <p class="rt-notice" role="status">
+      Thanks: we'll review it. You can follow it on your <a routerLink="/account">account page</a>.
+    </p>
+    <div class="rt-dialog-actions">
+      <button #done type="button" class="rt-btn" (click)="dialog.close()">Close</button>
+    </div>
+  } @else {
+    <form class="rt-form" (ngSubmit)="send()">
+      <label class="rt-field">
+        <span class="rt-label">Name</span>
+        <input
+          class="rt-input"
+          name="suggestName"
+          maxlength="120"
+          autocomplete="off"
+          [ngModel]="name()"
+          (ngModelChange)="name.set($event)"
+        />
+      </label>
+      <div class="rt-field-row">
+        <label class="rt-field">
+          <span class="rt-label">Latitude</span>
+          <input
+            class="rt-input"
+            type="number"
+            step="any"
+            name="suggestLat"
+            placeholder="38.1234"
+            [ngModel]="lat()"
+            (ngModelChange)="lat.set($event)"
+          />
+        </label>
+        <label class="rt-field">
+          <span class="rt-label">Longitude</span>
+          <input
+            class="rt-input"
+            type="number"
+            step="any"
+            name="suggestLng"
+            placeholder="-91.5678"
+            [ngModel]="lng()"
+            (ngModelChange)="lng.set($event)"
+          />
+        </label>
+      </div>
+      <p class="rt-help">Click or tap the map to put the pin on the campground.</p>
+      <app-pin-map [pin]="pin()" [center]="center()" (pinChange)="movePin($event)" />
+      <label class="rt-field">
+        <span class="rt-label">Website (optional)</span>
+        <input
+          class="rt-input"
+          name="suggestWebsite"
+          inputmode="url"
+          maxlength="500"
+          placeholder="https://"
+          [ngModel]="website()"
+          (ngModelChange)="website.set($event)"
+        />
+      </label>
+      <label class="rt-field">
+        <span class="rt-label">Notes (optional)</span>
+        <textarea
+          class="rt-input"
+          name="suggestNotes"
+          rows="2"
+          maxlength="1000"
+          placeholder="Primitive camping, no fee"
+          [ngModel]="notes()"
+          (ngModelChange)="notes.set($event)"
+        ></textarea>
+      </label>
+      <p class="rt-help">A moderator reviews every suggestion before it appears.</p>
+      @if (error(); as message) {
+        <p class="rt-error" role="alert">{{ message }}</p>
+      }
+      <div class="rt-dialog-actions">
+        <button type="button" class="rt-btn" (click)="dialog.close()">Cancel</button>
+        <button type="submit" class="rt-btn rt-btn--cherry" [disabled]="sending()">Send</button>
+      </div>
+    </form>
+  }
+</dialog>
