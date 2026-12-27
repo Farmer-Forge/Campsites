@@ -28,3 +28,31 @@ Step 8: lint, production,local build, and all ten browser checks (suggest 12, na
 Step 9: files already in checkpoint commits (git log main..HEAD --stat shows src/app changes); tree clean, nothing to commit. Commit step done.
 
 TASK 24 COMPLETE
+
+## Task 24, ratify
+What I ran (on this branch, against the gate-reset local stack):
+- Step 1 preconditions: moderation_queue(text) exists; the seed's two Suggestions are "pending" then "rejected"; moderator@campsites.test is an unsuspended moderator; vercel.json has the admin|moderation|login line once. All as expected.
+- Step 8 Verify, as written: ng lint "All files pass linting."; a clean production,local build: "Prerendered 55 static routes." and "Application bundle generation complete". suggest-check PASSED all 12 (exit 0); name-search-check all 14; seo-check (22) all 31; help-check all 7; header-check 7 of 7; saved-check all 7; state-check all 8; map-check 6 of 6; scroll-check 5 of 5. Every one passed on the first run.
+- The changed-file list matches the expected 30 files exactly. git status is clean apart from ralphloop/activity.md, which was already modified before I started. The colour grep finds nothing. bash ralphloop/app-check.sh ends "CONSOLE CHECK PASSED: 16 page loads, no console errors." (exit 0).
+
+Diff vs plan:
+- I checked mechanically that the code matches the plan. Each of the 11 "Create ... with exactly this content" files is byte-identical to its plan block. For the 19 modified files, I applied every numbered "Replace: ... with:" block to main's version; each old block matched exactly once, and each result is byte-identical to HEAD. So the diff is the plan, with nothing more and nothing less.
+- Nothing changed under supabase/, scripts/, vercel.json, src/environments/, or the ralphloop checks or seeds. No spec files. Nothing private.
+- No catch block was emptied. The one new catch (MySuggestions) sets an error signal that shows on screen, and no console.error was removed.
+
+Attacks (REST, with each user's token; all of them were refused, so nothing was written):
+- pat calling moderation_queue or reject_campground_suggestion: 42501 "Only moderators can do that.", and is_moderator returns false.
+- anonymous calling suggest_campground: "permission denied for function …". suggestionError turns that text into the fallback sentence, as review focus 19 requires.
+- sam (suspended) calling suggest_campground: "Your account can't send suggestions."
+- pat reading campground_suggestions directly: only pat's own two rows come back (the seed's rows belong to pat).
+
+Review focus items checked by reading the code:
+- moderatorGuard waits for supabase.ready, then asks is_moderator() rather than reading the profile's role, so a suspended moderator is turned away (suggest-check case 4 covers this).
+- A User-added campground's description is shown as text, not innerHTML.
+- Pin-map tooltips are given an element built with textContent.
+- The map's new "Suggest a campground here" button is built with DOM calls, not an HTML string.
+
+DB state afterwards: no Zz* campgrounds left; the two seeded Suggestions are still the only ones; the dev moderator is unsuspended. The checks' own rows were cleaned up.
+
+For the person merging: this is frontend only and identical to the approved plan. The QC note applies: the Vercel preview uses production data, so a Suggestion sent or approved there is real.
+RATIFIED: Task 24
