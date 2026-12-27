@@ -98,7 +98,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
 - **An empty description means none.** `approve_campground_suggestion` reads a null description as "use the notes", so the panel starts with the notes in the box and always sends the box's text.
 - **`user:` ids decide how a campground is shown** (plain-text description, "Visit website"), the same way `mdc:` ids already decide the Directions link.
 
-- [ ] **Step 1: Precondition: the stack has Suggestions and the dev seed's rows.**
+- [x] **Step 1: Precondition: the stack has Suggestions and the dev seed's rows.**
   ```bash
   psql "$DATABASE_URL" -Atc "select to_regprocedure('public.moderation_queue(text)')"
   # expect: moderation_queue(text)
@@ -111,7 +111,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   ```
   If any of them prints something else, the stack predates `20261226231100` or the seed: write a `BLOCKED:` line (rule 6). The gate resets and reseeds; never write SQL.
 
-- [ ] **Step 2: The data: the Suggestion model, its service and the Moderators' guard.**
+- [x] **Step 2: The data: the Suggestion model, its service and the Moderators' guard.**
 
   Create `src/app/core/models/suggestion.model.ts` with exactly this content:
 
@@ -315,7 +315,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   # expect: "exit 0" (a lone "Inlining of fonts failed" is a network blip: run it again)
   ```
 
-- [ ] **Step 3: Shared pieces: form and dialog styles, and the pin map.**
+- [x] **Step 3: Shared pieces: form and dialog styles, and the pin map.**
 
   In `src/styles.scss`:
 
@@ -623,7 +623,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   # expect: "exit 0" (a lone "Inlining of fonts failed" is a network blip: run it again)
   ```
 
-- [ ] **Step 4: The dialog, and the Finder that opens it.**
+- [x] **Step 4: The dialog, and the Finder that opens it.**
 
   Create `src/app/features/finder/suggest-dialog.component.ts` with exactly this content:
 
@@ -1304,7 +1304,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   # expect: "exit 0" (a lone "Inlining of fonts failed" is a network blip: run it again)
   ```
 
-- [ ] **Step 5: My suggestions, and how a User-added campground is shown.**
+- [x] **Step 5: My suggestions, and how a User-added campground is shown.**
 
   Create `src/app/features/account/my-suggestions.component.ts` with exactly this content:
 
@@ -1513,7 +1513,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   # expect: "exit 0" (a lone "Inlining of fonts failed" is a network blip: run it again)
   ```
 
-- [ ] **Step 6: The moderation queue.**
+- [x] **Step 6: The moderation queue.**
 
   Create `src/app/features/moderation/review-panel.component.ts` with exactly this content:
 
@@ -2100,7 +2100,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   # expect: "exit 0" (a lone "Inlining of fonts failed" is a network blip: run it again)
   ```
 
-- [ ] **Step 7: Help.**
+- [x] **Step 7: Help.**
 
   In `src/app/features/help/help.component.ts`:
 
@@ -2150,7 +2150,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   # expect: "exit 0" (a lone "Inlining of fonts failed" is a network blip: run it again)
   ```
 
-- [ ] **Step 8: Verify.**
+- [x] **Step 8: Verify.**
   ```bash
   npx ng lint
   # expect: "All files pass linting."
@@ -2216,7 +2216,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   ```
   Re-read the spec's Part C from "Suggest a campground" to "Who can do what", and run `style-task.md`'s self-check.
 
-- [ ] **Step 9: Commit.** `git commit -m "Task 24: suggest a campground, and the moderation queue (MDC design, Part C)"`
+- [x] **Step 9: Commit.** `git commit -m "Task 24: suggest a campground, and the moderation queue (MDC design, Part C)"`
 
 **QC (for Shawn, in the browser; the Vercel preview uses production's data, so anything you send or approve there is real):**
 - Signed in, type a made-up name in the Finder's name box. Under the results it says "Not listed? Suggest it →". Press it: the Suggest a campground dialog opens with the name filled in.

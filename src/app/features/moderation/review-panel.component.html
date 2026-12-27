@@ -1,0 +1,128 @@
+<div class="sent">
+  @if (suggestion().notes; as notes) {
+    <p class="sent-notes">{{ notes }}</p>
+  }
+  @if (suggestion().website; as website) {
+    <a [href]="website" target="_blank" rel="noopener noreferrer nofollow">{{ website }}</a>
+  }
+</div>
+
+<app-pin-map
+  [pin]="pin()"
+  [places]="suggestion().hints"
+  [fixed]="suggestion().status !== 'pending'"
+  (pinChange)="movePin($event)"
+/>
+
+@if (suggestion().hints.length > 0) {
+  <h3 class="rt-label">Already listed?</h3>
+  <ol class="hints">
+    @for (hint of suggestion().hints; track hint.id) {
+      <li><strong>{{ hint.name }}</strong> ({{ hintDetail(hint) }})</li>
+    }
+  </ol>
+} @else {
+  <p>Nothing like it is listed nearby or by name.</p>
+}
+
+@if (suggestion().status === 'pending') {
+  <form class="rt-form" (ngSubmit)="approve()">
+    <label class="rt-field">
+      <span class="rt-label">Name</span>
+      <input class="rt-input" name="reviewName" maxlength="120" [ngModel]="name()" (ngModelChange)="name.set($event)" />
+    </label>
+    <div class="rt-field-row">
+      <label class="rt-field">
+        <span class="rt-label">Latitude</span>
+        <input
+          class="rt-input"
+          type="number"
+          step="any"
+          name="reviewLat"
+          [ngModel]="lat()"
+          (ngModelChange)="lat.set($event)"
+        />
+      </label>
+      <label class="rt-field">
+        <span class="rt-label">Longitude</span>
+        <input
+          class="rt-input"
+          type="number"
+          step="any"
+          name="reviewLng"
+          [ngModel]="lng()"
+          (ngModelChange)="lng.set($event)"
+        />
+      </label>
+    </div>
+    <label class="rt-field">
+      <span class="rt-label">Website</span>
+      <input
+        class="rt-input"
+        name="reviewWebsite"
+        inputmode="url"
+        maxlength="500"
+        [ngModel]="website()"
+        (ngModelChange)="website.set($event)"
+      />
+    </label>
+    <label class="rt-field">
+      <span class="rt-label">Description</span>
+      <textarea
+        class="rt-input"
+        name="reviewDescription"
+        rows="4"
+        [ngModel]="description()"
+        (ngModelChange)="description.set($event)"
+      ></textarea>
+    </label>
+    <div class="rt-field">
+      <span class="rt-label">Agency</span>
+      <p-select
+        class="agency-picker"
+        name="reviewAgency"
+        [options]="agencies"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Who runs it?"
+        ariaLabel="Agency"
+        appendTo="body"
+        [ngModel]="agency()"
+        (ngModelChange)="agency.set($event)"
+      />
+    </div>
+    <p class="rt-help">
+      Campsites doesn't list county, city or private campgrounds yet. Reject those with a note saying so.
+    </p>
+    @if (error(); as message) {
+      <p class="rt-error" role="alert">{{ message }}</p>
+    }
+    @if (!rejecting()) {
+      <div class="rt-dialog-actions">
+        <button type="button" class="rt-btn rt-btn--danger-outline" [disabled]="busy()" (click)="rejecting.set(true)">
+          Reject…
+        </button>
+        <button type="submit" class="rt-btn rt-btn--cherry" [disabled]="busy()">Approve</button>
+      </div>
+    }
+  </form>
+  @if (rejecting()) {
+    <form class="rt-form rt-dashed-panel" (ngSubmit)="reject()">
+      <label class="rt-field">
+        <span class="rt-label">Why not? The sender will read this</span>
+        <textarea class="rt-input" name="rejectNote" rows="3" [ngModel]="note()" (ngModelChange)="note.set($event)"></textarea>
+      </label>
+      <div class="rt-dialog-actions">
+        <button type="button" class="rt-btn" (click)="rejecting.set(false)">Cancel</button>
+        <button type="submit" class="rt-btn rt-btn--cherry" [disabled]="busy()">Reject</button>
+      </div>
+    </form>
+  }
+} @else {
+  @if (suggestion().reviewNote; as note) {
+    <p>Note to the sender: {{ note }}</p>
+  }
+  @if (suggestion().campgroundId; as id) {
+    <a routerLink="/" [queryParams]="{ campground: id }">See it in the finder</a>
+  }
+}

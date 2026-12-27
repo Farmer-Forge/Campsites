@@ -113,6 +113,14 @@
   }
 }
 
+/* The admin has the most pills: between 640px and 1210px Moderation would wrap the
+   header, so there it's only on the Admin page. (Under 640px the header wraps anyway.) */
+@media (640px < width < 1210px) {
+  .nav-if-room {
+    display: none;
+  }
+}
+
 /* Under 900px a maximized map sizes itself to the scrolling area (spec 3, change #13), so only
    then is .app-main a size container. */
 @media (max-width: 900px) {

@@ -3,12 +3,13 @@ import { isPlatformBrowser, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MultiSelect } from 'primeng/multiselect';
-import { Campground } from '../../core/models/campground.model';
+import { Campground, hasLocation } from '../../core/models/campground.model';
 import { CampgroundsService, Coordinates, NameMatch } from '../../core/services/campgrounds.service';
 import { FinderStateService } from '../../core/services/finder-state.service';
 import { GeolocationService, LocationDeniedError } from '../../core/services/geolocation.service';
 import { HomeIntroComponent } from './home-intro.component';
 import { NameSearchComponent } from './name-search.component';
+import { SuggestDialogComponent } from './suggest-dialog.component';
 import { STATE_BY_CODE, UsState } from '../../core/us-states';
 import { CampgroundMapComponent } from '../../shared/ui/campground-map/campground-map.component';
 import { CampgroundTableComponent } from '../../shared/ui/campground-table/campground-table.component';
@@ -60,6 +61,7 @@ function saveErrorText(err: unknown, name: string): string {
     CampgroundTableComponent,
     HomeIntroComponent,
     NameSearchComponent,
+    SuggestDialogComponent,
   ],
   templateUrl: './finder.component.html',
   styleUrl: './finder.component.scss',
@@ -99,8 +101,8 @@ export class FinderComponent implements OnInit {
   protected readonly deviceError = signal<string | null>(null);
   /** The name of a campground the person picked by name that their filters leave out of the list. */
   protected readonly hiddenPick = signal<string | null>(null);
-  /** The text a signed-in visitor tried to suggest; Part C opens its dialog here instead. */
-  protected readonly suggestNote = signal<string | null>(null);
+  /** What the Suggest a campground dialog starts with; null while it's closed. */
+  protected readonly suggesting = signal<{ name: string; pin: Coordinates | null } | null>(null);
   protected readonly locationBlocked = signal(false);
   /** The last location request was denied: its message is a prompt, not an error (design 2026-11-30, §5.5). */
   protected readonly locationDenied = signal(false);
@@ -157,11 +159,17 @@ export class FinderComponent implements OnInit {
   ngOnInit(): void {
     // Prerendering (no browser): no location, storage or data; the page is drawn in its loading state.
     if (!this.isBrowser) return;
-    // ?state (a state page's "Open <state> in the finder") leaves the address once read, valid or not,
-    // so a reload or a later filter change isn't pulled back to the state.
+    // ?state (a state page's "Open <state> in the finder") and ?campground (an added Suggestion's "See it in
+    // the finder") leave the address once read, valid or not, so a reload or a later filter change isn't
+    // pulled back to them.
     const stateParam = this.route.snapshot.queryParamMap.get('state');
-    if (stateParam !== null) {
-      void this.router.navigate([], { queryParams: { state: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    const campgroundParam = this.route.snapshot.queryParamMap.get('campground');
+    if (stateParam !== null || campgroundParam !== null) {
+      void this.router.navigate([], {
+        queryParams: { state: null, campground: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
     }
     const linked = STATE_BY_CODE.get(stateParam?.toUpperCase() ?? '');
     if (linked && ALL_STATES.includes(linked.code)) {
@@ -171,7 +179,7 @@ export class FinderComponent implements OnInit {
     const saved = this.finderState.snapshot();
     if (!saved) {
       this.parksLoaded = this.loadParks(null);
-      void this.loadNearest();
+      void this.startAt(campgroundParam);
       return;
     }
     // A snapshot from before the STATE chip has no agenciesVersion: turn STATE on for it.
@@ -184,7 +192,18 @@ export class FinderComponent implements OnInit {
       this.radiusMiles.set(saved.radiusMiles);
     }
     this.parksLoaded = this.loadParks(saved.parks);
-    void this.parksLoaded.then(() => this.loadNearest(saved.location));
+    void this.parksLoaded.then(() => this.startAt(campgroundParam, saved.location));
+  }
+
+  /** The first search: at a linked campground, as if it were picked by name, else at the location given. */
+  private async startAt(campgroundId: string | null, location?: Coordinates): Promise<void> {
+    if (campgroundId) {
+      const id = this.requestId;
+      const [found] = await this.campgroundsService.getByIds([campgroundId]).catch((): Campground[] => []);
+      if (id !== this.requestId) return;
+      if (found && hasLocation(found) && !found.retired) return this.namePicked(found);
+    }
+    return this.loadNearest(location);
   }
 
   /**
@@ -230,7 +249,6 @@ export class FinderComponent implements OnInit {
     }
     this.pageError.set(null);
     this.hiddenPick.set(null);
-    this.suggestNote.set(null);
     this.locationDenied.set(false);
     this.deviceError.set(null);
     if (!coords) {
@@ -395,11 +413,19 @@ export class FinderComponent implements OnInit {
 
   /**
    * "Suggest it" from the name search's no-match state, for a signed-in visitor (a signed-out one goes
-   * through /login and comes back to the Finder). Suggestions (Part C) don't exist yet, so this says so;
-   * Part C replaces the body with the Suggest a campground dialog, the name pre-filled.
+   * through /login and comes back to the Finder): the Suggest a campground dialog, the name filled in.
    */
   protected suggestRequested(name: string): void {
-    this.suggestNote.set(name);
+    this.suggesting.set({ name, pin: null });
+  }
+
+  /** "Suggest a campground here" from the map's right-click popup: the dialog, the pin filled in. */
+  protected suggestHere(pin: Coordinates): void {
+    if (!this.supabase.session()) {
+      void this.router.navigate(['/login'], { queryParams: { returnUrl: '/' } });
+      return;
+    }
+    this.suggesting.set({ name: '', pin });
   }
 
   protected viewDetails(id: string): void {

@@ -51,6 +51,8 @@ export class CampgroundMapComponent implements AfterViewInit, OnDestroy {
   readonly viewDetails = output<string>();
   readonly addToTrip = output<string>();
   readonly locationPick = output<Coordinates>();
+  /** "Suggest a campground here", from the same popup as "Search from here". */
+  readonly suggestPick = output<Coordinates>();
 
   private readonly mapEl = viewChild.required<ElementRef<HTMLDivElement>>('mapEl');
 
@@ -325,6 +327,18 @@ export class CampgroundMapComponent implements AfterViewInit, OnDestroy {
       this.locationPick.emit({ lat: latlng.lat, lng: latlng.lng });
     });
     root.appendChild(button);
+    const suggest = document.createElement('button');
+    suggest.type = 'button';
+    suggest.className = 'view-details-button';
+    suggest.textContent = 'Suggest a campground here';
+    suggest.addEventListener('click', () => {
+      map.closePopup();
+      // The map repeats sideways: bring the longitude back to -180…180. Five decimals is about a metre.
+      const { lat, lng } = latlng.wrap();
+      this.suggestPick.emit({ lat: Number(lat.toFixed(5)), lng: Number(lng.toFixed(5)) });
+    });
+    root.appendChild(document.createElement('br'));
+    root.appendChild(suggest);
     L.popup().setLatLng(latlng).setContent(root).openOn(map);
   }
 }
