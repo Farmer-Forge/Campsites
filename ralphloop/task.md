@@ -1513,7 +1513,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   # expect: "exit 0" (a lone "Inlining of fonts failed" is a network blip: run it again)
   ```
 
-- [ ] **Step 6: The moderation queue.**
+- [x] **Step 6: The moderation queue.**
 
   Create `src/app/features/moderation/review-panel.component.ts` with exactly this content:
 

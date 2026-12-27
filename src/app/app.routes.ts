@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { adminGuard } from './core/guards/admin.guard';
 import { authGuard } from './core/guards/auth.guard';
 import { guestGuard } from './core/guards/guest.guard';
+import { moderatorGuard } from './core/guards/moderator.guard';
 import { PageSeo } from './core/seo';
 import { STATE_BY_SLUG } from './core/us-states';
 import {
@@ -67,6 +68,12 @@ export const routes: Routes = [
     title: 'Admin',
     loadComponent: () => import('./features/admin/admin.component').then((m) => m.AdminComponent),
     canActivate: [adminGuard],
+  },
+  {
+    path: 'moderation',
+    title: 'Moderation',
+    loadComponent: () => import('./features/moderation/moderation.component').then((m) => m.ModerationComponent),
+    canActivate: [moderatorGuard],
   },
   {
     path: 'login',

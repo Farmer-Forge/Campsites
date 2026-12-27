@@ -1,6 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { AutoComplete, AutoCompleteCompleteEvent } from 'primeng/autocomplete';
 import { Select } from 'primeng/select';
 import { AdminUser } from '../../core/models/admin-user.model';
@@ -28,7 +29,7 @@ function friendlyError(e: unknown, fallback: string): string {
 
 @Component({
   selector: 'app-admin',
-  imports: [FormsModule, DatePipe, Select, AutoComplete],
+  imports: [FormsModule, DatePipe, RouterLink, Select, AutoComplete],
   templateUrl: './admin.component.html',
   styles: `
     .admin {
@@ -73,6 +74,9 @@ function friendlyError(e: unknown, fallback: string): string {
       font-size: 15px;
       letter-spacing: 0.08em;
       text-transform: uppercase;
+    }
+    .moderation-link {
+      align-self: flex-start;
     }
     .tabs {
       display: flex;

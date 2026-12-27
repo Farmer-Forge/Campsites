@@ -14,3 +14,6 @@ Step 4: created the suggest dialog (ts + html); added suggestPick to the map pop
 
 ## Task 24, call 5
 Step 5: created my-suggestions.component.ts; wired it into the Account page; the detail panel and state page now treat `user:` campgrounds as plain-text description and "Visit website". `ng lint`, production,local build and app-check.sh pass.
+
+## Task 24, call 6
+Step 6: created the moderation feature (review-panel and moderation components, ts + html); added the `moderation` route with moderatorGuard, the header pill (hidden for admins between 640px and 1210px), the nav-if-room media rule, and the admin "Review suggestions" link. `ng lint`, production,local build and app-check.sh pass.

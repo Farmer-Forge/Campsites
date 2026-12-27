@@ -1,0 +1,49 @@
+<div class="rt-content moderation">
+  <h1 class="rt-title">Moderation</h1>
+  <div class="toolbar">
+    <span class="rt-label">Show</span>
+    <p-select
+      class="status-filter"
+      [options]="filters"
+      optionLabel="label"
+      optionValue="value"
+      ariaLabel="Show suggestions that are"
+      appendTo="body"
+      [ngModel]="filter()"
+      (ngModelChange)="show($event)"
+    />
+  </div>
+
+  <div role="status">
+    @if (result(); as r) {
+      <p [class]="r.isError ? 'rt-error' : 'rt-notice'">{{ r.text }}</p>
+    }
+  </div>
+
+  @if (error(); as message) {
+    <p class="rt-error" role="alert">{{ message }}</p>
+  } @else if (loading()) {
+    <p>Loading…</p>
+  } @else {
+    @for (s of list(); track s.id) {
+      <article class="rt-page-card" [attr.data-id]="s.id">
+        <div class="suggestion-head">
+          <h2 class="rt-heading">{{ s.name }}</h2>
+          <span class="rt-tag rt-tag--outline">{{ labels[s.status] }}</span>
+          <button type="button" class="rt-btn rt-btn--sm" [attr.aria-expanded]="openId() === s.id" (click)="toggle(s.id)">
+            {{ openId() === s.id ? 'Close' : s.status === 'pending' ? 'Review' : 'View' }}
+          </button>
+        </div>
+        <p>From {{ s.senderName ?? 'a deleted account' }}, {{ s.createdAt | date }}</p>
+        @if (openId() === s.id) {
+          <app-review-panel [suggestion]="s" (reviewed)="reviewed($event)" />
+        }
+      </article>
+    } @empty {
+      <p>No suggestions here.</p>
+    }
+    @if (list().length === limit) {
+      <p class="rt-help">Showing the first {{ limit }}. More appear as these are reviewed.</p>
+    }
+  }
+</div>
