@@ -1,8 +1,8 @@
 # Campsites: open work (punch list)
 
-Last updated 2026-12-19 by Lisa. **Start here** when picking Campsites back up. Shawn's shared list across projects is Tongs' `TODO.md`. This file is Campsites' own copy, with more detail.
+Last updated 2026-12-27 by Lisa. **Start here** when picking Campsites back up. Shawn's shared list across projects is Tongs' `TODO.md`. This file is Campsites' own copy, with more detail.
 
-**Order (Shawn, 2026-12-12):** the Ralph loop matrix upgrade comes first, across the loops. **Done (Shawn, 2026-12-13).** The MDC design's Part A is live (Task 20, 2026-12-15), and so are Browse by state (Task 21, 2026-12-17) and the small update (Task 22, 2026-12-19: the Forge Outdoors delete wording, the state-page label spaces, and MILES FROM ME starting at 250). Name search (Part B) is live (Task 23, 2026-12-25). Next: Suggestions (Part C; Shawn, 2026-12-26), its database PR first, then its UI task. Shawn's own launch checks (section 1) can happen any time. **Dropped:** federal agencies in a dropdown (Shawn, 2026-12-19: "lets not put the agency in a drop down"); the AGENCY chips stay.
+**Order (Shawn, 2026-12-12):** the Ralph loop matrix upgrade comes first, across the loops. **Done (Shawn, 2026-12-13).** The MDC design's Part A is live (Task 20, 2026-12-15), and so are Browse by state (Task 21, 2026-12-17) and the small update (Task 22, 2026-12-19: the Forge Outdoors delete wording, the state-page label spaces, and MILES FROM ME starting at 250). Name search (Part B) is live (Task 23, 2026-12-25). Next: Suggestions (Part C): its database is live (2026-12-26), and Task 24 is its pages. After it: trip routes, Part A. Shawn's own launch checks (section 1) can happen any time. **Dropped:** federal agencies in a dropdown (Shawn, 2026-12-19: "lets not put the agency in a drop down"); the AGENCY chips stay.
 
 Each code change still goes spec → plan → `doloop.sh`, and every merge to `main` deploys to production, so each one needs Shawn's review of the preview and his go (see `CLAUDE.md` and `~/CLAUDE.md` on Lisa).
 
@@ -53,6 +53,7 @@ From the SEO spec's §5.7 and §8 ("Done when"):
 
 ## 5. Small UI items (`docs/next-loop-bugs.md`)
 
+- [ ] **Account: the Display name box is empty** when the page opens, though the account has a name (found 2026-12-27, live in production's code since before Task 24). `displayName` is a plain field set after an `await`, so nothing redraws it. A Tier S fix.
 - [ ] **#9:** a list click on a tall card scrolls further than expected (seen, not diagnosed).
 - [ ] **#10:** two location-message oddities, both live since before the SEO launch.
 - [ ] **State page search description, one campground:** it would read "Map of 1 public campgrounds in …". No live state has only one (Rhode Island has the fewest, 2, on 2026-12-15). `seo-check` case 22 expects today's words, so change both together.

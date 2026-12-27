@@ -10,8 +10,8 @@
 //      Suggest it →", a link to /login when signed out; a query of only generic words ("campground")
 //      lists nothing.
 //  3b. Signed out, that link goes to /login and, once Pat signs in, comes back to the Finder.
-//  3c. Signed in, it is a button; Suggestions aren't built (Part C), so it shows "Suggestions aren't
-//      open yet, so “zzzzqqqq” can't be sent." and stays on the Finder.
+//  3c. Signed in, it is a button; it opens the Suggest a campground dialog with the name filled in
+//      ("zzzzqqqq") and stays on the Finder (Task 24; suggest-check.mjs judges the dialog itself).
 //   4. A retired campground (one with no live twin of the same name) is never listed.
 //   5. Picking Amidon from Minneapolis: Miles stays where it was (250), the list's first card is
 //      Amidon, the map is centred on it, the dropdown closes and nothing says it's hidden.
@@ -192,7 +192,10 @@ const STATE = () => {
     firstCard: document.querySelector('.campground-card')?.getAttribute('data-id') ?? null,
     cards: [...document.querySelectorAll('.campground-card')].map((c) => c.getAttribute('data-id')),
     hidden: [...document.querySelectorAll('.pick-hidden')].map((e) => e.textContent.replace(/\s+/g, ' ').trim()).find((t) => t.includes('is hidden by your filters')) ?? null,
-    note: [...document.querySelectorAll('.pick-hidden p')].map((e) => e.textContent.replace(/\s+/g, ' ').trim()).find((t) => t.includes('Suggestions aren')) ?? null,
+    dialog: (() => {
+      const d = document.querySelector('dialog[open]');
+      return d ? { title: d.querySelector('h2')?.textContent.trim() ?? null, name: d.querySelector('input[name="suggestName"]')?.value ?? null } : null;
+    })(),
     suggest: (() => {
       const e = document.querySelector('.name-suggest a, .name-suggest button');
       return e ? { tag: e.tagName, text: e.textContent.replace(/\s+/g, ' ').trim(), href: e.getAttribute('href'), around: e.parentElement.textContent.replace(/\s+/g, ' ').trim() } : null;
@@ -320,13 +323,14 @@ try {
   r['3b'] = { atLogin, back: await state(p3b) };
   await ctx3b.close();
 
-  // Case 3c: signed in, it is a button and says suggestions aren't open yet.
+  // Case 3c: signed in, it is a button and opens the dialog.
   const camper = await signIn(CAMPER);
   const ctx3c = await newContext(browser, WIDE, camper);
   const p3c = await openFinder(ctx3c, 'suggest-in');
   await typeAndWait(p3c, 'zzzzqqqq');
   const beforeClick = await state(p3c);
   await p3c.locator('.name-suggest button').click();
+  await p3c.waitForSelector('dialog[open]', { timeout: 10000 }).catch(() => {});
   await p3c.waitForTimeout(400);
   r['3c'] = { beforeClick, after: await state(p3c) };
   await ctx3c.close();
@@ -448,7 +452,7 @@ judge(2, 'a typo still finds it', r[2].options.some((o) => o.id === AMIDON.id) ?
   const { beforeClick, after } = r['3c'];
   const bad = [];
   if (beforeClick.suggest?.tag !== 'BUTTON') bad.push(`signed in, the Suggest control is ${JSON.stringify(beforeClick.suggest)}, want a button`);
-  if (after.note !== "Suggestions aren't open yet, so “zzzzqqqq” can't be sent.") bad.push(`after pressing it the page says ${JSON.stringify(after.note)}`);
+  if (after.dialog?.title !== 'Suggest a campground' || after.dialog?.name !== 'zzzzqqqq') bad.push(`after pressing it the dialog is ${JSON.stringify(after.dialog)}`);
   if (after.where !== '/') bad.push(`pressing it left the Finder for ${after.where}`);
   judge('3c', 'Suggest it, signed in', bad);
 }

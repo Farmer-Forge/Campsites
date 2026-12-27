@@ -254,3 +254,12 @@ Nothing else changes. The search title "Campground Finder: …" (the SEO launch 
 ## Change #9: a page opens at its top (2026-12-15)
 
 Pages scroll inside `.app-main`, not the window, and `.app-main` stays when the page changes. So a page used to open as far down as the last one was scrolled: on a phone, a state picked low in a list of states opened past its heading. Now, when the path changes, `.app-main` goes back to the top. An address with a `#section` is left to the page itself (Help). Changing only the query or the `#section` moves nothing, and going Back opens at the top too. Task 21; design `2026-12-15-browse-by-state-design.md` §5.
+
+## Change #10: Suggestions (2026-12-27)
+
+- **A new page, `/moderation`** (title "Moderation"), for Moderators only. `moderatorGuard` asks the database (`is_moderator()`): signed out goes to `/login` and back, anyone else to the Finder. `vercel.json` serves it like the other signed-in pages.
+- **The header** gets a "Moderation" pill for moderators and admins. An admin has the most pills, and one more would wrap the header between 640px and 1210px, so there the admin's pill is hidden. The Admin page always has a "Review suggestions" button.
+- **The Finder** takes `?campground=<id>` ("See it in the finder" on an added Suggestion): it starts at that campground, as if it were picked by name, and drops the parameter from the address.
+- **The name search** offers "Suggest it" under its results too ("Not listed? Suggest it →"), not only when nothing matches: the search forgives typos, so most missing names still list something similar.
+
+Task 24; design `2026-12-13-mdc-name-search-suggestions-design.md`, Part C.

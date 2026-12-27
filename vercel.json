@@ -4,7 +4,7 @@
   "routes": [
     { "handle": "filesystem" },
     {
-      "src": "/(favorites|trips|trips/[^/]+|account|admin|login|signup|forgot-password|reset-password)/?",
+      "src": "/(favorites|trips|trips/[^/]+|account|admin|moderation|login|signup|forgot-password|reset-password)/?",
       "dest": "/index.csr.html"
     },
     { "src": "/.*", "dest": "/index.csr.html", "status": 404 }
