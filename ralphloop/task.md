@@ -315,7 +315,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   # expect: "exit 0" (a lone "Inlining of fonts failed" is a network blip: run it again)
   ```
 
-- [ ] **Step 3: Shared pieces: form and dialog styles, and the pin map.**
+- [x] **Step 3: Shared pieces: form and dialog styles, and the pin map.**
 
   In `src/styles.scss`:
 

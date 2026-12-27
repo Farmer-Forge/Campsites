@@ -59,12 +59,15 @@ The Forge Outdoors header (spec 2, change #6; the Help "?" is `.nav-pill.nav-hel
 | Message box | `rt-message` | `--error` variant |
 | Inline panel | `rt-dashed-panel` | manual location, trip planner |
 | Menu | `rt-menu` (+ `rt-menu-row`, `rt-menu-item`, `rt-menu-save`) | a small panel under its button (the Finder's Saved filters, spec 3 change #15): list-card shape (2px border, 14px radius, 3px hard shadow), cream; items are full-width text buttons or links (10px radius, the shared hover); `position: relative` on the button's wrapper |
+| Form | `rt-form` + `rt-field` (+ `rt-field-row`) | a column of labelled inputs: each `rt-field` is a `<label>` with an `rt-label` over an `rt-input` (`textarea.rt-input` too); `rt-field-row` puts fields side by side and wraps (Suggest a campground, Moderation) |
+| Small help line | `rt-help` | 14px, no margin |
+| Dialog | `rt-dialog` + `rt-dialog-actions` | on a native `<dialog>` opened with `showModal()`: page-card shape, at most 560px wide, scrolls inside itself; the actions sit right-aligned at the end, always in view (Suggest a campground) |
 | Tag | `rt-tag` | `--teal` (agency), `--outline` (park code) |
 | Scrolling page | `rt-content` | Trips, Account, Admin, 404 |
 | Map-and-list page | `rt-map-layout` + `rt-map-frame` + `rt-side` (+ `rt-scroll-list`) | Finder, Favorites, Trip detail. Under 900px the map stacks above the list. Add `rt-map-layout--max` (bound to `MapSizeService.maximized()`) to hide the list and give the map the room (spec 3, change #13). |
 | Admin table | `rt-table-card` + `rt-table` (+ `rt-row-actions`) | |
 
-**PrimeNG:** only `p-multiselect` (the Finder filters), `p-select` (the admin role) and `p-autocomplete` (the admin campground search). They're restyled globally in `styles.scss`; don't restyle them per page.
+**PrimeNG:** only `p-multiselect` (the Finder filters), `p-select` (the admin role, Moderation's filter and agency) and `p-autocomplete` (the admin campground search). They're restyled globally in `styles.scss`; don't restyle them per page.
 
 **Leaflet:** the map's own look (tiles, default markers, clusters, popups) never changes. The app's only marker classes are `.trip-stop-marker`, `.current-location-marker` and `.view-details-button` (popup buttons). Its one control is `.map-size-toggle`, the maximize / reduce switch: an `<a role="button">` in a `.leaflet-bar`, so Leaflet's own control styles give it the look of the zoom buttons (spec 3, change #13).
 
@@ -77,6 +80,7 @@ They live in `src/app/shared/ui/` (spec 3, **Shared pieces**):
 | `app-campground-table` | Any list of campgrounds (Finder, Favorites). Virtual-scrolled. |
 | `app-campground-map` | Any map of campgrounds (Finder, Favorites, Trip detail) |
 | `app-campground-detail-panel` | A campground's description, Reserve and Directions |
+| `app-pin-map` | A small map with one pin to place, and numbered places (Suggest a campground, Moderation) |
 | `app-favorite-toggle` | The heart |
 | `app-state-links` | The links to the 51 state pages, in a grid (home page, `/campgrounds`; Task 21) |
 | `app-add-to-trip` | The inline add-to-trip panel |

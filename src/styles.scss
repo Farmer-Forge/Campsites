@@ -315,6 +315,10 @@ a:hover {
   padding: 7px 12px;
 }
 
+textarea.rt-input {
+  resize: vertical;
+}
+
 select.rt-input {
   font-size: 14px;
   font-weight: 600;
@@ -355,6 +359,77 @@ select.rt-input {
   border: 2px dashed var(--rt-ink);
   border-radius: 14px;
   background: var(--rt-cream);
+}
+
+/* ---------- Forms and dialogs (Suggest a campground, Moderation) ---------- */
+
+.rt-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* A label with its input under it. */
+.rt-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* Fields side by side; they wrap when there's no room. */
+.rt-field-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  .rt-field {
+    flex: 1 1 140px;
+  }
+}
+
+.rt-help {
+  margin: 0;
+  font-size: 14px;
+}
+
+/* On a native <dialog>, opened with showModal(). */
+.rt-dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  box-sizing: border-box;
+  padding: 20px 24px;
+  border: 3px solid var(--rt-ink);
+  border-radius: 16px;
+  background: var(--rt-card);
+  color: var(--rt-ink);
+  box-shadow: 5px 5px 0 var(--rt-ink);
+  overflow-y: auto;
+
+  &::backdrop {
+    background: color-mix(in srgb, var(--rt-ink) 60%, transparent);
+  }
+
+  > .rt-heading {
+    margin-bottom: 12px;
+  }
+
+  /* On a short screen the form scrolls under its buttons (20px is the dialog's own padding). */
+  .rt-dialog-actions {
+    position: sticky;
+    bottom: -20px;
+    z-index: 1;
+    margin-bottom: -20px;
+    padding: 8px 0 20px;
+    background: var(--rt-card);
+  }
+}
+
+.rt-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 .rt-tag {
