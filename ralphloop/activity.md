@@ -20,3 +20,6 @@ Step 6: created the moderation feature (review-panel and moderation components, 
 
 ## Task 24, call 7
 Step 7: added the "suggest" section to the Help page (contents list entry in help.component.ts, section in the html before favorites). `ng lint`, production,local build and app-check.sh pass.
+
+## Task 24, call 8
+Step 8: lint, production,local build, and all ten browser checks (suggest 12, name-search 14, seo 31, help 7, header 7, saved 7, state 8, map 6, scroll 5) pass. The diff against main is 30 files, the tree is clean, no hard-coded colors, and app-check.sh ends with CONSOLE CHECK PASSED.
