@@ -1,4 +1,5 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { photoStore, removeAccountPhotos } from "../_shared/account-photos.ts";
 
 // This function is invoked from the browser via supabase-js's
 // functions.invoke('delete-account'), which sends an Authorization header --
@@ -40,6 +41,35 @@ Deno.serve(async (req) => {
   }
 
   const adminClient = createClient(supabaseUrl, serviceRoleKey);
+  // The database refuses to delete the last active admin (users_guard_last_admin).
+  // Ask first: by then the photos would be gone, and the account would stay.
+  const { data: admins, error: adminsError } = await adminClient
+    .from("users").select("id").eq("role", "admin").eq("suspended", false).limit(2);
+  if (adminsError) {
+    console.error("delete-account: looking for other admins failed:", adminsError);
+    return new Response(JSON.stringify({ error: "The account could not be checked, so it was not deleted." }), {
+      status: 500,
+      headers: corsHeaders,
+    });
+  }
+  if (admins.length === 1 && admins[0].id === user.id) {
+    return new Response(JSON.stringify({ error: "The last admin's account can't be deleted." }), {
+      status: 409,
+      headers: corsHeaders,
+    });
+  }
+
+  // The person's Gear photos first: if any can't be removed, the account stays,
+  // and trying again finishes the job.
+  try {
+    await removeAccountPhotos(photoStore(adminClient), user.id);
+  } catch (err) {
+    console.error("delete-account: removing photos failed:", err);
+    return new Response(JSON.stringify({ error: "The account's photos could not be removed, so it was not deleted." }), {
+      status: 500,
+      headers: corsHeaders,
+    });
+  }
   const { error } = await adminClient.auth.admin.deleteUser(user.id);
   if (error) {
     console.error("delete-account failed:", error);
