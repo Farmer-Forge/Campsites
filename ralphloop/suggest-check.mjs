@@ -33,7 +33,7 @@
 //   node ralphloop/suggest-check.mjs dist/campsite-finder/browser
 //
 // Needs the worker image (Playwright, psql), the local stack (SUPABASE_URL, SUPABASE_ANON_KEY,
-// DATABASE_URL) and the dev seed. Map tiles are stubbed. It writes only rows whose name starts "Zzcheck",
+// DATABASE_URL) and the dev seed. Map tiles are stubbed. It writes only rows with its own four "Zzcheck…" names,
 // and removes them before it starts and when it ends; it suspends the dev moderator for one case and
 // puts them back. It refuses a DATABASE_URL that isn't on this machine.
 // Written by Lisa, 2026-12-27.
@@ -76,6 +76,8 @@ const SEEDED = '5a3b1e00-0000-4000-8000-000000000001';
 const REJECTED = '5a3b1e00-0000-4000-8000-000000000002';
 const NEW = 'Zzcheck Hollow Camp';
 const FIXED = 'Zzcheck Hollow Campground';
+const PRIVATE = 'Zzcheck Private Camp';
+const STALE = 'Zzcheck Stale Camp';
 const NOTES = 'Six sites <b>by the creek</b>.';
 const NOTE = 'Zzcheck: that one is private.';
 
@@ -96,9 +98,11 @@ const HOOK = () => {
 };
 
 const sql = (q) => execFileSync('psql', [DB, '-XAtq', '-v', 'ON_ERROR_STOP=1', '-c', q], { encoding: 'utf8' }).trim();
+// Only the names this check writes, so a leftover from a stopped run goes and nobody else's row does.
+const OURS = [NEW, FIXED, PRIVATE, STALE].map((n) => `'${n}'`).join(', ');
 const cleanUp = () =>
-  sql(`delete from public.campground_suggestions where name like 'Zzcheck%';
-       delete from public.campgrounds where id like 'user:%' and name like 'Zzcheck%';
+  sql(`delete from public.campground_suggestions where name in (${OURS});
+       delete from public.campgrounds where id like 'user:%' and name in (${OURS});
        update public.users set suspended = false where id = (select id from auth.users where email = '${MOD.email}');`);
 const addPending = (name, lat, lng) =>
   sql(`insert into public.campground_suggestions (user_id, name, location, notes)
@@ -363,8 +367,8 @@ try {
 
   // Cases 5 to 8, as the moderator.
   const newId = sql(`select id from public.campground_suggestions where name = '${NEW}'`);
-  const rejectId = addPending('Zzcheck Private Camp', 38.7, -92.4);
-  const staleId = addPending('Zzcheck Stale Camp', 38.8, -92.5);
+  const rejectId = addPending(PRIVATE, 38.7, -92.4);
+  const staleId = addPending(STALE, 38.8, -92.5);
   const modCtx = await newContext(mod);
   const desk = await open(modCtx, '/moderation', 'moderation');
   {
@@ -453,7 +457,7 @@ try {
     const items = await account.locator('app-my-suggestions li').allInnerTexts();
     const item = (name) => (items.find((t) => t.includes(name)) ?? '').replace(/\s+/g, ' ');
     if (!/ Added /.test(item(NEW))) bad.push(`the approved one reads ${JSON.stringify(item(NEW))}`);
-    if (!/ Not added /.test(item('Zzcheck Private Camp')) || !item('Zzcheck Private Camp').includes(`Moderator's note: ${NOTE}`)) bad.push(`the rejected one reads ${JSON.stringify(item('Zzcheck Private Camp'))}`);
+    if (!/ Not added /.test(item(PRIVATE)) || !item(PRIVATE).includes(`Moderator's note: ${NOTE}`)) bad.push(`the rejected one reads ${JSON.stringify(item(PRIVATE))}`);
     if (!/ Pending /.test(item('Amidon Conservation Area'))) bad.push(`the pending one reads ${JSON.stringify(item('Amidon Conservation Area'))}`);
     await account.locator('app-my-suggestions a').first().click();
     await finderReady(account);
