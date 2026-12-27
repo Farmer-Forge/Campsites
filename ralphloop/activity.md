@@ -11,3 +11,6 @@ Step 3: added the rt-form/rt-field/rt-help/rt-dialog styles and textarea rule to
 
 ## Task 24, call 4
 Step 4: created the suggest dialog (ts + html); added suggestPick to the map popup; name search got the shared "Suggest it" template, scrolling list and activate(); Finder opens the dialog (suggesting signal, suggestHere, ?campground via startAt). The plan's finder.component.html edit 1 left a dangling `</div>` if applied literally, so I replaced the whole suggestNote block with `}` + `@if (suggesting())` + `@defer` dialog. `ng lint`, production,local build and app-check.sh all pass.
+
+## Task 24, call 5
+Step 5: created my-suggestions.component.ts; wired it into the Account page; the detail panel and state page now treat `user:` campgrounds as plain-text description and "Visit website". `ng lint`, production,local build and app-check.sh pass.

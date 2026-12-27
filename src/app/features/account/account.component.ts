@@ -2,10 +2,11 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { UserService } from '../../core/services/user.service';
+import { MySuggestionsComponent } from './my-suggestions.component';
 
 @Component({
   selector: 'app-account',
-  imports: [FormsModule],
+  imports: [FormsModule, MySuggestionsComponent],
   templateUrl: './account.component.html',
   styles: `
     .rt-content {

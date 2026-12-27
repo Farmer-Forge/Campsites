@@ -5,7 +5,11 @@ import { Campground, hasLocation } from '../../../core/models/campground.model';
   selector: 'app-campground-detail-panel',
   template: `
     <div class="campground-detail-panel">
-      <div class="description" [innerHTML]="campground().description"></div>
+      @if (userAdded()) {
+        <div class="description description--text">{{ campground().description }}</div>
+      } @else {
+        <div class="description" [innerHTML]="campground().description"></div>
+      }
       <div class="links">
         @if (campground().reservationUrl) {
           <a
@@ -13,7 +17,7 @@ import { Campground, hasLocation } from '../../../core/models/campground.model';
             [href]="campground().reservationUrl"
             target="_blank"
             rel="noopener"
-            >{{ campground().agency === 'STATE' ? 'Visit website' : 'Reserve on recreation.gov' }}</a
+            >{{ campground().agency === 'STATE' || userAdded() ? 'Visit website' : 'Reserve on recreation.gov' }}</a
           >
         }
         @if (showDirections()) {
@@ -37,6 +41,10 @@ import { Campground, hasLocation } from '../../../core/models/campground.model';
       overflow-wrap: anywhere;
     }
 
+    .description--text {
+      white-space: pre-line;
+    }
+
     .description :first-child {
       margin-top: 0;
     }
@@ -54,6 +62,9 @@ import { Campground, hasLocation } from '../../../core/models/campground.model';
 })
 export class CampgroundDetailPanelComponent {
   campground = input.required<Campground>();
+
+  /** A User-added campground (Source `user`): its description is plain text and its link is the place's own site. */
+  userAdded = computed(() => this.campground().id.startsWith('user:'));
 
   showDirections = computed(() => hasLocation(this.campground()));
 

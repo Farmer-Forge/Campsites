@@ -57,7 +57,7 @@
             <span class="links">
               @if (c.reservationUrl) {
                 <a [href]="c.reservationUrl" target="_blank" rel="noopener">{{
-                  c.agency === 'STATE' ? 'Visit website' : 'Reserve on recreation.gov'
+                  c.agency === 'STATE' || c.id.startsWith('user:') ? 'Visit website' : 'Reserve on recreation.gov'
                 }}</a>
               }
               @if (directions(c); as href) {

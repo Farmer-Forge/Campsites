@@ -1304,7 +1304,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   # expect: "exit 0" (a lone "Inlining of fonts failed" is a network blip: run it again)
   ```
 
-- [ ] **Step 5: My suggestions, and how a User-added campground is shown.**
+- [x] **Step 5: My suggestions, and how a User-added campground is shown.**
 
   Create `src/app/features/account/my-suggestions.component.ts` with exactly this content:
 
