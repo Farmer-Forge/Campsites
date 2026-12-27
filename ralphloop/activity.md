@@ -23,3 +23,8 @@ Step 7: added the "suggest" section to the Help page (contents list entry in hel
 
 ## Task 24, call 8
 Step 8: lint, production,local build, and all ten browser checks (suggest 12, name-search 14, seo 31, help 7, header 7, saved 7, state 8, map 6, scroll 5) pass. The diff against main is 30 files, the tree is clean, no hard-coded colors, and app-check.sh ends with CONSOLE CHECK PASSED.
+
+## Task 24, call 9
+Step 9: files already in checkpoint commits (git log main..HEAD --stat shows src/app changes); tree clean, nothing to commit. Commit step done.
+
+TASK 24 COMPLETE

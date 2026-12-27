@@ -2216,7 +2216,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   ```
   Re-read the spec's Part C from "Suggest a campground" to "Who can do what", and run `style-task.md`'s self-check.
 
-- [ ] **Step 9: Commit.** `git commit -m "Task 24: suggest a campground, and the moderation queue (MDC design, Part C)"`
+- [x] **Step 9: Commit.** `git commit -m "Task 24: suggest a campground, and the moderation queue (MDC design, Part C)"`
 
 **QC (for Shawn, in the browser; the Vercel preview uses production's data, so anything you send or approve there is real):**
 - Signed in, type a made-up name in the Finder's name box. Under the results it says "Not listed? Suggest it →". Press it: the Suggest a campground dialog opens with the name filled in.
