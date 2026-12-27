@@ -17,3 +17,6 @@ Step 5: created my-suggestions.component.ts; wired it into the Account page; the
 
 ## Task 24, call 6
 Step 6: created the moderation feature (review-panel and moderation components, ts + html); added the `moderation` route with moderatorGuard, the header pill (hidden for admins between 640px and 1210px), the nav-if-room media rule, and the admin "Review suggestions" link. `ng lint`, production,local build and app-check.sh pass.
+
+## Task 24, call 7
+Step 7: added the "suggest" section to the Help page (contents list entry in help.component.ts, section in the html before favorites). `ng lint`, production,local build and app-check.sh pass.

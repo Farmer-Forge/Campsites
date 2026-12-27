@@ -7,6 +7,7 @@ const SECTIONS = [
   { id: 'states', title: 'See every campground in a state' },
   { id: 'saved', title: 'Save my filters and use them again' },
   { id: 'map', title: 'Use the map and the list' },
+  { id: 'suggest', title: "Can't find a campground?" },
   { id: 'favorites', title: 'Keep favorites' },
   { id: 'trips', title: 'Plan a trip' },
   { id: 'account', title: 'My account' },
