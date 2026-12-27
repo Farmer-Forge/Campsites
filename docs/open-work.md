@@ -2,7 +2,7 @@
 
 Last updated 2026-12-19 by Lisa. **Start here** when picking Campsites back up. Shawn's shared list across projects is Tongs' `TODO.md`. This file is Campsites' own copy, with more detail.
 
-**Order (Shawn, 2026-12-12):** the Ralph loop matrix upgrade comes first, across the loops. **Done (Shawn, 2026-12-13).** The MDC design's Part A is live (Task 20, 2026-12-15), and so are Browse by state (Task 21, 2026-12-17) and the small update (Task 22, 2026-12-19: the Forge Outdoors delete wording, the state-page label spaces, and MILES FROM ME starting at 250). Next: name search (Part B), then Suggestions (Part C). **Part C may change** after Shawn sees Part B (Shawn, 2026-12-18: "I might change my mind on this one once I see it"), so plan it only once Part B is live. Shawn's own launch checks (section 1) can happen any time. **Dropped:** federal agencies in a dropdown (Shawn, 2026-12-19: "lets not put the agency in a drop down"); the AGENCY chips stay.
+**Order (Shawn, 2026-12-12):** the Ralph loop matrix upgrade comes first, across the loops. **Done (Shawn, 2026-12-13).** The MDC design's Part A is live (Task 20, 2026-12-15), and so are Browse by state (Task 21, 2026-12-17) and the small update (Task 22, 2026-12-19: the Forge Outdoors delete wording, the state-page label spaces, and MILES FROM ME starting at 250). Name search (Part B) is live (Task 23, 2026-12-25). Next: Suggestions (Part C; Shawn, 2026-12-26), its database PR first, then its UI task. Shawn's own launch checks (section 1) can happen any time. **Dropped:** federal agencies in a dropdown (Shawn, 2026-12-19: "lets not put the agency in a drop down"); the AGENCY chips stay.
 
 Each code change still goes spec → plan → `doloop.sh`, and every merge to `main` deploys to production, so each one needs Shawn's review of the preview and his go (see `CLAUDE.md` and `~/CLAUDE.md` on Lisa).
 
@@ -40,7 +40,7 @@ From the SEO spec's §5.7 and §8 ("Done when"):
 - [ ] **RIDB and NPS data are stale.** Last synced 2026-10-11 (RIDB) and 2026-08-16 (NPS), and neither sync is scheduled. The weekly OpenStreetMap sync (state parks) is on.
 - [ ] **The state pages are a snapshot from the last deploy.** New data shows only after a rebuild (any merge to `main`, or a redeploy in Vercel). The spec deferred weekly rebuilds on purpose (§2 non-goals) "until the park pages ship". Pair a scheduled rebuild (for example a Vercel deploy hook on a cron) with the item above. Needs a spec.
 - [ ] **`ridb-sync` skips Bureau of Reclamation campgrounds** (no `BOR` in its agency map; found 2026-11-26). Its own small spec.
-- [ ] **Fort Ebey State Park's coordinate** (pin in TX, park in WA): fixed in code (Shawn's OK, 2026-12-24; spec 1, **Fixes** #15). Left: Shawn's go to merge, push `20261225043000_fort_ebey_location.sql`, and deploy `nps-sync`.
+- [x] **Fort Ebey State Park's coordinate** (pin in TX, park in WA): live 2026-12-25 (PR #87; spec 1, **Fixes** #15).
 - [ ] **9 Minnesota State campgrounds have no state** (`no_boundary`: their points fall outside the boundaries).
 - [ ] **`nps-sync` 200 check:** retry once NPS's API stops returning 503.
 
