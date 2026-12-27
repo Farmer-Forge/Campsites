@@ -98,7 +98,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
 - **An empty description means none.** `approve_campground_suggestion` reads a null description as "use the notes", so the panel starts with the notes in the box and always sends the box's text.
 - **`user:` ids decide how a campground is shown** (plain-text description, "Visit website"), the same way `mdc:` ids already decide the Directions link.
 
-- [ ] **Step 1: Precondition: the stack has Suggestions and the dev seed's rows.**
+- [x] **Step 1: Precondition: the stack has Suggestions and the dev seed's rows.**
   ```bash
   psql "$DATABASE_URL" -Atc "select to_regprocedure('public.moderation_queue(text)')"
   # expect: moderation_queue(text)
