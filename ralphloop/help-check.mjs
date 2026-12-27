@@ -6,10 +6,11 @@
 //      ways, and clicking it opens the Help page; as the admin the header stays one row (at most
 //      100px) at 1250px and 1290px, just above the section label's 1240px breakpoint (the label goes
 //      in Task 19).
-//   2. The Help page: tab title "How to Use Campsites · Forge Outdoors" (Task 16), an h1 "Help", the ten
-//      sections (find, filters, states (Task 21), saved, map, favorites, trips, account, no-longer-listed, contact),
+//   2. The Help page: tab title "How to Use Campsites · Forge Outdoors" (Task 16), an h1 "Help", the eleven
+//      sections (find, filters, states (Task 21), saved, map, suggest (Task 24), favorites, trips, account, no-longer-listed,
+//      contact),
 //      in that order, each with a numbered list of steps and a "Back to top" link; "Jump to a
-//      question" lists exactly those ten, in order, each linking to /help#<id>.
+//      question" lists exactly those eleven, in order, each linking to /help#<id>.
 //   3. Jumping: the middle and the last jump links each bring their heading into view and give
 //      it focus; "Back to top" brings the h1 back into view and focuses it; opening /help#saved
 //      or /help#states directly shows that section.
@@ -56,7 +57,7 @@ const WIDE = { width: 1280, height: 800 };
 const PHONE = { width: 390, height: 844 };
 const SETTLE_MS = 700;
 const KEY = `sb-${new URL(API).hostname.split('.')[0]}-auth-token`;
-const SECTIONS = ['find', 'filters', 'states', 'saved', 'map', 'favorites', 'trips', 'account', 'no-longer-listed', 'contact'];
+const SECTIONS = ['find', 'filters', 'states', 'saved', 'map', 'suggest', 'favorites', 'trips', 'account', 'no-longer-listed', 'contact'];
 const TITLE = 'How to Use Campsites · Forge Outdoors';
 const NOT_LABELS = new Set(['Allow', 'heart', '+']);
 // The build quotes strings with ", ' or ` (template literals), so all three count.

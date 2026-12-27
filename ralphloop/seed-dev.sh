@@ -7,8 +7,9 @@
 # 0024 triggers as they're seeded. Then runs ralphloop/seed-dev.sql (the dev admin) and then, if they exist,
 # ralphloop/seed-app.sql (the campground reference data), ralphloop/seed-sample.sql
 # (fake users and their favorites and trips, for reviewers) and ralphloop/seed-osm.sql
-# (made-up State campgrounds, listed at its top) and ralphloop/seed-mdc.sql (one real
-# MDC conservation area, Amidon), through the worker
+# (made-up State campgrounds, listed at its top), ralphloop/seed-mdc.sql (one real
+# MDC conservation area, Amidon) and ralphloop/seed-suggestions.sql (a dev moderator and
+# two sample Suggestions), through the worker
 # image's psql, since ralph's host has no psql of its own. The dev login it
 # guarantees is admin@campsites.test / campsites-admin.
 #
@@ -54,6 +55,7 @@ ARGS=(-v ON_ERROR_STOP=1 -f ralphloop/seed-dev.sql)
 [ -f ralphloop/seed-sample.sql ] && ARGS+=(-f ralphloop/seed-sample.sql)
 [ -f ralphloop/seed-osm.sql ] && ARGS+=(-f ralphloop/seed-osm.sql)
 [ -f ralphloop/seed-mdc.sql ] && ARGS+=(-f ralphloop/seed-mdc.sql)
+[ -f ralphloop/seed-suggestions.sql ] && ARGS+=(-f ralphloop/seed-suggestions.sql)
 
 run_psql "${ARGS[@]}"
 

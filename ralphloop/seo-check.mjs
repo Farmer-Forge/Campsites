@@ -17,7 +17,7 @@
 //      description/image, no robots tag, and their h1 ("About Us", "Help"); / carries its title,
 //      description and canonical.
 //   2. Served like Vercel: /about and /help are prerendered (200, their h1 in the raw HTML);
-//      /favorites, /trips/1, /account, /admin, /login, /signup, /forgot-password and
+//      /favorites, /trips/1, /account, /admin, /moderation, /login, /signup, /forgot-password and
 //      /reset-password get the client shell (200, an empty <app-root>); /no-such-page gets the
 //      client shell with a 404.
 //   3. Tags in the browser: /about boots to exactly one header and one h1 (the prerendered page
@@ -179,7 +179,7 @@ const DELETE_CONFIRM = "Delete your Forge Outdoors account? It will be deleted f
 const HELP_DELETE = "It's your Forge Outdoors account, so deleting it deletes it for Campsites and every other Forge Outdoors app. This can't be undone.";
 const HELP_MILES = 'It starts at 250 miles; choose All to see every campground, however far. Picking states or parks switches it to All.';
 const STATES_INTRO = 'Pick a state to see every public campground in it, on a map and in a list.';
-const CLIENT_ONLY = ['/favorites', '/trips/1', '/account', '/admin', '/login', '/signup', '/forgot-password', '/reset-password'];
+const CLIENT_ONLY = ['/favorites', '/trips/1', '/account', '/admin', '/moderation', '/login', '/signup', '/forgot-password', '/reset-password'];
 const INTRO_H1 = 'Every public campground near you, on one map.';
 const INTRO = [
   'Campsites shows 7,000+ campgrounds run by the National Park Service, the Forest Service, the Bureau of Land Management, the Army Corps of Engineers and all 50 state park systems. Allow location and the closest ones come up first, with the miles to each.',

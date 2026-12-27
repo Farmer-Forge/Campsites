@@ -11,7 +11,7 @@ A place to camp, from one Source, at one Location.
 _Avoid_: site, campsite (a campsite is a pitch inside a Campground), facility
 
 **Source**:
-The public feed a Campground comes from (NPS, RIDB, OSM or MDC).
+The public feed a Campground comes from (NPS, RIDB, OSM or MDC), or `user` for a User-added campground.
 _Avoid_: provider, origin, agency (an agency is who manages the land)
 
 **State-run campground**:
@@ -22,6 +22,10 @@ _Avoid_: state campground (ambiguous with a Campground's State), state park (not
 A Campground its Source no longer lists, or that turned out to be a duplicate or not state-run. Hidden from search, kept in favorites and trips. Only OSM and MDC campgrounds are retired, and none is ever deleted.
 _Avoid_: deleted, removed, inactive, closed (a retired campground may still be open; OSM just no longer lists it)
 
+**User-added campground**:
+A Campground created by approving a Suggestion (Source `user`). It wins over a later OSM or MDC copy of the same place, and it isn't retired.
+_Avoid_: community campground, custom campground, manual campground
+
 **Conservation area**:
 A tract of land the Missouri Department of Conservation (MDC) owns and manages for the public. One Conservation area with camping is one Campground.
 _Avoid_: CA (in prose), MDC area, wildlife area
@@ -29,6 +33,14 @@ _Avoid_: CA (in prose), MDC area, wildlife area
 **Camping point**:
 One place MDC marks for camping inside a Conservation area. A Conservation area has one or more; they're not Campgrounds.
 _Avoid_: campsite, camping site, spot
+
+**Suggestion**:
+A signed-in user's request to add a Campground Campsites doesn't have. It's pending until a Moderator approves or rejects it. People see "Pending", "Added" and "Not added".
+_Avoid_: add request, submission, ticket, report
+
+**Moderator**:
+A user whose role is `moderator` or `admin` and who isn't suspended.
+_Avoid_: reviewer, approver
 
 **Saved filter**:
 A named set of Finder filters (agencies, Where, Park, Miles) a user keeps on their account and applies in one click. It holds no location: "near me" is wherever you are.
