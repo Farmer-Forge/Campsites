@@ -40,7 +40,7 @@ mkdir -p src/environments && printf "export const environment = {\n  production:
   | `pat@campsites.test` | `campsites-pat` | camper with favorites and a trip |
   | `sam@campsites.test` | `campsites-sam` | suspended |
   | `moderator@campsites.test` | `campsites-moderator` | a moderator who isn't an admin (Task 24) |
-- Reach the database only with `psql "$DATABASE_URL"`, for reads.
+- Reach the database only with `psql "$DATABASE_URL"`, for reads. One exception: `ralphloop/suggest-check.mjs` (Task 24) writes to the local database by itself: rows named "Zzcheck…", which it removes, and the dev moderator's suspended flag, which it puts back. Run it as given; never write rows yourself.
 
 **Styles**
 - **Copy each "verbatim" style block exactly as given.** That's how V1.1 matches V1's look.
@@ -106,7 +106,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   # expect: two lines, "pending" then "rejected"
   psql "$DATABASE_URL" -Atc "select u.role from public.users u join auth.users a on a.id = u.id where a.email = 'moderator@campsites.test' and not u.suspended"
   # expect: moderator
-  grep -c 'admin|moderation|login' vercel.json
+  grep -cF 'admin|moderation|login' vercel.json
   # expect: 1
   ```
   If any of them prints something else, the stack predates `20261226231100` or the seed: write a `BLOCKED:` line (rule 6). The gate resets and reseeds; never write SQL.
@@ -323,6 +323,9 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
 
      ```scss
      select.rt-input {
+       font-size: 14px;
+       font-weight: 600;
+     }
      ```
 
      with:
@@ -333,11 +336,21 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
      }
 
      select.rt-input {
+       font-size: 14px;
+       font-weight: 600;
+     }
      ```
 
   2. Replace:
 
      ```scss
+     .rt-dashed-panel {
+       display: flex;
+       flex-direction: column;
+       gap: 10px;
+       padding: 14px;
+       border: 2px dashed var(--rt-ink);
+       border-radius: 14px;
        background: var(--rt-cream);
      }
      ```
@@ -345,6 +358,13 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
      with:
 
      ```scss
+     .rt-dashed-panel {
+       display: flex;
+       flex-direction: column;
+       gap: 10px;
+       padding: 14px;
+       border: 2px dashed var(--rt-ink);
+       border-radius: 14px;
        background: var(--rt-cream);
      }
 
@@ -859,19 +879,37 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   3. Replace:
 
      ```ts
+         if (event.key === 'Escape') {
+           this.close();
+         } else if (event.key === 'ArrowDown' && count > 0) {
+           event.preventDefault();
+           this.open.set(true);
            this.active.set((this.active() + 1) % count);
          } else if (event.key === 'ArrowUp' && count > 0) {
            event.preventDefault();
            this.active.set((this.active() - 1 + count) % count);
+         } else if (event.key === 'Enter' && this.open() && this.active() >= 0) {
+           event.preventDefault();
+           this.pick(this.matches()[this.active()]);
+         }
      ```
 
      with:
 
      ```ts
+         if (event.key === 'Escape') {
+           this.close();
+         } else if (event.key === 'ArrowDown' && count > 0) {
+           event.preventDefault();
+           this.open.set(true);
            this.activate((this.active() + 1) % count);
          } else if (event.key === 'ArrowUp' && count > 0) {
            event.preventDefault();
            this.activate((this.active() - 1 + count) % count);
+         } else if (event.key === 'Enter' && this.open() && this.active() >= 0) {
+           event.preventDefault();
+           this.pick(this.matches()[this.active()]);
+         }
      ```
 
   4. Replace:
@@ -1008,12 +1046,23 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   1. Replace:
 
      ```scss
+     .name-menu {
+       left: 0;
+       right: auto;
+       width: 100%;
+       min-width: 0;
        max-width: none;
+     }
      ```
 
      with:
 
      ```scss
+     .name-menu {
+       left: 0;
+       right: auto;
+       width: 100%;
+       min-width: 0;
        max-width: none;
      }
 
@@ -1024,12 +1073,17 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
        gap: 2px;
        max-height: 45vh;
        overflow-y: auto;
+     }
      ```
 
   2. Replace:
 
      ```scss
      .name-empty p {
+       margin: 0;
+       padding: 8px 10px;
+       font-size: 15px;
+     }
      ```
 
      with:
@@ -1037,6 +1091,10 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
      ```scss
      .name-empty p,
      .name-suggest {
+       margin: 0;
+       padding: 8px 10px;
+       font-size: 15px;
+     }
      ```
 
   In `src/app/features/finder/finder.component.ts`:
@@ -1101,6 +1159,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
          const stateParam = this.route.snapshot.queryParamMap.get('state');
          if (stateParam !== null) {
            void this.router.navigate([], { queryParams: { state: null }, queryParamsHandling: 'merge', replaceUrl: true });
+         }
      ```
 
      with:
@@ -1117,6 +1176,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
              queryParamsHandling: 'merge',
              replaceUrl: true,
            });
+         }
      ```
 
   6. Replace:
@@ -1175,6 +1235,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
         */
        protected suggestRequested(name: string): void {
          this.suggestNote.set(name);
+       }
      ```
 
      with:
@@ -1193,6 +1254,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
            return;
          }
          this.suggesting.set({ name: '', pin });
+       }
      ```
 
   In `src/app/features/finder/finder.component.html`:
@@ -1399,6 +1461,8 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
 
      ```ts
          .description :first-child {
+           margin-top: 0;
+         }
      ```
 
      with:
@@ -1409,6 +1473,8 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
          }
 
          .description :first-child {
+           margin-top: 0;
+         }
      ```
 
   4. Replace:
@@ -1888,12 +1954,18 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   2. Replace:
 
      ```ts
+       {
          path: 'login',
+         title: 'Sign in',
+         loadComponent: () => import('./features/auth/login.component').then((m) => m.LoginComponent),
+         canActivate: [guestGuard],
+       },
      ```
 
      with:
 
      ```ts
+       {
          path: 'moderation',
          title: 'Moderation',
          loadComponent: () => import('./features/moderation/moderation.component').then((m) => m.ModerationComponent),
@@ -1901,6 +1973,10 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
        },
        {
          path: 'login',
+         title: 'Sign in',
+         loadComponent: () => import('./features/auth/login.component').then((m) => m.LoginComponent),
+         canActivate: [guestGuard],
+       },
      ```
 
   In `src/app/app.html`:
@@ -1978,16 +2054,26 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   3. Replace:
 
      ```ts
+         .admin-stat-label {
+           font-weight: 700;
+           font-size: 15px;
+           letter-spacing: 0.08em;
            text-transform: uppercase;
+         }
      ```
 
      with:
 
      ```ts
+         .admin-stat-label {
+           font-weight: 700;
+           font-size: 15px;
+           letter-spacing: 0.08em;
            text-transform: uppercase;
          }
          .moderation-link {
            align-self: flex-start;
+         }
      ```
 
   In `src/app/features/admin/admin.component.html`:
@@ -1995,14 +2081,16 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   1. Replace:
 
      ```html
-       @if (statsError()) {
+         </div>
+       </div>
      ```
 
      with:
 
      ```html
+         </div>
+       </div>
        <a class="rt-btn moderation-link" routerLink="/moderation">Review suggestions</a>
-       @if (statsError()) {
      ```
 
   ```bash
@@ -2143,7 +2231,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
 
 ## Out of Scope (this plan)
 
-- Task 24 leaves out: email when a Suggestion is decided; editing, retiring or deleting a User-added campground from the app; a `LOCAL` agency for county, city and private campgrounds; reporting a problem with an existing campground; photos, amenities and fees on a Suggestion; keeping the typed name or the pin through a sign-in; a count of pending Suggestions in the header; and every database, edge-function and loop-script change (the migration is live, PR #88).
+- Task 24 leaves out: email when a Suggestion is decided; editing or withdrawing a Suggestion after it's sent (the spec gives a Suggestion no update or delete: it's sent once and reviewed once); editing, retiring or deleting a User-added campground from the app; a `LOCAL` agency for county, city and private campgrounds; reporting a problem with an existing campground; photos, amenities and fees on a Suggestion; keeping the typed name or the pin through a sign-in; a count of pending Suggestions in the header; and every database, edge-function and loop-script change (the migration is live, PR #88).
 - The Account page's Display name box is empty when the page opens. That's on `main` already and isn't this task's (`docs/open-work.md`, section 5).
 - Everything the archived plans leave out stays out (`ralphloop/archive/task-v1.1.md`, "Out of Scope").
 
@@ -2151,4 +2239,12 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
 
 ## Self-Review Notes
 
-(pending)
+Task 24 (Lisa, 2026-12-27; ralph-architect, Tier M; decisions in `docs/superpowers/reviews/2026-12-27-task24-architect-decisions.md`):
+- **The plan's own text is the tested code.** The feature was built first in a separate worktree and this file was generated from it. A replay reads only this file, applies its 10 new files and 44 replacements to `main`, requires each old text to occur exactly once, and gets a tree identical to the tested one (30 files).
+- **Every step leaves the app building.** The tree as it stands after each of Steps 2 to 6 was built on Ralph: lint and the production build pass for all five (Step 7's is the full tree).
+- **Green on the full tree,** on a throwaway Supabase stack on Ralph (`csp24scratch`, ports 5534x): lint; "Prerendered 55 static routes."; `suggest-check` 12 of 12; name-search 14, `seo-check 22` 31, help 7, header 7, saved 7, state 8, map 6, scroll 5. Step 1's commands, Step 8's file list and its color check were run as written.
+- **16 break tests, each change alone, each stopped.** 14 fail the cases meant to catch them: the database's sentences replaced by a vague one (1); the right-clicked pin dropped (2); the guard letting everyone in (4); no numbered places on the map (5); the queue not reloading (6, 7, 8); the edited name not sent (7); a stale review not noticed (8); `?campground` ignored (9); a user's text drawn as HTML (10); a dialog wider than a phone (11); the admin's header wrapping (4); the similar names pushing "Suggest it" off the screen (1); the rejection note missing (9); Send off a short screen (1). Two end the check with "exit 2" instead (the dialog can't be opened again; no thanks after Send), so they don't pass either.
+- **Faults this found.** In the code: "Suggest it" unreachable for ordinary names (now under the results too), then off the screen under 10 of them (the list now scrolls); Send cut off at 800px (the buttons now stay in view); the admin's header wrapping at 1100px; "Reserve on recreation.gov" on User-added campgrounds. In the check: its first test name matched too few campgrounds to catch the off-screen link, so it now also searches a name with 10 matches. That step then failed now and then, by measuring the previous list as it disappeared; it now waits for that list to go, and passed 5 runs of 5.
+- **Not break-tested (so named):** the state pages' "Visit website" for a User-added campground, dragging the pin (clicking is tested), and scrolling the list with the arrow keys.
+- **Plan-adversary, Codex, round 1** (`docs/superpowers/reviews/2026-12-27-plan-adversary-r1.md`): 2 High, 1 Med, 1 Low. Both Highs are wrong, by running them (see the report's status line); the Med is fixed; the Low is answered there.
+- **No SQL in this plan,** so `adversary-sql-check.sh` wasn't needed; the functions were tested with the DB PR (#88: 86 pgTAP tests, 19 break tests). `seed-suggestions.sql` ran twice on the scratch stack.

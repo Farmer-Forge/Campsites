@@ -196,6 +196,8 @@ const inView = (page, css) =>
 
 async function suggestFromSearch(page, name) {
   await page.locator(BOX).fill('');
+  // An earlier search's list may still be drawn: its link mustn't be taken for this one's.
+  await page.locator('.name-suggest').waitFor({ state: 'detached', timeout: 5000 });
   await page.locator(BOX).fill(name);
   await page.locator('.name-suggest button').waitFor({ timeout: 10000 });
   const offer = { rows: await page.locator('.name-option').count(), line: await text(page.locator('.name-suggest')), inView: await inView(page, '.name-suggest button') };
@@ -240,6 +242,12 @@ try {
   await finderReady(finder);
   {
     const bad = [];
+    // A name with a full list of similar ones, where the link would be pushed off the screen.
+    await finder.locator(BOX).fill('hollow camp');
+    await finder.locator('.name-suggest button').waitFor({ timeout: 10000 });
+    const full = await finder.locator('.name-option').count();
+    if (full !== 10) bad.push(`"hollow camp" lists ${full} names, want 10 for this case to mean anything`);
+    if (!(await inView(finder, '.name-suggest button'))) bad.push('"Suggest it" is off the screen for "hollow camp" (10 names)');
     const offer = await suggestFromSearch(finder, NEW);
     if (offer.rows === 0 || offer.line !== 'Not listed? Suggest it →') bad.push(`under ${offer.rows} similar names it offers ${JSON.stringify(offer.line)}, want rows and "Not listed? Suggest it →"`);
     if (!offer.inView) bad.push(`"Suggest it" is off the screen under ${offer.rows} names`);
