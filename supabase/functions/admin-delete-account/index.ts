@@ -1,4 +1,5 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { photoStore, removeAccountPhotos } from "../_shared/account-photos.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -43,6 +44,17 @@ Deno.serve(async (req) => {
   }
 
   const adminClient = createClient(supabaseUrl, serviceRoleKey);
+  // The person's Gear photos first: if any can't be removed, the account stays,
+  // and trying again finishes the job.
+  try {
+    await removeAccountPhotos(photoStore(adminClient), target_user_id);
+  } catch (err) {
+    console.error("admin-delete-account: removing photos failed:", err);
+    return new Response(JSON.stringify({ error: "The account's photos could not be removed, so it was not deleted." }), {
+      status: 500,
+      headers: corsHeaders,
+    });
+  }
   const { error } = await adminClient.auth.admin.deleteUser(target_user_id);
   if (error) {
     console.error("admin-delete-account failed:", error);

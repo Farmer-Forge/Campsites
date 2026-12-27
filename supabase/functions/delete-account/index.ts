@@ -1,4 +1,5 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { photoStore, removeAccountPhotos } from "../_shared/account-photos.ts";
 
 // This function is invoked from the browser via supabase-js's
 // functions.invoke('delete-account'), which sends an Authorization header --
@@ -40,6 +41,17 @@ Deno.serve(async (req) => {
   }
 
   const adminClient = createClient(supabaseUrl, serviceRoleKey);
+  // The person's Gear photos first: if any can't be removed, the account stays,
+  // and trying again finishes the job.
+  try {
+    await removeAccountPhotos(photoStore(adminClient), user.id);
+  } catch (err) {
+    console.error("delete-account: removing photos failed:", err);
+    return new Response(JSON.stringify({ error: "The account's photos could not be removed, so it was not deleted." }), {
+      status: 500,
+      headers: corsHeaders,
+    });
+  }
   const { error } = await adminClient.auth.admin.deleteUser(user.id);
   if (error) {
     console.error("delete-account failed:", error);
