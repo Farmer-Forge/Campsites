@@ -104,7 +104,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
 - **A save that changes no row is an error.** The row policies turn another user's (or a suspended user's) update into zero rows, not a failure, so each method selects the id back and throws on none, as `renameTrip` does.
 - **`savedNights`** holds what the database has while a stop's nights are being saved. A change made meanwhile is sent afterwards, and a failure goes back to that number.
 
-- [ ] **Step 1: Precondition: the stack has the trip basics columns, and campgrounds with no location.**
+- [x] **Step 1: Precondition: the stack has the trip basics columns, and campgrounds with no location.**
   ```bash
   psql "$DATABASE_URL" -Atc "select count(*) from information_schema.columns where table_schema = 'public' and (table_name, column_name) in (('trips','starts_on'), ('trips','start_label'), ('trips','start_lat'), ('trips','start_lng'), ('trip_stops','nights'))"
   # expect: 5
