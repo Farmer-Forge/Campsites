@@ -72,7 +72,8 @@ function toLegs(points: RoutePoint[], body: any): Leg[] {
   const ways = feature?.properties?.way_points;
   if (
     !Array.isArray(line) || !Array.isArray(segments) || !Array.isArray(ways) ||
-    segments.length !== points.length - 1 || ways.length !== points.length
+    segments.length !== points.length - 1 || ways.length !== points.length ||
+    !line.every((place) => Number.isFinite(place?.[0]) && Number.isFinite(place?.[1]))
   ) {
     throw new ProviderError("unexpected answer");
   }

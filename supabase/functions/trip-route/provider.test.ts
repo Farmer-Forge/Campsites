@@ -69,6 +69,8 @@ const broken: Record<string, (b: ReturnType<typeof good>) => unknown> = {
   "way points backwards": (b) => { b.features[0].properties.way_points = [0, 3, 2]; return b; },
   "a distance that is not a number": (b) => { b.features[0].properties.segments[0].distance = "far" as never; return b; },
   "a distance missing": (b) => { b.features[0].properties.segments[0] = { duration: 1 } as never; return b; },
+  "a place that is not two numbers": (b) => { b.features[0].geometry.coordinates[1] = ["-90x", "37x"] as never; return b; },
+  "a place missing": (b) => { b.features[0].geometry.coordinates[1] = null as never; return b; },
   "no route in it": () => ({ features: [] }),
   "nothing in it": () => null,
 };
