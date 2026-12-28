@@ -2,16 +2,16 @@
 
 Last updated 2026-12-27 by Lisa. **Start here** when picking Campsites back up. Shawn's shared list across projects is Tongs' `TODO.md`. This file is Campsites' own copy, with more detail.
 
-**Order (Shawn, 2026-12-12):** the Ralph loop matrix upgrade comes first, across the loops. **Done (Shawn, 2026-12-13).** The MDC design's Part A is live (Task 20, 2026-12-15), and so are Browse by state (Task 21, 2026-12-17) and the small update (Task 22, 2026-12-19: the Forge Outdoors delete wording, the state-page label spaces, and MILES FROM ME starting at 250). Name search (Part B) is live (Task 23, 2026-12-25). Suggestions (Part C) is live (its database 2026-12-26, its pages 2026-12-27: Task 24, #91). **Now: trip routes, Part A** (`docs/superpowers/specs/2026-12-26-trip-routes-design.md`): its database PR, then the hosted push, then its pages (Task 25). Parts B (the driving route; it needs Shawn's HeiGIT API key) and C (campgrounds along the way) come after, each with its own plan. Shawn's own launch checks (section 1) can happen any time. **Dropped:** federal agencies in a dropdown (Shawn, 2026-12-19: "lets not put the agency in a drop down"); the AGENCY chips stay.
+**Order (Shawn, 2026-12-12):** the Ralph loop matrix upgrade comes first, across the loops. **Done (Shawn, 2026-12-13).** The MDC design's Part A is live (Task 20, 2026-12-15), and so are Browse by state (Task 21, 2026-12-17) and the small update (Task 22, 2026-12-19: the Forge Outdoors delete wording, the state-page label spaces, and MILES FROM ME starting at 250). Name search (Part B) is live (Task 23, 2026-12-25). Suggestions (Part C) is live (its database 2026-12-26, its pages 2026-12-27: Task 24, #91). **Now: trip routes, Part A** (`docs/superpowers/specs/2026-12-26-trip-routes-design.md`): its database is live (#92, 2026-12-27), and its pages are next (Task 25, planned in `ralphloop/task.md`). Parts B (the driving route; it needs Shawn's HeiGIT API key) and C (campgrounds along the way) come after, each with its own plan. Shawn's own launch checks (section 1) can happen any time. **Dropped:** federal agencies in a dropdown (Shawn, 2026-12-19: "lets not put the agency in a drop down"); the AGENCY chips stay.
 
 Each code change still goes spec → plan → `doloop.sh`, and every merge to `main` deploys to production, so each one needs Shawn's review of the preview and his go (see `CLAUDE.md` and `~/CLAUDE.md` on Lisa).
 
 ## Where things stand
 
-- **Production:** `campsites.forgeoutdoors.app`, `main` `c0a1f84` (Task 24, PR #91, 2026-12-27). The old domain `campsites.farmer-forge.com` answers 308 to the same path on the new one.
+- **Production:** `campsites.forgeoutdoors.app`, `main` `4860125` (PR #92, 2026-12-27). The old domain `campsites.farmer-forge.com` answers 308 to the same path on the new one.
 - **The SEO launch is live:** all four tasks (16 #66, 19 #68, 17 #70, 18 #71). The public pages `/`, `/about`, `/help` and the 51 state pages (`/campgrounds/<state>`) are prerendered at build time. `robots.txt`, `sitemap.xml` (55 pages since Task 21) and real 404s are in place. Spec: `docs/superpowers/specs/2026-11-30-seo-launch-design.md`. Running notes: Tongs thread `threads/2026-12-08-campsites-seo-launch.md`.
-- **Database:** migrations through `20261226231100` in production (2026-12-26). Trip routes Part A adds `20261227203500_trip_basics.sql`, not pushed yet. Missouri's 234 conservation areas are refreshed by `mdc-sync` (a daily check, a sync about every 27 days).
-- **Ralph:** the clone is on `main`, and the review app (4200) is refreshed. `task.md` has Tasks 1–24 done. The `cs-seo` scratch stack (553xx) is stopped.
+- **Database:** migrations through `20261227203500` in production (2026-12-27, trip routes Part A). Missouri's 234 conservation areas are refreshed by `mdc-sync` (a daily check, a sync about every 27 days).
+- **Ralph:** the clone is on `main`, and the review app (4200) is refreshed. `task.md` is Task 25's plan; Tasks 1–24 are done. The `cs-seo` scratch stack (553xx) is stopped.
 
 ## 1. Shawn's launch checks (before marketing, late January 2027)
 
