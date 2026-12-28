@@ -115,7 +115,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   ```
   If any of them prints something else, the stack predates `20261227203500` or the seed: write a `BLOCKED:` line (rule 6). The gate resets and reseeds; never write SQL.
 
-- [ ] **Step 2: The data: the trip's new fields, how they're saved, and the Google link function.**
+- [x] **Step 2: The data: the trip's new fields, how they're saved, and the Google link function.**
 
   Create `src/app/core/util/trip-links.ts` with exactly this content:
 
