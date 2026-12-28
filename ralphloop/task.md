@@ -1106,4 +1106,6 @@ Task 25 (Lisa, 2026-12-27; ralph-architect, Tier M; decisions in `docs/superpowe
 - **Seen in screenshots:** a 5-stop trip, the open panel at 1280px and 390px, and the seed's sample trip.
 - **Not tested here (so named):** that Google accepts the links. The check compares addresses and never opens Google; Lisa opens one of each kind by hand before the merge. Also a typed date on iPhone's own date picker.
 - **Plan-adversary, Codex, round 1** (`docs/superpowers/reviews/2026-12-27-task25-plan-adversary-r1.md`): 0 High, 1 Med: Save sent the start point and the date as two requests, so it could save half. Fixed: one update, and case 2 counts the requests. No second round: no High was open.
+- **Codex code review** of the built app code and both checks: one warning, fixed. `trip-check` cleaned up by name prefix; it now removes only its own 14 names, and an unrelated "Zzcheck trip" planted before a run was still there after it.
+- **One flake found and handled:** a run after a quiet spell failed case 11 on a 401 from the page's first call, the known PostgREST fault (`docs/open-work.md`, section 2). `trip-check` now wakes the API after signing in, as `seo-check` does; 3 runs of 3 passed, each after 35 idle seconds.
 - **No SQL in this plan,** so `adversary-sql-check.sh` wasn't needed; the columns were tested with the DB PR (#92: 36 pgTAP tests).

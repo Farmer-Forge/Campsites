@@ -31,7 +31,7 @@
 //
 // Needs the worker image (Playwright, psql), the local stack (SUPABASE_URL, SUPABASE_ANON_KEY,
 // DATABASE_URL) and the dev seed. Map tiles are stubbed, and Google is never opened. It writes only
-// Pat's trips named "Zzcheck trip …" and removes them before it starts and when it ends. It refuses a
+// Pat's trips with its own "Zzcheck trip …" names (NAMES) and removes them before it starts and when it ends. It refuses a
 // DATABASE_URL that isn't on this machine. The coordinates are made up: nobody's home.
 // Written by Lisa, 2026-12-27.
 import { execFileSync } from 'node:child_process';
@@ -69,10 +69,13 @@ const PHONE = { width: 390, height: 844 };
 const REFUSED = "Your browser didn't share your location. Type the coordinates instead.";
 
 const sql = (q) => execFileSync('psql', [DB, '-XAtq', '-v', 'ON_ERROR_STOP=1', '-c', q], { encoding: 'utf8' }).trim();
-const OURS = `name like 'Zzcheck trip %' and user_id = (select id from auth.users where email = '${PAT.email}')`;
+// Only the names this check writes, so a leftover from a stopped run goes and nobody else's trip does.
+const NAMES = ['basics', 'renamed', 'location', 'bad input', 'dates', 'nights', '1 stops', '4 stops', '5 stops', '9 stops', 'left out', 'nowhere', 'failures', 'phone'];
+const OURS = `name in (${NAMES.map((n) => `'Zzcheck trip ${n}'`).join(', ')}) and user_id = (select id from auth.users where email = '${PAT.email}')`;
 const cleanUp = () => sql(`delete from public.trips where ${OURS}`);
 /** A trip of Pat's with these campgrounds, made the way the app made them before Task 25: names only the old columns. */
 function makeTrip(name, places) {
+  if (!NAMES.includes(name)) throw new Error(`"${name}" is not in NAMES, so it would never be removed`);
   const id = sql(`insert into public.trips (user_id, name) select id, 'Zzcheck trip ${name}' from auth.users where email = '${PAT.email}' returning id`);
   if (places.length) sql(`insert into public.trip_stops (trip_id, campground_id, position) values ${places.map((p, i) => `('${id}', '${p.id}', ${i})`).join(', ')}`);
   return id;
@@ -89,6 +92,9 @@ async function signIn({ email, password }) {
   if (!res.ok) throw new Error(`sign-in as ${email} failed: HTTP ${res.status}`);
   const s = await res.json();
   s.expires_at ??= Math.floor(Date.now() / 1000) + s.expires_in;
+  // Wake the API, as seo-check does: after about 30 quiet seconds PostgREST sometimes rejects one of a
+  // page's first calls with a new token (401 PGRST303, a known PostgREST bug), which case 11 would report.
+  await fetch(`${API}/rest/v1/users?select=id&limit=1`, { headers: { apikey: ANON, Authorization: `Bearer ${s.access_token}` } }).then((r) => r.text());
   return s;
 }
 
