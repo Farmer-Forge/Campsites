@@ -76,6 +76,18 @@ _Avoid_: destination, waypoint (a waypoint is Google's word for a point in a lin
 Where a Trip's drive begins: a location with an optional name, often someone's home, so only the Trip's owner ever sees it. It isn't a Stop.
 _Avoid_: origin, home, first stop
 
+**Start area**:
+The Start point rounded to a 5 km grid. It's all the route provider is ever told about where a Trip begins, so a Route leaves from here.
+_Avoid_: approximate start, fuzzy start
+
+**Route**:
+The road a Trip takes from its Start area, if it has one, through its Stops in order. A Trip has at most one, and any change to its points removes it.
+_Avoid_: directions, itinerary, path
+
+**Leg**:
+The part of a Route between two places next to each other on it, with its miles and driving time. A Stop with no known Location is passed over.
+_Avoid_: segment (the provider's word), hop
+
 **Nights**:
 How many nights a camper stays at a Stop, 1 unless changed. 0 means passing through without staying.
 _Avoid_: days, duration, length of stay

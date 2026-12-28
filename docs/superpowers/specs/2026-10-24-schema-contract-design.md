@@ -17,7 +17,8 @@ The contract is these files:
 - `supabase/migrations/0029_mdc_conservation_areas.sql`: Missouri Department of Conservation camping areas, one Campground per Conservation area, retired rather than deleted, and the sync's daily check (Shawn, 2026-12-13; see **Fixes** #14). Hand-written, applied by hand;
 - `supabase/migrations/0030_mdc_dup_check_spatial_first.sql`: `apply_mdc_sync`'s OSM-copy sweep finds the pairs within 10 km first and tests names only on those (2026-12-14; see **Fixes** #14). The rule is unchanged. `0029`'s first production run timed out on PostgREST's 8 s limit. Hand-written, applied by hand;
 - `supabase/migrations/20261227203500_trip_basics.sql`: a trip's start point and start date, and the nights at each stop (Shawn, 2026-12-26; see **Fixes** #18). Hand-written, applied by hand;
-- `supabase/functions/`: V1's six edge functions, plus `osm-sync` (2026-11-26, **Fixes** #12) and `mdc-sync` (2026-12-13, **Fixes** #14), plus a caller check added to `nps-sync` and `ridb-sync` (`_shared/service-role.ts`, see **Fixes**) and the Priest Rock correction in `nps-sync/transform.ts` (**Fixes** #9);
+- `supabase/migrations/20261228023021_trip_routes.sql`: a trip's saved driving route, and what `trip-route` needs to ask for one only once (Shawn, 2026-12-26; see **Fixes** #19). Hand-written, applied by hand;
+- `supabase/functions/`: V1's six edge functions, plus `osm-sync` (2026-11-26, **Fixes** #12), `mdc-sync` (2026-12-13, **Fixes** #14) and `trip-route` (2026-12-28, **Fixes** #19), plus a caller check added to `nps-sync` and `ridb-sync` (`_shared/service-role.ts`, see **Fixes**) and the Priest Rock correction in `nps-sync/transform.ts` (**Fixes** #9);
 - `supabase/migrations/0021_skip_zero_locations.sql`: search leaves out campgrounds at 0,0 (Shawn, 2026-10-27; see **Fixes** #8);
 - `supabase/migrations/0022_state_filter_excludes_unknown_state.sql`: a state filter no longer lets in campgrounds with no state (Shawn, 2026-11-14; see **Fixes** #10);
 - `supabase/migrations/0023_forgegeo_v0_1_0.sql`: a byte-for-byte copy of ForgeGeo v0.1.0's `20261115000000_create_geo.sql` (the `geo` schema; sha256 `8f242e32c503055a0dfb3eb15709150df1ec53ebae068b79030b73050313ff26`). Never edited here: a new ForgeGeo release is a new migration;
@@ -183,7 +184,8 @@ Reference geography from ForgeGeo (its README is the contract): the 56 Census st
 - `created_at`;
 - `starts_on` date, nullable, 2000-01-01 to 2100-12-31 (**Fixes** #18);
 - `start_label` text, nullable, 1 to 80 characters with no spaces at either end, and only with a start point (**Fixes** #18);
-- `start_lat`, `start_lng` double precision, nullable: both set or both null, in range, not 0,0 (**Fixes** #18). Often someone's home: never log them, and never return them to anyone but the trip's owner.
+- `start_lat`, `start_lng` double precision, nullable: both set or both null, in range, not 0,0 (**Fixes** #18). Often someone's home: never log them, and never return them to anyone but the trip's owner;
+- `route_rev` int, not null, default 0: goes up each time the points of the trip's route change. Kept by a trigger. An owner who writes it only raises it by one (**Fixes** #19).
 
 **Policy:** "users manage own trips" (`auth.uid() = user_id`).
 
@@ -196,9 +198,25 @@ Reference geography from ForgeGeo (its README is the contract): the 56 Census st
 
 **Policy:** "users manage own trip stops": all operations, allowed when the parent trip belongs to `auth.uid()`.
 
+### `trip_routes`, `trip_route_claims` and `trip_route_usage` (`20261228023021`, **Fixes** #19)
+
+`trip_routes`, a trip's saved driving route, at most one:
+- `trip_id` PK → `trips(id)`, on delete cascade;
+- `input_hash` text: what the route was made from (stop ids, coordinates, provider and profile);
+- `route` geography(LineString, 4326), each leg simplified to about 100 m;
+- `legs` jsonb, in order: `from_stop_id` (null when it leaves the start point, first leg only), `to_stop_id`, `metres`, `seconds`, `start_fraction`, `end_fraction` (places on `route`, 0 to 1, not shares of the road miles);
+- `metres`, `seconds` double precision: the totals;
+- `provider` text; `computed_at`.
+
+It can begin near someone's home, so never log it. **Policy:** "users read own trip routes": select only, own trips, active users. Only `service_role` writes.
+
+`trip_route_claims`: who is asking the provider at the moment (`trip_id` PK, cascade; `claim_id`, `input_hash`, `expires_at`). `trip_route_usage`: new routes per person per UTC day (`user_id` → `auth.users`, cascade; `day`; `count`; PK `user_id, day`). Row security is on, with no policy: only `service_role` reaches them.
+
+**Triggers:** a change to a trip's start point, or a stop added, removed, reordered or pointed at another campground, raises `route_rev` and deletes the saved route in the same transaction. Names, dates and nights don't.
+
 ### Deleting things
 
-- **Deleting an `auth.users` row** cascades to its `users`, `favorites` and `trips` rows, and through `trips` to `trip_stops`.
+- **Deleting an `auth.users` row** cascades to its `users`, `favorites`, `trips` and `trip_route_usage` rows, and through `trips` to `trip_stops`, `trip_routes` and `trip_route_claims`.
 - **Deleting a campground** cascades to favorites, trip stops and attributes. The syncs only upsert, so in practice this never happens. **OSM rows are retired, never deleted** (`0025`, `docs/adr/0003-osm-campgrounds-retire-never-delete.md`).
 
 ## Functions (RPCs)
@@ -227,6 +245,9 @@ All are owned by `postgres` and pin `search_path`. "Admin-guarded" means the fun
 | `call_mdc_sync()` | plpgsql, security definer | only `postgres` (the cron job) | **`0029`.** Posts to `mdc-sync` through `pg_net` with the URL and key from Vault (`mdc_sync_url`, `mdc_sync_key`); does nothing until both exist. Cron `mdc-sync`, daily at 09:00 UTC. |
 | `normalize_campground_name(text)`, `osm_sync_states()` | sql, immutable | service_role | **`0025`.** Helpers: a name lowercased with punctuation and the generic words dropped (**since `0027`**, also everything from a first " - ", so NPS's "<campground> - <park>" matches OSM's "<campground>"); the 50 state codes. |
 | `call_osm_sync()` | plpgsql, security definer | only `postgres` (the cron job); revoked from `public`, `anon`, `authenticated` and `service_role` | **`0026`.** Posts to `osm-sync` through `pg_net` with the URL and key from Vault; does nothing until both secrets exist. |
+| `claim_trip_route(p_trip_id, p_route_rev, p_input_hash)` | plpgsql | service_role | **`20261228023021`.** May this request ask the provider? One row, `outcome` and `claim_id`: `go` (with a claim, good for 30 seconds), `saved`, `in_progress`, `out_of_date` (`route_rev` has changed), `limit_reached` (50 new routes per person per UTC day) or `not_found`. Only `go` counts towards the 50. |
+| `save_trip_route(p_trip_id, p_route_rev, p_claim_id, p_input_hash, p_provider, p_legs jsonb)` | plpgsql | service_role | **`20261228023021`.** Saves the route and releases the claim: `saved`, `out_of_date` (nothing written) or `no_route` (a line with no length). Legs that don't join up raise `22023`. |
+| `release_trip_route_claim(p_trip_id, p_claim_id)`, `clear_trip_route(p_trip_id, p_route_rev)` | sql, plpgsql | service_role | **`20261228023021`.** Give a claim back after a failure (only the one that holds it); delete the route of a trip whose points no longer make one. |
 | `handle_new_user()` | plpgsql, security definer, trigger | nobody directly (revoked; 0002) | Inserts the `users` row: `display_name` from the sign-up metadata's `display_name`, else the part of the email before `@`. |
 
 **Trigger:** `on_auth_user_created`: `after insert on auth.users for each row execute function public.handle_new_user()`.
@@ -249,11 +270,12 @@ All are owned by `postgres` and pin `search_path`. "Admin-guarded" means the fun
 
 ## Edge functions
 
-All seven use `SUPABASE_URL`, plus `SUPABASE_SERVICE_ROLE_KEY` for privileged work. Supabase provides those automatically.
+All nine use `SUPABASE_URL`, plus `SUPABASE_SERVICE_ROLE_KEY` for privileged work. Supabase provides those automatically.
 
 | Function | Called by | Checks the caller | Does |
 |---|---|---|---|
 | `delete-account` | the signed-in user (Account page) | a valid user JWT (`auth.getUser`) | Removes the caller's Gear photo files (Fixes #17), then deletes their own `auth.users` row, and so their data by cascade. |
+| `trip-route` | the signed-in user (Trip detail, from Task 26 on) | a valid user JWT (`auth.getUser`), then row security: 404 for any trip they can't read | Answers `{ tripId }` with the trip's driving route, asking openrouteservice only when none is saved (Fixes #19). Needs the secret `ORS_API_KEY`; without it every call answers 500. `ORS_URL` points tests at a stub and is never set on the hosted project. Logs no coordinates. |
 | `admin-delete-account` | admin page | user JWT, then `is_admin` → 401 / 403 | Removes `target_user_id`'s Gear photo files (Fixes #17), then deletes their auth user. |
 | `admin-invite-user` | admin page | user JWT, then `is_admin` | `inviteUserByEmail(email, { data: { display_name } })`; the invite email comes from Supabase. |
 | `admin-update-user-email` | admin page | user JWT, then `is_admin` | `updateUserById(target_user_id, { email: new_email })`. |
@@ -290,6 +312,7 @@ Shawn reviewed the behaviors below and asked for them fixed in V1.1, except `mod
 | 16 | **When a campground is missing, there was nothing a user could do about it** (added 2026-12-26; Shawn, 2026-12-13). Design `~/plans/2026-12-13-campsites-name-search-and-suggestions-design.md` (on Lisa), Part C. | `campground_suggestions` (own rows readable, Moderators read all, no direct writes) and six functions: `is_moderator`, `suggest_campground` (active users; 5 pending, 20 in 24 hours), `my_campground_suggestions`, `moderation_queue` (100 at most, with duplicate hints), `approve_campground_suggestion` (adds a campground with `source = 'user'`; its state comes from `0024`'s triggers) and `reject_campground_suggestion`. The app calls them from Task 24 on. Tests: `supabase/tests/campground_suggestions_test.sql` (86). **Live in production since 2026-12-26** (PR #88; pushed through `outdoor-db`). | `20261226231100` |
 | 17 | **Deleting an account left its Gear photo files behind** (added 2026-12-27; Shawn). Campsites and Gear share one login. Deleting the user removes their rows in both apps, but files in Storage have no foreign key to the user. Design `~/plans/2026-12-26-gearforge-password-reset-and-account-deletion-design.md` (on Lisa), section 5. | `delete-account` and `admin-delete-account`, after their caller checks, ask `gear.account_photo_files` (GearForge's migration `20261227000100`) for the person's files and remove them, and only then delete the user. If any file can't be removed they answer 500 and the account stays; running it again finishes. A household shared with someone else keeps its files. `delete-account` first refuses the last active admin with a 409, because the guard in #4 would refuse that deletion after the photos were gone. **Deploy only after that migration is live:** without it, every account deletion answers 500, as it does on the local stack, which has no `gear` schema. | `_shared/account-photos.ts` (+6 Deno tests) |
 | 18 | **A trip was only a name and a list of stops** (added 2026-12-27; Shawn, 2026-12-26). No start point, no dates, and no way to open the whole trip in Google Maps. Design [`2026-12-26-trip-routes-design.md`](2026-12-26-trip-routes-design.md), Part A. | New columns: `starts_on`, `start_label`, `start_lat` and `start_lng` on `trips`, all optional, and `nights` on `trip_stops`, 1 unless set. Checks refuse half a point, a point out of range or at 0,0, a bad name, a name without a point, a date outside 2000 to 2100, and nights outside 0 to 60. No new policy or grant: `0020`'s policies cover the new columns. The app uses them from Task 25 on. Tests: `supabase/tests/trip_basics_test.sql` (36). Live in production since 2026-12-27, pushed by hand through `outdoor-db`. | `20261227203500` |
+| 19 | **A trip showed straight lines between stops, with no miles or driving times** (added 2026-12-28; Shawn, 2026-12-26). Design [`2026-12-26-trip-routes-design.md`](2026-12-26-trip-routes-design.md), Part B. | A new edge function, `trip-route`, gets the driving route from openrouteservice and saves it. The start point is rounded to a 5 km grid before it's sent (Shawn, 2026-12-27). Triggers delete a saved route as soon as its points change, so a line that began near someone's home doesn't outlive its start point. Claims allow one provider call per route, and each person gets 50 new routes a day. The page uses it from Task 26 on. Tests: `supabase/tests/trip_routes_test.sql` (112) and `supabase/functions/trip-route/*.test.ts` (24). **Not yet in production:** the migration goes first, by hand through `outdoor-db`, then the function, with Shawn's go. | `20261228023021`, `trip-route` |
 
 **Correction to the first draft.** It said an admin could demote or suspend every other admin, leaving none. That can't happen: admins can't change their own role or suspension, so the caller always stays an admin. The real gaps were #3 (a suspended admin kept its powers) and #4 (self-deletion).
 
