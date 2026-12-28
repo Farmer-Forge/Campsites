@@ -89,7 +89,7 @@ openrouteservice (HeiGIT), Standard plan, profile `driving-car`.
 - Coordinates are **longitude, latitude**, the reverse of Leaflet and the Google link.
 - **Owner's decision, 2026-12-26:** go ahead on the basis that Campsites fits the Standard plan's terms. The terms and plans pages, read 2026-12-27, don't mention commercial use, and say nothing about storing routes.
 - **Licence:** results are CC-BY-SA 4.0. Saving a route and showing it to the trip's owner with the credit line is the only use here. Publishing or exporting routes would need the licence looked at again.
-- **Personal data:** the terms don't allow sending it. That is why the start point is rounded, below. The request carries only coordinates, the profile and the snap radius: no user id, trip id, stop id or name.
+- **Personal data:** the terms list sending it as unacceptable use. Desktop put this to the owner on 2026-12-27, with two ways forward: round the start point, or ask HeiGIT support. **The owner chose rounding, to 5 km,** and that is the basis for sending a start point at all. Rounding makes the point much less revealing; this spec doesn't claim it settles how HeiGIT or the law would class it, and HeiGIT hasn't been asked. If HeiGIT ever objects, stop sending the start point: the route then begins at the first stop, and nothing else changes. The request carries only coordinates, the profile and the snap radius: no user id, trip id, stop id or name.
 
 ### The start point is rounded
 
