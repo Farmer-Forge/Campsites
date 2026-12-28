@@ -1,11 +1,19 @@
 import { inject, Injectable, signal } from '@angular/core';
-import { Trip, TripStop } from '../models/trip.model';
+import { Trip, TripStartChange, TripStop } from '../models/trip.model';
 import { CampgroundsService } from './campgrounds.service';
 import { SupabaseService } from './supabase.service';
 
+const TRIP_COLUMNS = 'id, name, created_at, starts_on, start_label, start_lat, start_lng';
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 function toTrip(row: any): Trip {
-  return { id: row.id, name: row.name, createdAt: row.created_at };
+  return {
+    id: row.id,
+    name: row.name,
+    createdAt: row.created_at,
+    startsOn: row.starts_on,
+    start: row.start_lat === null ? null : { label: row.start_label, lat: row.start_lat, lng: row.start_lng },
+  };
 }
 
 @Injectable({ providedIn: 'root' })
@@ -26,7 +34,7 @@ export class TripsService {
     }
     const { data, error } = await this.supabase.client
       .from('trips')
-      .select('id, name, created_at')
+      .select(TRIP_COLUMNS)
       .eq('user_id', userId)
       .order('created_at', { ascending: false });
     if (error) {
@@ -42,7 +50,7 @@ export class TripsService {
     }
     const { data, error } = await this.supabase.client
       .from('trips')
-      .select('id, name, created_at')
+      .select(TRIP_COLUMNS)
       .eq('id', id)
       .eq('user_id', userId)
       .maybeSingle();
@@ -55,7 +63,7 @@ export class TripsService {
   async getTripStops(id: string): Promise<TripStop[]> {
     const { data, error } = await this.supabase.client
       .from('trip_stops')
-      .select('id, campground_id, position')
+      .select('id, campground_id, position, nights')
       .eq('trip_id', id)
       .order('position');
     if (error) {
@@ -66,7 +74,7 @@ export class TripsService {
     const byId = new Map(campgrounds.map((c) => [c.id, c]));
     return stops.flatMap((s) => {
       const campground = byId.get(s.campground_id);
-      return campground ? [{ stopId: s.id, campground }] : [];
+      return campground ? [{ stopId: s.id, campground, nights: s.nights }] : [];
     });
   }
 
@@ -77,7 +85,7 @@ export class TripsService {
     }
     const { data, error } = await this.supabase.client
       .from('trip_stops')
-      .select('id, trip_id, campground_id, position')
+      .select('id, trip_id, campground_id, position, nights')
       .in('trip_id', tripIds)
       .order('position');
     if (error) {
@@ -89,7 +97,7 @@ export class TripsService {
     for (const row of rows) {
       const campground = byId.get(row.campground_id);
       if (campground) {
-        result.get(row.trip_id)?.push({ stopId: row.id, campground });
+        result.get(row.trip_id)?.push({ stopId: row.id, campground, nights: row.nights });
       }
     }
     return result;
@@ -128,6 +136,45 @@ export class TripsService {
       throw new Error('No matching trip to rename');
     }
     this.trips.update((trips) => trips.map((t) => (t.id === id ? { ...t, name } : t)));
+  }
+
+  /** Saves the parts given, in one update. A null start clears the point, name included. */
+  async setStart(tripId: string, change: TripStartChange): Promise<void> {
+    const { start, startsOn } = change;
+    const { data, error } = await this.supabase.client
+      .from('trips')
+      .update({
+        ...(start !== undefined && {
+          start_label: start?.label ?? null,
+          start_lat: start?.lat ?? null,
+          start_lng: start?.lng ?? null,
+        }),
+        ...(startsOn !== undefined && { starts_on: startsOn }),
+      })
+      .eq('id', tripId)
+      .select('id');
+    if (error) {
+      throw error;
+    }
+    if (!data || data.length === 0) {
+      throw new Error('No matching trip to change');
+    }
+    this.trips.update((trips) => trips.map((t) => (t.id === tripId ? { ...t, ...change } : t)));
+  }
+
+  async setNights(tripId: string, stopId: string, nights: number): Promise<void> {
+    const { data, error } = await this.supabase.client
+      .from('trip_stops')
+      .update({ nights })
+      .eq('id', stopId)
+      .eq('trip_id', tripId)
+      .select('id');
+    if (error) {
+      throw error;
+    }
+    if (!data || data.length === 0) {
+      throw new Error('No matching stop to change');
+    }
   }
 
   async deleteTrip(id: string): Promise<void> {

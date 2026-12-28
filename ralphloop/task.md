@@ -104,7 +104,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
 - **A save that changes no row is an error.** The row policies turn another user's (or a suspended user's) update into zero rows, not a failure, so each method selects the id back and throws on none, as `renameTrip` does.
 - **`savedNights`** holds what the database has while a stop's nights are being saved. A change made meanwhile is sent afterwards, and a failure goes back to that number.
 
-- [ ] **Step 1: Precondition: the stack has the trip basics columns, and campgrounds with no location.**
+- [x] **Step 1: Precondition: the stack has the trip basics columns, and campgrounds with no location.**
   ```bash
   psql "$DATABASE_URL" -Atc "select count(*) from information_schema.columns where table_schema = 'public' and (table_name, column_name) in (('trips','starts_on'), ('trips','start_label'), ('trips','start_lat'), ('trips','start_lng'), ('trip_stops','nights'))"
   # expect: 5
@@ -115,7 +115,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   ```
   If any of them prints something else, the stack predates `20261227203500` or the seed: write a `BLOCKED:` line (rule 6). The gate resets and reseeds; never write SQL.
 
-- [ ] **Step 2: The data: the trip's new fields, how they're saved, and the Google link function.**
+- [x] **Step 2: The data: the trip's new fields, how they're saved, and the Google link function.**
 
   Create `src/app/core/util/trip-links.ts` with exactly this content:
 
@@ -427,7 +427,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   # expect: "exit 0" (a lone "Inlining of fonts failed" is a network blip: run it again)
   ```
 
-- [ ] **Step 3: The trip page: the start and date panel, nights, arrival dates and the Google links.**
+- [x] **Step 3: The trip page: the start and date panel, nights, arrival dates and the Google links.**
 
   Create `src/app/features/trips/trip-start.component.ts` with exactly this content:
 
@@ -998,7 +998,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   # expect: "exit 0" (a lone "Inlining of fonts failed" is a network blip: run it again)
   ```
 
-- [ ] **Step 4: Help.**
+- [x] **Step 4: Help.**
 
   In `src/app/features/help/help.component.html`:
 
@@ -1024,7 +1024,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   # expect: "exit 0" (a lone "Inlining of fonts failed" is a network blip: run it again)
   ```
 
-- [ ] **Step 5: Verify.**
+- [x] **Step 5: Verify.**
   ```bash
   npx ng lint
   # expect: "All files pass linting."
@@ -1072,7 +1072,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   ```
   Re-read the spec's Part A from "UI, on `/trips/:id`" to "Done when", and run `style-task.md`'s self-check.
 
-- [ ] **Step 6: Commit.** `git commit -m "Task 25: trip start, dates, nights and Open in Google Maps (trip routes, Part A)"`
+- [x] **Step 6: Commit.** `git commit -m "Task 25: trip start, dates, nights and Open in Google Maps (trip routes, Part A)"`
 
 **QC (for Shawn, in the browser; the Vercel preview uses production's data, so a start point you save there is really saved):**
 - Open one of your trips. It looks as before, plus **Add start and date**, **Open in Google Maps**, and **Nights** under each stop.
