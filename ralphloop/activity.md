@@ -11,3 +11,7 @@ Step 2: created core/util/trip-links.ts, updated trip.model.ts and trips.service
 ## Task 25, call 3
 
 Step 3: added trip-start component (ts/html) and wired trip-detail (start panel, Google links, nights input, arrival dates). Lint, production build and app-check (console check) pass. Note: the plan's "</button></div>" html anchor matches twice; used the one closing card-main (Remove button), so the stay row sits under the card row.
+
+## Task 25, call 4
+
+Step 4: added three Help list items (start and date, nights, Open in Google Maps) before the Rename item. Lint, production build and app-check pass.
