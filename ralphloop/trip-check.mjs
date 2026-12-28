@@ -4,7 +4,7 @@
 //
 //   1. A trip nobody has touched since the change: "Add start and date", 1 night a stop, no arrival
 //      dates, one Google link with no origin, and nothing written by just opening the page.
-//   2. Start point and date: saved as typed, on the line under the trip's name, in the link's origin,
+//   2. Start point and date: saved as typed, in one request, on the line under the trip's name, in the link's origin,
 //      and there after a reload; changed; then "Clear start point" clears all three columns at once
 //      and keeps the date.
 //   3. Use my location: allowed (rounded to 5 decimals, not saved until Save) and refused (the page's
@@ -248,7 +248,11 @@ try {
     if (!blank.side.includes('Only you can see this. It goes to Google when you open the trip in Google Maps.')) bad2.push('the panel does not say who sees the start point');
     eq(bad2, 'with no start point the buttons are', blank.buttons, ['Use my location', 'Cancel', 'Save']);
     await fillStart(page, { lat: ' 38.5 ', lng: '-92.25', label: '  Zz base ', date: '2027-06-04' });
+    // One request, so a failure can't save the point and lose the date.
+    let saves = 0;
+    page.on('request', (q) => (saves += q.method() === 'PATCH' && /\/rest\/v1\/trips/.test(q.url()) ? 1 : 0));
     await press(page, 'Save');
+    eq(bad2, 'requests one Save sends', saves, 1);
     const saved = await read(page);
     eq(bad2, 'after Save the panel is open', saved.open, false);
     eq(bad2, 'after Save the line', saved.line, 'From Zz base · starts Fri, Jun 4, 2027 Edit');

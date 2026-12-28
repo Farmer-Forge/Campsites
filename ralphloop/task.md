@@ -94,11 +94,12 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
 
 **Files:** Create: `src/app/core/util/trip-links.ts`, `src/app/features/trips/trip-start.component.ts`, `src/app/features/trips/trip-start.component.html`. Modify: `src/app/core/models/trip.model.ts`, `src/app/core/services/trips.service.ts`, `src/app/features/trips/trip-detail.component.ts`, `src/app/features/trips/trip-detail.component.html`, `src/app/features/help/help.component.html`. No other file. (This plan's PR already added what the loop may not write: `ralphloop/trip-check.mjs` and `ralphloop/trip-links-check.mjs`. Never edit them.)
 
-**Interfaces:** Consumes: `GeolocationService.getCurrentPosition() → Promise<Coordinates>`; `TripsService.getTrip`, `getTripStops`, `reorderStops`; the columns `trips.starts_on`, `start_label`, `start_lat`, `start_lng` and `trip_stops.nights`. Produces: `TripStart`, `Trip.startsOn: string | null`, `Trip.start: TripStart | null`, `TripStop.nights: number`; `TripsService.setStart(tripId, start: TripStart | null)`, `setStartsOn(tripId, startsOn: string | null)`, `setNights(tripId, stopId, nights)`, each `Promise<void>`; `tripLinks(start, stops) → { links, leftOut }` and `arrivalDates(startsOn, nights)`; `TripStartComponent` (`app-trip-start`, input `trip`, output `changed`).
+**Interfaces:** Consumes: `GeolocationService.getCurrentPosition() → Promise<Coordinates>`; `TripsService.getTrip`, `getTripStops`, `reorderStops`; the columns `trips.starts_on`, `start_label`, `start_lat`, `start_lng` and `trip_stops.nights`. Produces: `TripStart`, `TripStartChange`, `Trip.startsOn: string | null`, `Trip.start: TripStart | null`, `TripStop.nights: number`; `TripsService.setStart(tripId, change: TripStartChange)` and `setNights(tripId, stopId, nights)`, each `Promise<void>`; `tripLinks(start, stops) → { links, leftOut }` and `arrivalDates(startsOn, nights)`; `TripStartComponent` (`app-trip-start`, input `trip`, output `changed`).
 
 **Why each piece:**
 - **The links and dates are pure functions** (`core/util/trip-links.ts`), so `trip-links-check` tests them without a browser.
 - **The start and date panel is its own component.** It owns what's being typed; the page only hears what was saved (`changed`), so a failed save can't change the page.
+- **One Save is one update,** so a failure can't keep the point and lose the date.
 - **The coordinates are text boxes,** checked by the page: a number box reports "38.1N" as blank, and a blank point means "no start point".
 - **A save that changes no row is an error.** The row policies turn another user's (or a suspended user's) update into zero rows, not a failure, so each method selects the id back and throws on none, as `renameTrip` does.
 - **`savedNights`** holds what the database has while a stop's nights are being saved. A change made meanwhile is sent afterwards, and a failure goes back to that number.
@@ -201,16 +202,27 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   2. Replace:
 
      ```ts
+     export interface Trip {
+       id: string;
+       name: string;
        createdAt: string;
+     }
      ```
 
      with:
 
      ```ts
+     export interface Trip {
+       id: string;
+       name: string;
        createdAt: string;
        /** The first day, YYYY-MM-DD. */
        startsOn: string | null;
        start: TripStart | null;
+     }
+
+     /** What a save changes: a part left out stays as it is, and null clears it. */
+     export type TripStartChange = Partial<Pick<Trip, 'start' | 'startsOn'>>;
      ```
 
   3. Replace:
@@ -245,7 +257,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
      with:
 
      ```ts
-     import { Trip, TripStart, TripStop } from '../models/trip.model';
+     import { Trip, TripStartChange, TripStop } from '../models/trip.model';
      import { CampgroundsService } from './campgrounds.service';
      import { SupabaseService } from './supabase.service';
 
@@ -368,29 +380,28 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
          this.trips.update((trips) => trips.map((t) => (t.id === id ? { ...t, name } : t)));
        }
 
-       /** Null clears the start point, name included. */
-       async setStart(tripId: string, start: TripStart | null): Promise<void> {
-         await this.updateTrip(tripId, {
-           start_label: start?.label ?? null,
-           start_lat: start?.lat ?? null,
-           start_lng: start?.lng ?? null,
-         });
-         this.trips.update((trips) => trips.map((t) => (t.id === tripId ? { ...t, start } : t)));
-       }
-
-       async setStartsOn(tripId: string, startsOn: string | null): Promise<void> {
-         await this.updateTrip(tripId, { starts_on: startsOn });
-         this.trips.update((trips) => trips.map((t) => (t.id === tripId ? { ...t, startsOn } : t)));
-       }
-
-       private async updateTrip(id: string, values: Record<string, string | number | null>): Promise<void> {
-         const { data, error } = await this.supabase.client.from('trips').update(values).eq('id', id).select('id');
+       /** Saves the parts given, in one update. A null start clears the point, name included. */
+       async setStart(tripId: string, change: TripStartChange): Promise<void> {
+         const { start, startsOn } = change;
+         const { data, error } = await this.supabase.client
+           .from('trips')
+           .update({
+             ...(start !== undefined && {
+               start_label: start?.label ?? null,
+               start_lat: start?.lat ?? null,
+               start_lng: start?.lng ?? null,
+             }),
+             ...(startsOn !== undefined && { starts_on: startsOn }),
+           })
+           .eq('id', tripId)
+           .select('id');
          if (error) {
            throw error;
          }
          if (!data || data.length === 0) {
            throw new Error('No matching trip to change');
          }
+         this.trips.update((trips) => trips.map((t) => (t.id === tripId ? { ...t, ...change } : t)));
        }
 
        async setNights(tripId: string, stopId: string, nights: number): Promise<void> {
@@ -424,7 +435,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   import { DatePipe } from '@angular/common';
   import { Component, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
   import { FormsModule } from '@angular/forms';
-  import { Trip, TripStart } from '../../core/models/trip.model';
+  import { Trip, TripStart, TripStartChange } from '../../core/models/trip.model';
   import { GeolocationService } from '../../core/services/geolocation.service';
   import { TripsService } from '../../core/services/trips.service';
 
@@ -470,7 +481,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
 
     readonly trip = input.required<Trip>();
     /** What was saved, once it is. */
-    readonly changed = output<Partial<Pick<Trip, 'start' | 'startsOn'>>>();
+    readonly changed = output<TripStartChange>();
 
     protected readonly open = signal(false);
     protected readonly lat = signal('');
@@ -558,19 +569,12 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
       }
     }
 
-    private async store(change: Partial<Pick<Trip, 'start' | 'startsOn'>>): Promise<boolean> {
-      const id = this.trip().id;
+    private async store(change: TripStartChange): Promise<boolean> {
       this.error.set('');
       this.saving.set(true);
       try {
-        if (change.start !== undefined) {
-          await this.tripsService.setStart(id, change.start);
-          this.changed.emit({ start: change.start });
-        }
-        if (change.startsOn !== undefined) {
-          await this.tripsService.setStartsOn(id, change.startsOn);
-          this.changed.emit({ startsOn: change.startsOn });
-        }
+        await this.tripsService.setStart(this.trip().id, change);
+        this.changed.emit(change);
         return true;
       } catch {
         this.error.set("Couldn't save — try again.");
@@ -698,6 +702,18 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   1. Replace:
 
      ```ts
+     import { Trip, TripStop } from '../../core/models/trip.model';
+     ```
+
+     with:
+
+     ```ts
+     import { Trip, TripStartChange, TripStop } from '../../core/models/trip.model';
+     ```
+
+  2. Replace:
+
+     ```ts
      import { MapSizeService } from '../../core/services/map-size.service';
 
      @Component({
@@ -724,7 +740,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
        ],
      ```
 
-  2. Replace:
+  3. Replace:
 
      ```ts
          .tags {
@@ -766,7 +782,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
          }
      ```
 
-  3. Replace:
+  4. Replace:
 
      ```ts
            .detail {
@@ -783,7 +799,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
            }
      ```
 
-  4. Replace:
+  5. Replace:
 
      ```ts
          () => this.stops().find((s) => s.stopId === this.openStopId())?.campground.id ?? null,
@@ -817,7 +833,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
        private readonly savedNights = new Map<string, number>();
      ```
 
-  5. Replace:
+  6. Replace:
 
      ```ts
        private async reloadStops(): Promise<void> {
@@ -842,7 +858,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
          }
        }
 
-       protected applyStart(change: Partial<Pick<Trip, 'start' | 'startsOn'>>): void {
+       protected applyStart(change: TripStartChange): void {
          this.trip.update((t) => t && { ...t, ...change });
        }
 
@@ -888,7 +904,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
        }
      ```
 
-  6. Replace:
+  7. Replace:
 
      ```ts
            this.trip.set({ ...trip, name });
@@ -1080,3 +1096,14 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
 ---
 
 ## Self-Review Notes
+
+Task 25 (Lisa, 2026-12-27; ralph-architect, Tier M; decisions in `docs/superpowers/reviews/2026-12-27-task25-architect-decisions.md`):
+- **The plan's own text is the tested code.** The feature was built first in a separate worktree and this file was generated from it. A replay reads only this file, applies its 3 new files and 21 replacements to `main`, requires each old text to occur exactly once, and gets a tree identical to the tested one (8 files). `trip-links.ts` and `trip-links-check.mjs` are byte copies of the approved part plan's tested files.
+- **Every step leaves the app building.** The tree after Step 2 alone passes lint and the production build; Step 3's and Step 4's together are the full tree. (Step 2 was built before the round 1 fix below, which changed one method in it.)
+- **Green on the full tree,** on a throwaway Supabase stack on Ralph (`csp25scratch`, ports 5554x): lint; "Prerendered 55 static routes."; `trip-links-check` 13 of 13; `trip-check` 11 of 11; suggest 12, name-search 14, `seo-check 22` 31, help 7, header 7, saved 7, state 8, map 6, scroll 5; `app-check.sh` (16 page loads, no console errors).
+- **20 break tests, each alone; 19 stopped,** by the cases meant to catch them: 0,0 let through (4); a half-typed date taken as blank (4); location rounded to 3 decimals (3); the name left behind on clearing (2); the date read as UTC (5); a failed nights save not put back (9); wrong stop numbers (7, 8); no `rel="noopener"` (7); a stop or a trip update that changes no row taken as saved (9, 9); nights up to 600 (6); 10 stops a link (7, 8); the start left out of the link (2); a long name wider than a phone (10); the panel closing on a failed save (9); arrival dates ignoring nights (5); Save in two requests (2); and nights changed during a save, dropped (6) or raced (6).
+- **The one that wasn't:** removing `setNights`' early return alone. The loop below it still sends the last number, so the result is right; without the loop, case 6 fails either way.
+- **Seen in screenshots:** a 5-stop trip, the open panel at 1280px and 390px, and the seed's sample trip.
+- **Not tested here (so named):** that Google accepts the links. The check compares addresses and never opens Google; Lisa opens one of each kind by hand before the merge. Also a typed date on iPhone's own date picker.
+- **Plan-adversary, Codex, round 1** (`docs/superpowers/reviews/2026-12-27-task25-plan-adversary-r1.md`): 0 High, 1 Med: Save sent the start point and the date as two requests, so it could save half. Fixed: one update, and case 2 counts the requests. No second round: no High was open.
+- **No SQL in this plan,** so `adversary-sql-check.sh` wasn't needed; the columns were tested with the DB PR (#92: 36 pgTAP tests).
