@@ -19,3 +19,9 @@ Step 4: added three Help list items (start and date, nights, Open in Google Maps
 ## Task 25, call 5
 
 Step 5: verified. Lint, production build (55 routes prerendered), all 12 check scripts (trip-links 13, trip 11, suggest 12, name-search 14, seo 31, help 7, header 7, saved 7, state 8, map 6, scroll 5) and app-check pass. Diff lists exactly the 8 expected files, no stray changes, no hard-coded colors.
+
+## Task 25, call 6
+
+Step 6: commit. Tree already clean; all Task 25 files appear in git log main..HEAD via checkpoint commits. No new commit needed.
+
+TASK 25 COMPLETE

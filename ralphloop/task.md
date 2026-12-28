@@ -1072,7 +1072,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   ```
   Re-read the spec's Part A from "UI, on `/trips/:id`" to "Done when", and run `style-task.md`'s self-check.
 
-- [ ] **Step 6: Commit.** `git commit -m "Task 25: trip start, dates, nights and Open in Google Maps (trip routes, Part A)"`
+- [x] **Step 6: Commit.** `git commit -m "Task 25: trip start, dates, nights and Open in Google Maps (trip routes, Part A)"`
 
 **QC (for Shawn, in the browser; the Vercel preview uses production's data, so a start point you save there is really saved):**
 - Open one of your trips. It looks as before, plus **Add start and date**, **Open in Google Maps**, and **Nights** under each stop.
