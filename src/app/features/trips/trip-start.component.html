@@ -1,0 +1,106 @@
+@let t = trip();
+<div class="summary">
+  @if (t.start || t.startsOn) {
+    <span class="summary-text">
+      @if (t.start) {
+        From {{ t.start.label ?? 'your start point' }}
+      }
+      @if (t.start && t.startsOn) {
+        ·
+      }
+      @if (t.startsOn) {
+        {{ t.start ? 'starts' : 'Starts' }} {{ t.startsOn | date: 'EEE, MMM d, y' }}
+      }
+    </span>
+  }
+  <button
+    #toggle
+    type="button"
+    class="rt-btn rt-btn--sm"
+    [attr.aria-expanded]="open()"
+    (click)="open() ? closePanel() : openPanel()"
+  >
+    {{ t.start || t.startsOn ? 'Edit' : 'Add start and date' }}
+  </button>
+</div>
+@if (open()) {
+  <form class="rt-dashed-panel" aria-label="Start and date" (ngSubmit)="save(dateBox)">
+    <button
+      type="button"
+      class="rt-btn rt-btn--sm rt-btn--mustard use-location"
+      [disabled]="locating() || saving()"
+      (click)="useMyLocation()"
+    >
+      Use my location
+    </button>
+    <div class="rt-field-row">
+      <label class="rt-field">
+        <span class="rt-label">Latitude</span>
+        <input
+          class="rt-input rt-input--sm"
+          name="startLat"
+          autocomplete="off"
+          placeholder="38.1234"
+          [ngModel]="lat()"
+          (ngModelChange)="lat.set($event)"
+        />
+      </label>
+      <label class="rt-field">
+        <span class="rt-label">Longitude</span>
+        <input
+          class="rt-input rt-input--sm"
+          name="startLng"
+          autocomplete="off"
+          placeholder="-91.5678"
+          [ngModel]="lng()"
+          (ngModelChange)="lng.set($event)"
+        />
+      </label>
+    </div>
+    <p class="rt-help">Only you can see this. It goes to Google when you open the trip in Google Maps.</p>
+    <div class="rt-field-row">
+      <label class="rt-field">
+        <span class="rt-label">Name (optional)</span>
+        <input
+          class="rt-input rt-input--sm"
+          name="startLabel"
+          autocomplete="off"
+          maxlength="80"
+          placeholder="Home"
+          [ngModel]="label()"
+          (ngModelChange)="label.set($event)"
+        />
+      </label>
+      <label class="rt-field">
+        <span class="rt-label">Start date</span>
+        <input
+          #dateBox
+          class="rt-input rt-input--sm"
+          type="date"
+          name="startsOn"
+          min="2000-01-01"
+          max="2100-12-31"
+          [ngModel]="date()"
+          (ngModelChange)="date.set($event)"
+        />
+      </label>
+    </div>
+    @if (error(); as message) {
+      <p class="rt-error" role="alert">{{ message }}</p>
+    }
+    <div class="actions">
+      @if (t.start) {
+        <button
+          type="button"
+          class="rt-btn rt-btn--sm rt-btn--danger-outline"
+          [disabled]="saving()"
+          (click)="clearStart()"
+        >
+          Clear start point
+        </button>
+      }
+      <button type="button" class="rt-btn rt-btn--sm" [disabled]="saving()" (click)="closePanel()">Cancel</button>
+      <button type="submit" class="rt-btn rt-btn--sm rt-btn--cherry" [disabled]="locating() || saving()">Save</button>
+    </div>
+  </form>
+}

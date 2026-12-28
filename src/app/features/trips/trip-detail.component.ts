@@ -3,17 +3,26 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Campground } from '../../core/models/campground.model';
-import { Trip, TripStop } from '../../core/models/trip.model';
+import { Trip, TripStartChange, TripStop } from '../../core/models/trip.model';
 import { CampgroundsService } from '../../core/services/campgrounds.service';
 import { FavoritesService } from '../../core/services/favorites.service';
 import { TripsService } from '../../core/services/trips.service';
 import { CampgroundDetailPanelComponent } from '../../shared/ui/campground-detail-panel/campground-detail-panel.component';
 import { CampgroundMapComponent } from '../../shared/ui/campground-map/campground-map.component';
 import { MapSizeService } from '../../core/services/map-size.service';
+import { arrivalDates, TripLink, tripLinks } from '../../core/util/trip-links';
+import { TripStartComponent } from './trip-start.component';
 
 @Component({
   selector: 'app-trip-detail',
-  imports: [DatePipe, FormsModule, RouterLink, CampgroundMapComponent, CampgroundDetailPanelComponent],
+  imports: [
+    DatePipe,
+    FormsModule,
+    RouterLink,
+    CampgroundMapComponent,
+    CampgroundDetailPanelComponent,
+    TripStartComponent,
+  ],
   templateUrl: './trip-detail.component.html',
   styles: `
     :host {
@@ -113,6 +122,30 @@ import { MapSizeService } from '../../core/services/map-size.service';
       display: flex;
       gap: 6px;
     }
+    .stay {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+      align-items: center;
+      padding: 0 14px 12px 86px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .nights {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .nights .rt-input {
+      width: 72px;
+    }
+    .google {
+      flex: none;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
     .reorder {
       display: flex;
       flex-direction: column;
@@ -151,7 +184,8 @@ import { MapSizeService } from '../../core/services/map-size.service';
       :host {
         flex: none;
       }
-      .detail {
+      .detail,
+      .stay {
         padding-left: 14px;
       }
     }
@@ -182,6 +216,26 @@ export class TripDetailComponent implements OnInit {
   protected readonly selectedCampgroundId = computed(
     () => this.stops().find((s) => s.stopId === this.openStopId())?.campground.id ?? null,
   );
+  protected readonly google = computed(() =>
+    tripLinks(
+      this.trip()?.start ?? null,
+      this.stops().map(({ campground: c }, i) => ({ number: i + 1, name: c.name, lat: c.lat, lng: c.lng })),
+    ),
+  );
+  protected readonly leftOut = computed(() =>
+    this.google()
+      .leftOut.map((s) => `${s.name} (stop ${s.number})`)
+      .join(', '),
+  );
+  protected readonly arrivals = computed(() =>
+    arrivalDates(
+      this.trip()?.startsOn ?? null,
+      this.stops().map((s) => s.nights),
+    ),
+  );
+  protected readonly nightsError = signal<{ stopId: string; message: string } | null>(null);
+  /** The nights the database holds, for each stop being saved. */
+  private readonly savedNights = new Map<string, number>();
   protected readonly addable = computed(() => {
     const inTrip = new Set(this.stops().map((s) => s.campground.id));
     return this.favorites().filter((c) => !inTrip.has(c.id) && !c.retired);
@@ -224,7 +278,56 @@ export class TripDetailComponent implements OnInit {
   private async reloadStops(): Promise<void> {
     const trip = this.trip();
     if (trip) {
-      this.stops.set(await this.tripsService.getTripStops(trip.id));
+      const stops = await this.tripsService.getTripStops(trip.id);
+      // Nights still being saved stay as typed: the rows just read may be older.
+      this.stops.set(
+        stops.map((s) => (this.savedNights.has(s.stopId) ? { ...s, nights: this.nightsOf(s.stopId) ?? s.nights } : s)),
+      );
+    }
+  }
+
+  protected applyStart(change: TripStartChange): void {
+    this.trip.update((t) => t && { ...t, ...change });
+  }
+
+  protected linkLabel({ from, to }: TripLink): string {
+    return from === to ? `Stop ${from}` : `Stops ${from}–${to}`;
+  }
+
+  private nightsOf(stopId: string): number | undefined {
+    return this.stops().find((s) => s.stopId === stopId)?.nights;
+  }
+
+  private showNights(stopId: string, nights: number): void {
+    this.stops.update((stops) => stops.map((s) => (s.stopId === stopId ? { ...s, nights } : s)));
+  }
+
+  protected async setNights({ stopId, nights: before }: TripStop, box: HTMLInputElement): Promise<void> {
+    const trip = this.trip();
+    const nights = box.value.trim() ? Number(box.value) : NaN;
+    if (!trip || !Number.isInteger(nights) || nights < 0 || nights > 60) {
+      box.value = String(before);
+      this.nightsError.set({ stopId, message: 'Nights can be 0 to 60.' });
+      return;
+    }
+    this.nightsError.set(null);
+    this.showNights(stopId, nights);
+    if (this.savedNights.has(stopId)) {
+      return; // The save already running sends this number next.
+    }
+    this.savedNights.set(stopId, before);
+    try {
+      let next = this.nightsOf(stopId);
+      while (next !== undefined && next !== this.savedNights.get(stopId)) {
+        await this.tripsService.setNights(trip.id, stopId, next);
+        this.savedNights.set(stopId, next);
+        next = this.nightsOf(stopId);
+      }
+    } catch {
+      this.showNights(stopId, this.savedNights.get(stopId) ?? before);
+      this.nightsError.set({ stopId, message: "Couldn't save the nights — try again." });
+    } finally {
+      this.savedNights.delete(stopId);
     }
   }
 
@@ -243,7 +346,7 @@ export class TripDetailComponent implements OnInit {
     this.error.set('');
     try {
       await this.tripsService.renameTrip(trip.id, name);
-      this.trip.set({ ...trip, name });
+      this.trip.update((t) => t && { ...t, name });
       this.renaming.set(false);
     } catch {
       this.error.set("Couldn't rename this trip — try again.");

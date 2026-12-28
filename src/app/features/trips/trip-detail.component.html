@@ -69,6 +69,31 @@
         <p class="rt-error">{{ error() }}</p>
       }
       <div class="rt-scroll-list">
+        <app-trip-start [trip]="t" (changed)="applyStart($event)" />
+        @if (google(); as g) {
+          @if (g.links.length === 1) {
+            <div class="google">
+              <a class="rt-btn rt-btn--sm rt-btn--mustard" target="_blank" rel="noopener" [href]="g.links[0].url"
+                >Open in Google Maps</a
+              >
+            </div>
+          } @else if (g.links.length > 1) {
+            <div class="google" role="group" aria-labelledby="google-links">
+              <span id="google-links" class="rt-label">Open in Google Maps</span>
+              @for (link of g.links; track link.from) {
+                <a class="rt-btn rt-btn--sm rt-btn--mustard" target="_blank" rel="noopener" [href]="link.url">{{
+                  linkLabel(link)
+                }}</a>
+              }
+            </div>
+          }
+          @if (leftOut()) {
+            <p class="rt-help">
+              {{ g.links.length ? 'Not in the Google link' : 'No Google link' }}, because we don't have a location:
+              {{ leftOut() }}.
+            </p>
+          }
+        }
         @for (stop of stops(); track stop.stopId; let i = $index; let first = $first; let last = $last) {
           <div class="stop-card" [class.is-open]="openStopId() === stop.stopId">
             <div
@@ -123,6 +148,28 @@
               >
                 Remove
               </button>
+            </div>
+            <div class="stay">
+              <label class="nights">
+                Nights
+                <input
+                  #nightsBox
+                  class="rt-input rt-input--sm"
+                  type="number"
+                  min="0"
+                  max="60"
+                  [value]="stop.nights"
+                  (change)="setNights(stop, nightsBox)"
+                />
+              </label>
+              @if (arrivals()[i]; as arrive) {
+                <span>Arrive {{ arrive | date: 'EEE, MMM d' }}</span>
+              }
+              @if (nightsError(); as e) {
+                @if (e.stopId === stop.stopId) {
+                  <span class="rt-error" role="alert">{{ e.message }}</span>
+                }
+              }
             </div>
             @if (openStopId() === stop.stopId) {
               <div class="detail">
