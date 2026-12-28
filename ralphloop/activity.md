@@ -15,3 +15,7 @@ Step 3: added trip-start component (ts/html) and wired trip-detail (start panel,
 ## Task 25, call 4
 
 Step 4: added three Help list items (start and date, nights, Open in Google Maps) before the Rename item. Lint, production build and app-check pass.
+
+## Task 25, call 5
+
+Step 5: verified. Lint, production build (55 routes prerendered), all 12 check scripts (trip-links 13, trip 11, suggest 12, name-search 14, seo 31, help 7, header 7, saved 7, state 8, map 6, scroll 5) and app-check pass. Diff lists exactly the 8 expected files, no stray changes, no hard-coded colors.
