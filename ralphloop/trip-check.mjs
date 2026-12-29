@@ -105,6 +105,8 @@ let failing = false; // case 9 breaks saves on purpose: the browser logs those
 
 async function newContext(session, options = {}) {
   const ctx = await browser.newContext({ viewport: WIDE, geolocation: HERE, permissions: ['geolocation'], ...options });
+  // Never the real function: a check must not reach the route provider (Task 26).
+  await ctx.route(/\/functions\/v1\/trip-route/, (r) => r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, contentType: 'application/json', body: '{"status":"no_route"}' }));
   await ctx.route(/tile\.openstreetmap\.org/, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: BLANK_PNG }));
   await ctx.addInitScript(
     ([k, v]) => {
@@ -251,7 +253,7 @@ try {
     await press(page, 'Add start and date');
     const blank = await read(page);
     eq(bad2, 'the panel opens with', blank.form, '|||');
-    if (!blank.side.includes('Only you can see this. It goes to Google when you open the trip in Google Maps.')) bad2.push('the panel does not say who sees the start point');
+    if (!blank.side.includes('Only you can see this. To work out the driving route, we send openrouteservice a point up to about 2 miles away, not the exact one. Google Maps gets the exact point when you open the trip there.')) bad2.push('the panel does not say who sees the start point');
     eq(bad2, 'with no start point the buttons are', blank.buttons, ['Use my location', 'Cancel', 'Save']);
     await fillStart(page, { lat: ' 38.5 ', lng: '-92.25', label: '  Zz base ', date: '2027-06-04' });
     // One request, so a failure can't save the point and lose the date.

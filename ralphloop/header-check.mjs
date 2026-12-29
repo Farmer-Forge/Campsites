@@ -97,6 +97,8 @@ async function firstTripId(session) {
 
 async function newContext(browser, session) {
   const context = await browser.newContext();
+  // Never the real function: a check must not reach the route provider (Task 26).
+  await context.route(/\/functions\/v1\/trip-route/, (r) => r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, contentType: 'application/json', body: '{"status":"no_route"}' }));
   await context.route(/\.tile\.openstreetmap\.org\//, (route) =>
     route.fulfill({ status: 200, contentType: 'image/png', body: BLANK_PNG }),
   );

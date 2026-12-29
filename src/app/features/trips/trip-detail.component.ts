@@ -1,17 +1,35 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Campground } from '../../core/models/campground.model';
+import { Campground, hasLocation } from '../../core/models/campground.model';
 import { Trip, TripStartChange, TripStop } from '../../core/models/trip.model';
 import { CampgroundsService } from '../../core/services/campgrounds.service';
 import { FavoritesService } from '../../core/services/favorites.service';
+import { TripRouteService } from '../../core/services/trip-route.service';
 import { TripsService } from '../../core/services/trips.service';
 import { CampgroundDetailPanelComponent } from '../../shared/ui/campground-detail-panel/campground-detail-panel.component';
-import { CampgroundMapComponent } from '../../shared/ui/campground-map/campground-map.component';
+import { CampgroundMapComponent, RouteLine } from '../../shared/ui/campground-map/campground-map.component';
 import { MapSizeService } from '../../core/services/map-size.service';
 import { arrivalDates, TripLink, tripLinks } from '../../core/util/trip-links';
+import { driveText, legLabels, routeFits, RouteStop, TripRoute } from '../../core/util/trip-route';
 import { TripStartComponent } from './trip-start.component';
+
+/** How long to wait after a change before asking for a new route, so a run of changes asks once. */
+const SETTLE_MS = 1000;
+/** Another tab is already working the route out: how often to ask again, and for how long. */
+const RETRY_MS = 2000;
+const GIVE_UP_MS = 15_000;
+const MAX_RELOADS = 3;
+
+const ROUTE_FAILED = "Couldn't work out the driving route right now.";
+const ROUTE_MESSAGES = {
+  no_route: '',
+  too_many_stops: 'This trip has too many stops for a driving route. The limit is 50, counting the start.',
+  limit_reached: "You've reached today's limit for new driving routes. Try again tomorrow.",
+};
+
+const wait = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
 
 @Component({
   selector: 'app-trip-detail',
@@ -63,6 +81,11 @@ import { TripStartComponent } from './trip-start.component';
       font-size: 14px;
       font-weight: 600;
       margin-right: auto;
+    }
+    .drive {
+      flex: none;
+      padding: 0 14px;
+      font-weight: 600;
     }
     .stop-card {
       flex: none;
@@ -191,13 +214,15 @@ import { TripStartComponent } from './trip-start.component';
     }
   `,
 })
-export class TripDetailComponent implements OnInit {
+export class TripDetailComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly tripsService = inject(TripsService);
+  private readonly tripRouteService = inject(TripRouteService);
   private readonly favoritesService = inject(FavoritesService);
   private readonly campgroundsService = inject(CampgroundsService);
   protected readonly mapSize = inject(MapSizeService);
+  protected readonly hasLocation = hasLocation;
 
   protected readonly trip = signal<Trip | null>(null);
   protected readonly stops = signal<TripStop[]>([]);
@@ -233,6 +258,28 @@ export class TripDetailComponent implements OnInit {
       this.stops().map((s) => s.nights),
     ),
   );
+  /** The driving route for the stops as they are now. Null while it's being worked out, and when there isn't one. */
+  protected readonly drivingRoute = signal<TripRoute | null>(null);
+  protected readonly routeMessage = signal('');
+  protected readonly routeLine = computed<RouteLine | null>(() => {
+    const route = this.drivingRoute();
+    return route && { points: route.line.map(([lng, lat]) => [lat, lng]), fromStartArea: route.fromStartArea };
+  });
+  protected readonly routeTotal = computed(() => {
+    const route = this.drivingRoute();
+    return route && `${route.fromStartArea ? 'About ' : ''}${driveText(route.metres, route.seconds)} of driving`;
+  });
+  protected readonly drives = computed(() => {
+    const route = this.drivingRoute();
+    return route ? legLabels(route, this.routeStops()) : new Map<string, string>();
+  });
+  private readonly routeStops = computed<RouteStop[]>(() =>
+    this.stops().map(({ stopId, campground: c }) => ({ stopId, name: c.name, placed: hasLocation(c) })),
+  );
+  /** Goes up whenever the route on the page stops being right, so an answer to an earlier question is ignored. */
+  private routeTurn = 0;
+  private routeTimer: ReturnType<typeof setTimeout> | undefined;
+  private savesUnderWay = 0;
   protected readonly nightsError = signal<{ stopId: string; message: string } | null>(null);
   /** The nights the database holds, for each stop being saved. */
   private readonly savedNights = new Map<string, number>();
@@ -245,8 +292,13 @@ export class TripDetailComponent implements OnInit {
     void this.load();
   }
 
+  ngOnDestroy(): void {
+    this.dropRoute();
+  }
+
   protected async load(): Promise<void> {
     const id = this.route.snapshot.paramMap.get('id');
+    this.dropRoute();
     this.loading.set(true);
     this.loadError.set(false);
     this.trip.set(null);
@@ -267,6 +319,7 @@ export class TripDetailComponent implements OnInit {
     if (!this.trip()) {
       return;
     }
+    void this.askRoute(this.routeTurn);
     try {
       await this.favoritesService.loadFavoriteIds();
       this.favorites.set(await this.campgroundsService.getByIds([...this.favoritesService.favoriteIds()]));
@@ -278,16 +331,104 @@ export class TripDetailComponent implements OnInit {
   private async reloadStops(): Promise<void> {
     const trip = this.trip();
     if (trip) {
-      const stops = await this.tripsService.getTripStops(trip.id);
-      // Nights still being saved stay as typed: the rows just read may be older.
-      this.stops.set(
-        stops.map((s) => (this.savedNights.has(s.stopId) ? { ...s, nights: this.nightsOf(s.stopId) ?? s.nights } : s)),
-      );
+      this.showStops(await this.tripsService.getTripStops(trip.id));
     }
   }
 
+  private showStops(stops: TripStop[]): void {
+    // Nights still being saved stay as typed: the rows just read may be older.
+    this.stops.set(
+      stops.map((s) => (this.savedNights.has(s.stopId) ? { ...s, nights: this.nightsOf(s.stopId) ?? s.nights } : s)),
+    );
+  }
+
   protected applyStart(change: TripStartChange): void {
+    const before = this.trip()?.start;
     this.trip.update((t) => t && { ...t, ...change });
+    const now = this.trip()?.start;
+    if (before?.lat !== now?.lat || before?.lng !== now?.lng) {
+      this.dropRoute();
+      this.askRouteSoon();
+    }
+  }
+
+  /** Takes the route off the page and off the map: it's no longer this trip's, or may soon not be. */
+  private dropRoute(): void {
+    this.routeTurn++;
+    clearTimeout(this.routeTimer);
+    this.drivingRoute.set(null);
+    this.routeMessage.set('');
+  }
+
+  private askRouteSoon(): void {
+    clearTimeout(this.routeTimer);
+    // A stop still being saved: its own save asks when it ends.
+    if (!this.savesUnderWay) {
+      const turn = this.routeTurn;
+      this.routeTimer = setTimeout(() => void this.askRoute(turn), SETTLE_MS);
+    }
+  }
+
+  /** Runs a change to the stops. The old route goes at once, and a new one is asked for once every change is saved. */
+  private async changingStops(change: () => Promise<void>): Promise<void> {
+    this.dropRoute();
+    this.savesUnderWay++;
+    try {
+      await change();
+    } finally {
+      this.savesUnderWay--;
+      this.askRouteSoon();
+    }
+  }
+
+  /** Asks for the route and shows it, unless the trip changes first. The rest of the page never waits for it. */
+  private async askRoute(turn: number): Promise<void> {
+    const trip = this.trip();
+    if (!trip || turn !== this.routeTurn) {
+      return;
+    }
+    const giveUpAt = Date.now() + GIVE_UP_MS;
+    let reloads = 0;
+    for (;;) {
+      const answer = await this.tripRouteService.getRoute(trip.id);
+      if (turn !== this.routeTurn) {
+        return;
+      }
+      if (answer.status === 'ok' && routeFits(answer, this.routeStops(), !!this.trip()?.start)) {
+        this.drivingRoute.set(answer);
+        return;
+      }
+      if (answer.status === 'in_progress' && Date.now() + RETRY_MS <= giveUpAt) {
+        await wait(RETRY_MS);
+      } else if ((answer.status === 'out_of_date' || answer.status === 'ok') && reloads < MAX_RELOADS) {
+        // The trip was changed somewhere else, in another tab for example.
+        reloads++;
+        try {
+          const [latest, stops] = await Promise.all([
+            this.tripsService.getTrip(trip.id),
+            this.tripsService.getTripStops(trip.id),
+          ]);
+          if (turn === this.routeTurn && latest) {
+            this.applyLatest(latest, stops);
+          }
+        } catch {
+          // Ask again with what's on the page; the tries run out if it doesn't fit.
+        }
+      } else {
+        this.routeMessage.set(
+          answer.status in ROUTE_MESSAGES ? ROUTE_MESSAGES[answer.status as keyof typeof ROUTE_MESSAGES] : ROUTE_FAILED,
+        );
+        return;
+      }
+      if (turn !== this.routeTurn) {
+        return;
+      }
+    }
+  }
+
+  private applyLatest({ start }: Trip, stops: TripStop[]): void {
+    this.trip.update((t) => t && { ...t, start });
+    this.showStops(stops);
   }
 
   protected linkLabel({ from, to }: TripLink): string {
@@ -380,20 +521,22 @@ export class TripDetailComponent implements OnInit {
     const next = [...before];
     [next[index], next[target]] = [next[target], next[index]];
     this.stops.set(next);
-    this.error.set('');
-    try {
-      await this.tripsService.reorderStops(
-        trip.id,
-        next.map((s) => s.stopId),
-      );
-    } catch {
-      this.error.set("Couldn't reorder stops — try again.");
+    await this.changingStops(async () => {
+      this.error.set('');
       try {
-        await this.reloadStops();
+        await this.tripsService.reorderStops(
+          trip.id,
+          next.map((s) => s.stopId),
+        );
       } catch {
-        this.stops.set(before);
+        this.error.set("Couldn't reorder stops — try again.");
+        try {
+          await this.reloadStops();
+        } catch {
+          this.stops.set(before);
+        }
       }
-    }
+    });
   }
 
   protected async remove(stopId: string): Promise<void> {
@@ -401,13 +544,15 @@ export class TripDetailComponent implements OnInit {
     if (!trip) {
       return;
     }
-    this.error.set('');
-    try {
-      await this.tripsService.removeStop(trip.id, stopId);
-      this.stops.update((s) => s.filter((x) => x.stopId !== stopId));
-    } catch {
-      this.error.set("Couldn't remove that stop — try again.");
-    }
+    await this.changingStops(async () => {
+      this.error.set('');
+      try {
+        await this.tripsService.removeStop(trip.id, stopId);
+        this.stops.update((s) => s.filter((x) => x.stopId !== stopId));
+      } catch {
+        this.error.set("Couldn't remove that stop — try again.");
+      }
+    });
   }
 
   protected async addStop(): Promise<void> {
@@ -416,14 +561,16 @@ export class TripDetailComponent implements OnInit {
     if (!trip || !campgroundId) {
       return;
     }
-    this.error.set('');
-    try {
-      await this.tripsService.addStop(trip.id, campgroundId);
-      this.addChoice.set('');
-      await this.reloadStops();
-    } catch {
-      this.error.set("Couldn't add that stop — try again.");
-    }
+    await this.changingStops(async () => {
+      this.error.set('');
+      try {
+        await this.tripsService.addStop(trip.id, campgroundId);
+        this.addChoice.set('');
+        await this.reloadStops();
+      } catch {
+        this.error.set("Couldn't add that stop — try again.");
+      }
+    });
   }
 
   protected toggleOpen(stopId: string): void {
