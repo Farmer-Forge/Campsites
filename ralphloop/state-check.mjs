@@ -106,6 +106,8 @@ const errors = []; // case 8
 
 async function newContext(browser, session) {
   const ctx = await browser.newContext({ viewport: WIDE, geolocation: HOME, permissions: ['geolocation'] });
+  // Never the real function: a check must not reach the route provider (Task 26).
+  await ctx.route(/\/functions\/v1\/trip-route/, (r) => r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, contentType: 'application/json', body: '{"status":"no_route"}' }));
   await ctx.route(/tile\.openstreetmap\.org/, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: BLANK_PNG }));
   await ctx.addInitScript(HOOK);
   if (session) {

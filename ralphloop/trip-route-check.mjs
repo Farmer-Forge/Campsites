@@ -15,7 +15,7 @@
 //  10. in_progress: asks again after about 2 seconds, then shows the route.
 //  11. out_of_date, and an answer for other stops: the stops are read again; after 3 it gives up in words.
 //  12. Fewer than two places still works, and leaving the page stops the asking.
-//  13. At 390px nothing scrolls sideways.
+//  13. At 390px nothing scrolls sideways. The map shows the whole route, also when it arrives mid-zoom.
 //  14. The start panel's note, and only { tripId } is ever sent.
 //  15. No console errors.
 //
@@ -109,6 +109,7 @@ const read = (page) => page.evaluate(() => {
   const list = [...document.querySelectorAll('.rt-scroll-list > .drive, .rt-scroll-list > .stop-card')];
   return {
     lines: d.length,
+    // Leaflet leaves out corners too close to see: straight lines have at most one a stop, the route more.
     corners: d[0] ? (d[0].match(/[ML]/g) ?? []).length : 0,
     credit: t(document.querySelector('.leaflet-control-attribution')) ?? '',
     markers: [...document.querySelectorAll('.current-location-marker')].length,
@@ -123,7 +124,7 @@ const read = (page) => page.evaluate(() => {
 const shown = (page) => page.waitForFunction(() => /of driving/.test(document.querySelector('.trip-header')?.innerText ?? ''), null, { timeout: 9000 }).catch(() => {});
 const said = (page) => page.waitForSelector('.trip-header .rt-help[role="status"]', { timeout: 9000 }).catch(() => {});
 const none = (bad, what, s) => { eq(bad, `${what}: miles`, s.drives.filter(Boolean), []); eq(bad, `${what}: the credit shows`, s.credit.includes('openrouteservice'), false); eq(bad, `${what}: start markers`, s.markers, 0); };
-const down = (page, i) => page.locator('.stop-card').nth(i).getByRole('button', { name: 'Move down' }).click();
+const down = (page, i) => page.locator('.stop-card').nth(i).getByRole('button', { name: 'Move down', exact: true }).click();
 
 try {
   const pick = (where, n) => sql(`select id || '|' || name from public.campgrounds where retired_at is null and name !~ '[|]' and ${where} order by id collate "C" limit ${n}`).split('\n').filter(Boolean).map((l) => l.split('|')).map(([id, name]) => ({ id, name: name.replace(/\s+/g, ' ').trim() }));
@@ -158,6 +159,7 @@ try {
     const bad = [], bad14 = []; reset();
     const id = makeTrip('start', [a, b], START);
     const page = await open(ctx, id, 'start'); await shown(page);
+    await page.waitForTimeout(800); // the map's zoom
     const s = await read(page);
     eq(bad, 'miles', s.drives, [`about ${L(1)} from your start area`, L(2)]);
     eq(bad, 'totals', s.header, ['About 300 mi · 3 h 5 min of driving Estimates: no traffic, stops or towing.']);
@@ -196,7 +198,7 @@ try {
     const page = await open(ctx, makeTrip('slow', [a, b, c]), 'slow');
     await page.waitForSelector('.stop-card');
     const s = await read(page);
-    eq(bad, 'stops while waiting', s.names.length, 3); eq(bad, 'straight lines while waiting', [s.lines, s.corners], [1, 3]);
+    eq(bad, 'stops while waiting', s.names.length, 3); eq(bad, 'straight lines while waiting', [s.lines, s.corners <= 3], [1, true]);
     eq(bad, 'words while waiting', s.header, []); none(bad, 'while waiting', s);
     await shown(page); eq(bad, 'then', (await read(page)).drives, [null, L(1), L(2)]);
     await page.close(); judge(4, 'the page never waits for the route', bad);
@@ -245,7 +247,7 @@ try {
   { // 8
     const bad = []; reset();
     const page = await open(ctx, makeTrip('stops', [a, b, c]), 'stops'); await shown(page); reset();
-    await page.locator('.stop-card').nth(1).getByRole('button', { name: 'Remove' }).click(); await page.waitForTimeout(60);
+    await page.locator('.stop-card').nth(1).getByRole('button', { name: 'Remove', exact: true }).click(); await page.waitForTimeout(60);
     none(bad, 'just after a remove', await read(page)); await shown(page); eq(bad, 'after a remove', (await read(page)).drives, [null, L(1)]);
     const pickOne = page.getByLabel('Choose a favorite to add'); const options = await pickOne.locator('option').evaluateAll((o) => o.map((e) => e.value).filter(Boolean));
     if (!options.length) throw new Error('Pat has no favorite to add');
@@ -265,7 +267,7 @@ try {
       reset([step]); const what = step.status ?? `HTTP ${step.http}`;
       const page = await open(ctx, id, what); if (words) await said(page); else await page.waitForTimeout(1500);
       const s = await read(page);
-      eq(bad, `${what}: words`, s.header, words ? [words] : []); eq(bad, `${what}: straight lines`, [s.lines, s.corners], [1, 3]); eq(bad, `${what}: calls`, fn.calls.length, 1); none(bad, what, s);
+      eq(bad, `${what}: words`, s.header, words ? [words] : []); eq(bad, `${what}: straight lines`, [s.lines, s.corners <= 3], [1, true]); eq(bad, `${what}: calls`, fn.calls.length, 1); none(bad, what, s);
       await page.close();
     }
     allow500 = false; judge(9, 'no route', bad);
@@ -305,8 +307,12 @@ try {
     const page = await open(phone, makeTrip('phone', [a, x, b, c], START), 'phone'); await shown(page); await page.waitForTimeout(300); const s = await read(page);
     eq(bad, 'sideways', s.sideways, 0); eq(bad, 'miles', s.drives, [`about ${L(1)} from your start area`, 'No location, not in the route', `${L(2)} from ${a.name}`, L(3)]);
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/phone.png`, fullPage: true });
-    await phone.close(); judge(13, 'on a phone', bad);
-    if (process.env.SHOTS) { const p = await open(ctx, sql(`select id from public.trips where ${OURS} and name like '%phone'`), 'wide'); await shown(p); await p.waitForTimeout(500); await p.screenshot({ path: `${process.env.SHOTS}/wide.png` }); await p.close(); }
+    await phone.close();
+    // The route arrives while the map is still zooming to the stops: it must zoom out again to hold it all.
+    const p = await open(ctx, sql(`select id from public.trips where ${OURS} and name like '%phone'`), 'wide'); await shown(p); await p.waitForTimeout(900);
+    eq(bad, 'on a wide screen, the start area is on the map', await p.evaluate(() => { const f = document.querySelector('.rt-map-frame').getBoundingClientRect(), m = document.querySelector('.current-location-marker').getBoundingClientRect(); return m.x >= f.x && m.right <= f.right && m.y >= f.y && m.bottom <= f.bottom; }), true);
+    if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/wide.png` });
+    await p.close(); judge(13, 'on a phone, and the whole route on the map', bad);
   }
   for (const { body } of sent) if (Object.keys(JSON.parse(body)).join() !== 'tripId') globalThis.bad14.push(`sent ${body}`);
   judge(14, "the start panel's note, and what is sent", globalThis.bad14);

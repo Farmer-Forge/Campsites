@@ -78,6 +78,7 @@ export class CampgroundMapComponent implements AfterViewInit, OnDestroy {
   private markers = new Map<string, L.Marker>();
   private lookup = new Map<string, Campground>();
   private ready = false;
+  private zooming = false;
 
   constructor() {
     effect(() => {
@@ -97,8 +98,8 @@ export class CampgroundMapComponent implements AfterViewInit, OnDestroy {
       }
       untracked(() => {
         this.drawRoute();
-        if (line && !this.selectedId()) {
-          this.fitToStops();
+        if (line) {
+          this.fitToRoute();
         }
       });
     });
@@ -136,6 +137,8 @@ export class CampgroundMapComponent implements AfterViewInit, OnDestroy {
     this.cluster = (window as unknown as { L: typeof L }).L.markerClusterGroup({ chunkedLoading: true });
     map.addLayer(this.cluster);
 
+    map.on('zoomstart', () => (this.zooming = true));
+    map.on('zoomend', () => (this.zooming = false));
     map.on('contextmenu', (e: L.LeafletMouseEvent) => {
       if (this.allowLocationPick()) {
         this.openPickPopup(e.latlng);
@@ -237,6 +240,15 @@ export class CampgroundMapComponent implements AfterViewInit, OnDestroy {
       }
     } else if (this.stopPoints.length >= 2) {
       this.route = L.polyline(this.stopPoints).addTo(map);
+    }
+  }
+
+  /** Zooms out to the whole route, unless a stop is open. Leaflet drops a zoom asked for during another, so wait. */
+  private fitToRoute(): void {
+    if (this.zooming) {
+      this.map?.once('zoomend', () => this.fitToRoute());
+    } else if (this.routeLine() && !this.selectedId()) {
+      this.fitToStops();
     }
   }
 
