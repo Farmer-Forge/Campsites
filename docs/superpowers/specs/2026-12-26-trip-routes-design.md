@@ -1,6 +1,7 @@
 # Trip routes: Google Maps link, driving route, campgrounds along the way
 
 Status: **approved for planning by the Codex gate, 2026-12-26 (round 2, `2e0b34d`).** Drafted by desktop. The owner asked for the plan in chat. Revised by Lisa the same day: saved routes are deleted when their points change, legs name their stops, and Part C places a stop by leg.
+**Part B amended 2026-12-27** (Lisa), after the owner chose to round the start point to 5 km and desktop checked the provider's terms: see "The start point is rounded", Provider, and the UI wording. Part A is live (#92, #94).
 Written against Campsites `main` `f4a7330` (read from GitHub 2026-12-26). It landed here with Part A's database PR (2026-12-27).
 
 ## Goal
@@ -83,9 +84,24 @@ Build the links in one pure function, so they can be checked without a browser.
 openrouteservice (HeiGIT), Standard plan, profile `driving-car`.
 
 - Endpoint: `POST https://api.heigit.org/openrouteservice/v2/directions/driving-car/geojson`. **Not** `api.openrouteservice.org`: HeiGIT announced its shut-off for 2026-09-28, and many examples still use it.
-- Published limits: 2,000 directions a day and 40 a minute; 50 waypoints and 6,000 km per route. The current plans page needs a sign-in, so confirm the limits in the account dashboard.
+- Limits, confirmed on HeiGIT's account site 2026-12-27: 2,000 directions a day and 40 a minute. 50 waypoints and 6,000 km per route come from older published pages and aren't confirmed; a refusal for either is an ordinary provider failure.
+- One account per person, and repeated overuse can get it blocked. Local, preview and production all share the one daily limit, so automated tests never call the provider (see "Applies to every part").
 - Coordinates are **longitude, latitude**, the reverse of Leaflet and the Google link.
-- **Owner's decision, 2026-12-26:** go ahead on the basis that Campsites fits the Standard plan's terms. The plan excludes commercial use. Desktop found no published definition of that, and no statement on storing routes.
+- **Owner's decision, 2026-12-26:** go ahead on the basis that Campsites fits the Standard plan's terms. The terms and plans pages, read 2026-12-27, don't mention commercial use, and say nothing about storing routes.
+- **Licence:** results are CC-BY-SA 4.0. Saving a route and showing it to the trip's owner with the credit line is the only use here. Publishing or exporting routes would need the licence looked at again.
+- **Personal data:** the terms list sending it as unacceptable use. Desktop put this to the owner on 2026-12-27, with two ways forward: round the start point, or ask HeiGIT support. **The owner chose rounding, to 5 km,** and that is the basis for sending a start point at all. Rounding makes the point much less revealing; this spec doesn't claim it settles how HeiGIT or the law would class it, and HeiGIT hasn't been asked. If HeiGIT ever objects, stop sending the start point: the route then begins at the first stop, and nothing else changes. The request carries only coordinates, the profile and the snap radius: no user id, trip id, stop id or name.
+
+### The start point is rounded
+
+**Owner's decision, 2026-12-27:** the start point is rounded to 5 km before it goes to the provider. Campground stops stay exact.
+
+- `trip-route` rounds it before hashing and before the provider call, in one pure function. The exact point is never sent, hashed, logged or saved outside `trips`.
+- **A fixed grid, never a random offset,** so the same start always gives the same point and the saved route still matches. With `step = 5 / 111.195` degrees: `lat' = round(lat / step) * step`; then `step_lng = step / cos(lat')` and `lng' = round(lng / step_lng) * step_lng`. The longitude step uses the rounded latitude, so every point in a row shares it. Keep the results in range (latitude -90 to 90, longitude -180 to 180, and a finite step near the poles), and round them to 6 decimals.
+- This moves the point by at most about 3.6 km. A start beside a road therefore still has that road inside the 5 km snap radius. A start further from any road may not, and gets the ordinary failure.
+- Decide "has a start point" from the exact columns, before rounding. A rounded point that lands on 0,0 is still a start point, not "no location".
+- The saved line begins on a road near the rounded point, not at the camper's home. It is still treated as private: see "Deleting an old route".
+- The first leg and the trip's totals are approximate, and the page says so.
+- Part A's Google Maps link isn't part of this decision and keeps the exact start.
 
 ### Edge function `trip-route`
 
@@ -93,7 +109,7 @@ The browser sends only a trip id. The function:
 
 1. checks the caller's token, as `delete-account` does;
 2. reads the trip and stops **as the caller**, so row security decides access;
-3. builds the point list (start point if set, then stops in order, without 0,0 points), keeping the stop id with each point, and hashes the ids and coordinates with the profile and provider;
+3. builds the point list (the **rounded** start point if one is set, then stops in order, without stops at 0,0), keeping the stop id with each point, and hashes the ids and coordinates with the profile and provider;
 4. returns the saved route if the hash matches;
 5. otherwise claims the work (below), and only with the claim calls the provider, saves the result and returns it.
 
@@ -114,7 +130,8 @@ Rules:
 - Fewer than 2 points: delete any saved route and return "no route" without calling out. Over 50 points: delete it and return a clear "too many stops".
 - The provider must return exactly one leg fewer than the points sent. Anything else is a failure, and nothing is saved.
 - Set a timeout. Don't retry on 403 or 429.
-- Never log coordinates. A start point is often someone's home.
+- The provider's address can be overridden by a function setting, `ORS_URL`, so tests can point at a local stub. It is never set on the hosted project.
+- Never log coordinates, including inside a provider's error message, which can quote them. Log the status and the provider's error code only.
 - Campground points can sit off the road network. Set a wider snap radius than the default (suggest 5 km) and test with real backcountry points.
 
 ### Database (additive)
@@ -124,7 +141,7 @@ Rules:
 - **`trips.route_rev`** `int not null default 0`: goes up each time the trip's route points change.
 - **`trip_route_claims`**: one row per trip (`trip_id` primary key, cascade delete), a random `claim_id`, `input_hash`, `expires_at`. Service role only. No coordinates.
 - **`trip_route_usage`**: a per-user, per-day count, raised atomically by a service-role-only function. Suggested allowance: 50 new routes a day per user. Cached routes don't count.
-- Simplify the stored line (suggest about 100 m tolerance). Part C searches against it, and a cross-country line has thousands of points. Simplify **each leg separately**, keeping its end points, then join them. The leg fractions come from the lengths of those simplified legs, measured the same way `st_linelocatepoint` measures (on `geometry`), not from the provider's road miles.
+- Simplify the stored line (suggest about 100 m tolerance). Part C searches against it, and a cross-country line has thousands of points. Simplify **each leg separately**, keeping its end points, then join them. The leg fractions come from the lengths of those simplified legs, measured the same way `st_linelocatepoint` measures (on `geometry`), not from the provider's road miles. A leg can have no length (two points that snap to the same spot): keep it, with equal fractions. If the whole line has no length, save nothing and answer "no route".
 
 **Deleting an old route.** The line can start at someone's home, so it mustn't stay after the camper clears or moves the start point, even if they close the page straight away.
 
@@ -137,11 +154,13 @@ Rules:
 - `CampgroundMapComponent` gets an optional route line input. With one, it draws that; without one, it keeps today's straight lines. Finder and Favorites don't change.
 - Between stops: "142 mi · 2 h 35 min". In the header: the totals.
 - Match each leg to its stops by `from_stop_id` and `to_stop_id`, never by its place in the list. Show it above its `to_stop_id` stop. A stop with no location says "No location, not in the route", and the leg that passes over it names the stop it's measured from.
+- With a start point set, the first leg and the header totals say "about", for example "about 142 mi · 2 h 35 min from your start area".
+- **Start marker:** drawn where the saved line begins, labelled "Start area (approximate)", with no camper-typed name beside it, because it isn't the exact place. With no route there is no start marker, as today.
 - Label times as estimates: they don't include traffic, stops or towing.
 - After a reorder, wait about a second before asking for a new route, and ignore an answer for an older order.
 - **Any failure keeps the page working:** straight lines, no miles or times, and "Couldn't work out the driving route right now."
-- Credit on the map when a route shows: "© openrouteservice.org by HeiGIT", beside the existing OpenStreetMap credit.
-- Where the start point is entered, say it's sent to the routing service to work out the route.
+- Credit on the map when a route shows: "© openrouteservice by HeiGIT | Data from OpenStreetMap" (the terms' wording), beside the existing OpenStreetMap credit.
+- Where the start point is entered, replace Part A's note with: "Only you can see this. To work out the driving route, we send openrouteservice a point up to about 2 miles away, not the exact one. Google Maps gets the exact point when you open the trip there."
 
 ### Done when
 
@@ -155,6 +174,9 @@ Rules:
 - With a no-location stop first, in the middle and last, every distance shows against the right pair of stops.
 - Deleting a trip and deleting an account still work with the triggers in place (pgTAP).
 - The built app contains no key.
+- Rounding: the same start always gives the same point, and no start moves more than 3.6 km. Checked over points from Florida to Alaska, on both sides of a grid line, near 0,0, at ±180 and near the poles.
+- With a start point set, the request received by the stub holds the rounded point, the exact one appears nowhere in it, and no log line from the function holds either, on success or failure.
+- By hand, once `trip-route` is deployed and before its UI merges: the real provider accepts the key and returns a route for a trip with a rounded start and a real backcountry campground. Use campgrounds and a public place, never a real home.
 
 ---
 
@@ -211,4 +233,5 @@ Rules:
 
 1. 50 new routes a day per user.
 2. No site-wide daily stop: the provider's own refusal is enough, because the page falls back to straight lines.
-3. Exact wording and placement on phones are settled in each part's plan, from measured widths.
+3. Moving the start point deletes the saved route even when the rounded point stays the same. That costs one extra provider call and keeps the deletion rule simple.
+4. Exact wording and placement on phones are settled in each part's plan, from measured widths.

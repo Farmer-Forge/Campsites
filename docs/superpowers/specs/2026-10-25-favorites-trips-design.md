@@ -112,7 +112,7 @@ A favorite or a trip stop can be a **retired campground** (OpenStreetMap no long
 
 ## Change: trip routes (Shawn, 2026-12-26; spec 1, **Fixes** #18)
 
-Trips grow in three parts, designed in [`2026-12-26-trip-routes-design.md`](2026-12-26-trip-routes-design.md): a start point, a start date, nights at each stop and an Open in Google Maps link (Part A); the driving route (Part B); campgrounds along the way (Part C). Where that spec and this one differ, that one wins. Until Part A's pages ship (Task 25), Trip detail works as described above.
+Trips grow in three parts, designed in [`2026-12-26-trip-routes-design.md`](2026-12-26-trip-routes-design.md): a start point, a start date, nights at each stop and an Open in Google Maps link (Part A); the driving route (Part B); campgrounds along the way (Part C). Where that spec and this one differ, that one wins. Part A's pages are live (Task 25). Part B's database and edge function (spec 1, **Fixes** #19) change nothing a camper sees: until Task 26 ships, the trip map keeps its straight lines, with no miles or times.
 
 ## Out of scope
 
