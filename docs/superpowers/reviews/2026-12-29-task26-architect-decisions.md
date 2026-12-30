@@ -14,6 +14,6 @@ D3: A stop with no location says "No location, not in the route" only while a ro
 D4: An answer that doesn't fit the stops on the page counts as `out_of_date`: read the trip again and ask again, at most 3 times, then the "couldn't" message. Draft: that (Step 4, `askRoute`). Other: show the message at once.
 D5: While the route is being worked out the page says nothing; the straight lines show. Draft: that. Other: "Working out the route…".
 D6: Under two places to join (`no_route`), the page says nothing about routes. The approved plan says so. Draft: that. Other: a sentence.
-D7: After a failed save of a stop change the page asks for the route again, because the database may or may not have changed. When it didn't change, the saved route comes back at no cost. Draft: that (Step 4, `changingStops`). Other: put the old route back without asking.
+D7: After a failed save of a stop or start change the page asks for the route again, because the database may or may not have changed. When it didn't change, the saved route comes back at no cost. Draft: that (Step 4, `changingRoute`). Other: put the old route back without asking.
 D8: The browser gives up on the function after 30 seconds, twice the function's own limit on the provider. Draft: that (Step 2). Other: no limit.
 D9: `trip-route-check.mjs` writes to the local database (Pat's trips named "Zzcheck route …", removed afterwards) and refuses a `DATABASE_URL` that isn't on the same machine. It never reaches the provider. Other: none; a trip's route can't be checked without a trip.

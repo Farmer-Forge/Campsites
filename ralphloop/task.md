@@ -86,11 +86,11 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
 24. **Dates that slip a day** (Task 25). Arrival dates are calendar days, not moments. Case 5 checks the same trip in Los Angeles and Kiritimati, across the end of February, after a reorder and after changing nights.
 25. **Google links that drop or repeat a stop** (Task 25). At most 4 stops each; a later link starts where the last one ended; a stop at 0,0 is in none and is named. Cases 7 and 8 work out the expected addresses separately from the app's own function; `trip-links-check` tests the function itself.
 26. **Nights that end on the wrong number** (Task 25). The box's arrows send a change per press. Case 6 holds the first answer back and requires the last number to be the one saved; case 9 requires a failed save to put the old number back.
-27. **An old route left on the screen** (Task 26). Its line can begin near someone's home. Any change to the stops or the start takes the line, marker, miles, totals and credit away at once, before the change is saved, and an answer to an earlier question is dropped (`routeTurn`). `trip-route-check` cases 5, 7 and 8, with a slow old answer that arrives after a newer question.
+27. **An old route left on the screen** (Task 26). Its line can begin near someone's home. Any change to the stops or the start takes the line, marker, miles, totals and credit away at once, before the change is saved, and an answer to an earlier question is dropped (`routeTurn`). `trip-route-check` cases 5, 7 and 8, with slow saves, a save that fails, and a slow old answer or failure.
 28. **Miles beside the wrong stops** (Task 26). A leg is joined to its stops by id, never by its place in the list, and an answer that doesn't fit the stops on the page is never shown. Case 3 puts a stop with no location first, in the middle and last; case 11 sends a route for other stops.
-29. **Asking too often** (Task 26). Each question can use one of the camper's 50 new routes a day and one of the provider's shared 2,000. Case 5: several quick reorders ask once. Case 6: nothing is asked while a reorder is still being saved. Case 7: dates, names and nights ask for nothing. Cases 10 to 12: asking again stops after about 15 seconds, after 3 reloads, and when the page is left.
+29. **Asking too often** (Task 26). Each question can use one of the camper's 50 new routes a day and one of the provider's shared 2,000. Case 5: several quick reorders ask once. Case 6: nothing is asked while a reorder is still being saved. Case 7: dates, names and nights ask for nothing. Cases 10 to 12: asking again stops after about 15 seconds, after 3 reloads, and when the page is left, even if a save ends later.
 30. **A page that waits for the route, or breaks without it** (Task 26). Case 4: stops, straight lines and favorites show while the answer is held back. Case 9: every refusal, an HTTP 500 and no connection leave a working page with the agreed words.
-31. **More than the trip's id sent, or the provider's key or address in the app** (Task 26). Case 14 reads every request's body; the Verify step searches the built app.
+31. **More than the trip's id sent, or the provider's key or address in the app** (Task 26). Case 14 reads the body of every request the whole check makes; the Verify step searches the built app.
 32. **A map that cuts the route off** (Task 26). Leaflet drops a zoom asked for during another, so a route that arrives mid-zoom would leave the start area off the map. Case 13 needs it on the map; case 15 needs a stop the camper has open to stay where it is.
 33. **A check that reaches the real provider** (Task 26). `trip-route-check` and the five older checks that open a trip page (`console`, `header`, `map`, `state`, `trip`) answer `trip-route` themselves. Never call the function any other way.
 
@@ -100,17 +100,19 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
 
 > Added 2026-12-29 (Shawn: "write the Task 26 plan for trip routes Part B"; spec Part B, read it first). The database and the `trip-route` function are live: PR #95 (`3d88abd`), hosted 2026-12-28. Frontend only. **Run this task with `doloop.sh` only, never `chain.sh`:** merging to `main` deploys to production, and the merge needs Shawn's review of the preview and his go. **The loop doesn't start until the live route check has passed** (the approved plan's step 11: Shawn runs `~/bin/trip-route-live-check.py` on Lisa).
 
-**Files:** Create: `src/app/core/util/trip-route.ts`, `src/app/core/services/trip-route.service.ts`. Modify: `src/app/shared/ui/campground-map/campground-map.component.ts`, `src/app/features/trips/trip-detail.component.ts`, `src/app/features/trips/trip-detail.component.html`, `src/app/features/trips/trip-start.component.html`, `src/app/features/help/help.component.html`. No other file. (This plan's PR already added what the loop may not write: `ralphloop/trip-route-check.mjs`, and a stand-in for `trip-route` in `console-check.mjs`, `header-check.mjs`, `map-check.mjs`, `state-check.mjs` and `trip-check.mjs`. Never edit them.)
+**Files:** Create: `src/app/core/util/trip-route.ts`, `src/app/core/services/trip-route.service.ts`. Modify: `src/app/shared/ui/campground-map/campground-map.component.ts`, `src/app/features/trips/trip-start.component.ts`, `src/app/features/trips/trip-detail.component.ts`, `src/app/features/trips/trip-detail.component.html`, `src/app/features/trips/trip-start.component.html`, `src/app/features/help/help.component.html`. No other file. (This plan's PR already added what the loop may not write: `ralphloop/trip-route-check.mjs`, and a stand-in for `trip-route` in `console-check.mjs`, `header-check.mjs`, `map-check.mjs`, `state-check.mjs` and `trip-check.mjs`. Never edit them.)
 
-**Interfaces:** Consumes: the `trip-route` edge function (request `{ tripId }`; answers `ok` with `line`, `legs`, `metres`, `seconds` and `fromStartArea`, or one of `no_route`, `too_many_stops`, `in_progress`, `out_of_date`, `limit_reached`, `failed`; 401, 404 and 500 are errors); `TripsService.getTrip`, `getTripStops`; `hasLocation(campground)`; `Trip.start`. Produces: `TripRoute`, `TripRouteAnswer`, `RouteLeg`, `RouteStop`; `driveText(metres, seconds)`, `routeFits(route, stops, hasStart)`, `legLabels(route, stops)`; `TripRouteService.getRoute(tripId) → Promise<TripRouteAnswer>` (never throws); `RouteLine` and `CampgroundMapComponent`'s input `routeLine: RouteLine | null` (null keeps today's map exactly).
+**Interfaces:** Consumes: the `trip-route` edge function (request `{ tripId }`; answers `ok` with `line`, `legs`, `metres`, `seconds` and `fromStartArea`, or one of `no_route`, `too_many_stops`, `in_progress`, `out_of_date`, `limit_reached`, `failed`; 401, 404 and 500 are errors); `TripsService.getTrip`, `getTripStops`; `hasLocation(campground)`; `Trip.start`. Produces: `TripRoute`, `TripRouteAnswer`, `RouteLeg`, `RouteStop`; `driveText(metres, seconds)`, `routeFits(route, stops, hasStart)`, `legLabels(route, stops)`; `TripRouteService.getRoute(tripId) → Promise<TripRouteAnswer>` (never throws); `RouteLine` and `CampgroundMapComponent`'s input `routeLine: RouteLine | null` (null keeps today's map exactly); `TripStartComponent`'s output `moving: Promise<void>`, which never rejects.
 
 **Why each piece:**
 - **The words and the matching are pure functions** (`core/util/trip-route.ts`), so case 16 tests them without a page.
 - **`getRoute` never throws.** A 500, a timeout and a lost connection all become `failed`, so the page has one path for "no route".
 - **`routeTurn`** goes up whenever the route on the page stops being right. Every question remembers its turn, and an answer from an earlier turn is dropped.
-- **`changingStops`** wraps move, remove and add: the old route goes before the save starts, and the new one is asked for a second after the last save ends, whether or not it worked (a failed save may still have changed the database).
+- **`changingRoute`** wraps every change to the route's points (move, remove and add a stop, and a start point being moved or cleared): the old route goes before the save starts, and the new one is asked for a second after the last save ends, whether or not it worked (a failed save may still have changed the database). Once the page is left, nothing is asked (`left`).
+- **The start panel says when a save that moves the point begins** (`moving`), so the old route goes when the button is pressed, not when the save ends. A change of name or date alone doesn't.
 - **`routeFits`** guards against a route for an older trip, for example after a change in another tab. A misfit counts as `out_of_date`: read the trip again and ask again, at most 3 times.
 - **`fitToRoute` waits for `zoomend`,** because Leaflet drops a zoom asked for during another. It leaves the map alone when a stop is open.
+- **The map waits for a running zoom to end before it's removed.** Leaflet ends a zoom on a timer, which fails on a removed map, and dropping a route starts a zoom.
 - **The credit comes and goes with the line.** Its wording is HeiGIT's own; don't change it.
 
 - [ ] **Step 1: Precondition: the stack has the route tables, a campground with no location and a favorite of Pat's, and the checks answer `trip-route` themselves.**
@@ -379,6 +381,26 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   7. Replace:
 
      ```ts
+         this.map?.remove();
+         this.map = null;
+     ```
+
+     with:
+
+     ```ts
+         const map = this.map;
+         this.map = null;
+         if (this.zooming) {
+           // Leaflet finishes a zoom on a timer, which fails on a removed map. "moveend" is the last thing it does.
+           map?.once('moveend', () => map.remove());
+         } else {
+           map?.remove();
+         }
+     ```
+
+  8. Replace:
+
+     ```ts
          this.route?.remove();
          this.route = null;
          this.markers = new Map();
@@ -390,7 +412,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
          this.markers = new Map();
      ```
 
-  8. Replace:
+  9. Replace:
 
      ```ts
          if (ordered) {
@@ -467,6 +489,39 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   ```
 
 - [ ] **Step 4: The trip page: ask, show, and drop the route.**
+
+  In `src/app/features/trips/trip-start.component.ts`:
+
+  1. Replace:
+
+     ```ts
+       readonly changed = output<TripStartChange>();
+     ```
+
+     with:
+
+     ```ts
+       readonly changed = output<TripStartChange>();
+       /** A save that moves or clears the start point, as it begins. It settles when the save ends, and never rejects. */
+       readonly moving = output<Promise<void>>();
+     ```
+
+  2. Replace:
+
+     ```ts
+           await this.tripsService.setStart(this.trip().id, change);
+     ```
+
+     with:
+
+     ```ts
+           const { id, start } = this.trip();
+           const save = this.tripsService.setStart(id, change);
+           if (change.start !== undefined && (change.start?.lat !== start?.lat || change.start?.lng !== start?.lng)) {
+             this.moving.emit(save.catch(() => undefined));
+           }
+           await save;
+     ```
 
   In `src/app/features/trips/trip-detail.component.ts`:
 
@@ -606,6 +661,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
        private routeTurn = 0;
        private routeTimer: ReturnType<typeof setTimeout> | undefined;
        private savesUnderWay = 0;
+       private left = false;
        protected readonly nightsError = signal<{ stopId: string; message: string } | null>(null);
      ```
 
@@ -620,6 +676,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
 
      ```ts
        ngOnDestroy(): void {
+         this.left = true;
          this.dropRoute();
        }
 
@@ -658,10 +715,6 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
            );
          }
        }
-
-       protected applyStart(change: TripStartChange): void {
-         this.trip.update((t) => t && { ...t, ...change });
-       }
      ```
 
      with:
@@ -680,15 +733,26 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
            stops.map((s) => (this.savedNights.has(s.stopId) ? { ...s, nights: this.nightsOf(s.stopId) ?? s.nights } : s)),
          );
        }
+     ```
 
+  8. Replace:
+
+     ```ts
        protected applyStart(change: TripStartChange): void {
-         const before = this.trip()?.start;
          this.trip.update((t) => t && { ...t, ...change });
-         const now = this.trip()?.start;
-         if (before?.lat !== now?.lat || before?.lng !== now?.lng) {
-           this.dropRoute();
-           this.askRouteSoon();
-         }
+       }
+     ```
+
+     with:
+
+     ```ts
+       protected applyStart(change: TripStartChange): void {
+         this.trip.update((t) => t && { ...t, ...change });
+       }
+
+       /** The start point is being moved or cleared. */
+       protected startMoving(save: Promise<void>): void {
+         void this.changingRoute(() => save);
        }
 
        /** Takes the route off the page and off the map: it's no longer this trip's, or may soon not be. */
@@ -701,15 +765,15 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
 
        private askRouteSoon(): void {
          clearTimeout(this.routeTimer);
-         // A stop still being saved: its own save asks when it ends.
-         if (!this.savesUnderWay) {
+         // While something is still being saved, that save asks when it ends. Once the page is left, nothing does.
+         if (!this.savesUnderWay && !this.left) {
            const turn = this.routeTurn;
            this.routeTimer = setTimeout(() => void this.askRoute(turn), SETTLE_MS);
          }
        }
 
-       /** Runs a change to the stops. The old route goes at once, and a new one is asked for once every change is saved. */
-       private async changingStops(change: () => Promise<void>): Promise<void> {
+       /** Runs a change to the stops or the start point. The old route goes at once, and a new one is asked for once every change is saved. */
+       private async changingRoute(change: () => Promise<void>): Promise<void> {
          this.dropRoute();
          this.savesUnderWay++;
          try {
@@ -771,7 +835,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
        }
      ```
 
-  8. Replace:
+  9. Replace:
 
      ```ts
          this.error.set('');
@@ -793,7 +857,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
      with:
 
      ```ts
-         await this.changingStops(async () => {
+         await this.changingRoute(async () => {
            this.error.set('');
            try {
              await this.tripsService.reorderStops(
@@ -811,7 +875,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
          });
      ```
 
-  9. Replace:
+  10. Replace:
 
      ```ts
          this.error.set('');
@@ -826,7 +890,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
      with:
 
      ```ts
-         await this.changingStops(async () => {
+         await this.changingRoute(async () => {
            this.error.set('');
            try {
              await this.tripsService.removeStop(trip.id, stopId);
@@ -837,7 +901,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
          });
      ```
 
-  10. Replace:
+  11. Replace:
 
      ```ts
          this.error.set('');
@@ -853,7 +917,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
      with:
 
      ```ts
-         await this.changingStops(async () => {
+         await this.changingRoute(async () => {
            this.error.set('');
            try {
              await this.tripsService.addStop(trip.id, campgroundId);
@@ -903,6 +967,18 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
      ```
 
   3. Replace:
+
+     ```html
+             <app-trip-start [trip]="t" (changed)="applyStart($event)" />
+     ```
+
+     with:
+
+     ```html
+             <app-trip-start [trip]="t" (changed)="applyStart($event)" (moving)="startMoving($event)" />
+     ```
+
+  4. Replace:
 
      ```html
                <div class="stop-card" [class.is-open]="openStopId() === stop.stopId">
@@ -1003,13 +1079,14 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   # expect: "SCROLL CHECK PASSED: 5 of 5.", then "exit 0" (on a lone FAIL 3 run it once more; FAIL twice in a row is BLOCKED)
   MB=$(git merge-base main HEAD) || { echo "BLOCKED: no merge base with main"; exit 1; }
   git diff --name-only "$MB" -- . ':(exclude)ralphloop/task.md' ':(exclude)ralphloop/activity.md' | LC_ALL=C sort
-  # expect exactly these 7 lines:
+  # expect exactly these 8 lines:
   #   src/app/core/services/trip-route.service.ts
   #   src/app/core/util/trip-route.ts
   #   src/app/features/help/help.component.html
   #   src/app/features/trips/trip-detail.component.html
   #   src/app/features/trips/trip-detail.component.ts
   #   src/app/features/trips/trip-start.component.html
+  #   src/app/features/trips/trip-start.component.ts
   #   src/app/shared/ui/campground-map/campground-map.component.ts
   git status --porcelain -- . ':(exclude)ralphloop/task.md' ':(exclude)ralphloop/activity.md'
   # expect: nothing
@@ -1049,11 +1126,13 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
 ## Self-Review Notes
 
 Task 26 (Lisa, 2026-12-29; ralph-architect, Tier L; decisions in `docs/superpowers/reviews/2026-12-29-task26-architect-decisions.md`):
-- **The plan's own text is the tested code.** The page was built first on branch `task26-build` (never merged) and this file was generated from it. A replay reads only this file, applies its 2 new files and 23 replacements to `main`, requires each old text to occur exactly once, and gets the 7 tested files byte for byte.
+- **The plan's own text is the tested code.** The page was built first on branch `task26-build` (never merged) and this file was generated from it. A replay reads only this file, applies its 2 new files and 28 replacements to `main`, requires each old text to occur exactly once, and gets the 8 tested files byte for byte.
 - **Every step leaves the app building.** The trees after Steps 2, 3, 4 and 5 each pass lint and the production build ("Prerendered 55 static routes.").
 - **Green on the full tree,** on a throwaway Supabase stack on Ralph (`tripb`, ports 5531x): `trip-route-check` 17 of 17; trip-links 13, trip 11, suggest 12, name-search 14, `seo-check 22` 31, help 7, header 7, saved 7, state 8, map 6, scroll 5; the console check (16 page loads, no console errors). The built app holds neither `ORS_API_KEY` nor the provider's address.
-- **32 break tests, each alone, each with its own build; all 32 stopped,** by the cases meant to catch them. Among them: a late answer or failure for an older order (5); the old route left up during a save (5, 8); asking during a save, or during the slower of two (6); the start not dropped, or dropped for a date (7); credit or marker left behind (7); asking after leaving (12), for too long (10) or without pausing (10); a route for other stops accepted (11); a change in another tab not read (11); legs without the stop they're measured from (3); latitude and longitude swapped (1); "about" missing (2); the map cutting off the route (2, 13) or moving an open stop (15); more than the trip's id sent (14).
-- **The breaks found holes in the check, not in the page.** Cases 5, 6, 8, 9, 10, 11, 15 and 16 were added or widened because of them or on the way there: two overlapping saves, a late failure, giving up after 15 seconds, a start cleared in another tab, a failed reorder, no connection, an open stop, and short drives.
+- **34 break tests, each alone, each with its own build; all 34 stopped,** by the cases meant to catch them. Among them: a late answer or failure for an older order (5); the old route left up while a stop or the start is being saved (5, 7, 8); asking during a save, or during the slower of two (6); the route dropped for a date (7); credit or marker left behind (7); asking after leaving, also when a save ends later (12), for too long (10) or without pausing (10); a route for other stops accepted (11); a change in another tab not read (11); legs without the stop they're measured from (3); latitude and longitude swapped (1); "about" missing (2); the map cutting off the route (2, 13) or moving an open stop (15); the map removed mid-zoom (17); more than the trip's id sent (14).
+- **The breaks themselves found holes only in the check.** Cases 5, 6, 8, 9, 10, 11, 15 and 16 were added or widened because of them or on the way there: two overlapping saves, a late failure, giving up after 15 seconds, a start cleared in another tab, a failed reorder, no connection, an open stop, and short drives.
+- **Plan-adversary, Codex, round 1** (`docs/superpowers/reviews/2026-12-29-task26-plan-adversary-r1.md`): 0 High, 2 Med, both fixed. The old route stayed up until a start point save had finished: now it goes as the save begins (case 7, with a slow save and a failed one). Case 14 read only some requests: now it reads all of them. No second round: no High was open.
+- **Two more faults found while fixing those, both fixed:** a stop change still being saved when the camper left the page asked for a route afterwards (case 12), and leaving mid-zoom logged a Leaflet error (case 17).
 - **A real fault found earlier, from a screenshot:** a route that arrived while the map was still zooming left the start area off the map. `fitToRoute` waits for `zoomend` (case 13 failed before, passes after).
 - **Five older checks changed in this PR** because they open a trip page, which now asks for a route: each answers `trip-route` itself. `trip-check` also expects the new note about the start point.
 - **Not tested here (so named):** the real provider and the real function from the page (the live route check, then Lisa on the preview before the merge); the 30-second timeout in `TripRouteService`; an iPhone.
