@@ -1,12 +1,12 @@
-# Campsites Trip Basics Implementation Plan (Task 25)
-Tier: M — new UI on one signed-in page, over columns that are already live (`20261227203500`, PR #92, hosted 2026-12-27); no step touches SQL, RLS, grants, edge functions, loop scripts or `vercel.json`.
-> **For the loop:** `ralphloop/doloop.sh` (never `chain.sh`: merging to `main` deploys to production) works through this file one worker call per unchecked `- [ ]` step, one PR per task. Task 25 is the only task. Earlier tasks are in `ralphloop/archive/` (1–22: `task-v1.1.md`; 23: `task-2026-12-25.md`; 24: `task-2026-12-27.md`), with their logs beside them. Task numbers continue from there.
+# Campsites Driving Route Implementation Plan (Task 26)
+Tier: L — the page half of trip routes Part B, whose spec has privacy rules that reach the page (what is sent, and an old route that must not stay on screen). No step touches SQL, RLS, grants, edge functions, loop scripts or `vercel.json`: the database and `trip-route` are already live (PR #95, hosted 2026-12-28).
+> **For the loop:** `ralphloop/doloop.sh` (never `chain.sh`: merging to `main` deploys to production) works through this file one worker call per unchecked `- [ ]` step, one PR per task. Task 26 is the only task. Earlier tasks are in `ralphloop/archive/` (1–22: `task-v1.1.md`; 23: `task-2026-12-25.md`; 24: `task-2026-12-27.md`; 25: `task-2026-12-27-2.md`), with their logs beside them. Task numbers continue from there.
 >
-> **Spec (binding, approved by the Codex gate, 2026-12-26):** `docs/superpowers/specs/2026-12-26-trip-routes-design.md`, "Part A" (its UI, Google link rules and Done when) and "Applies to every part". Terms: `CONTEXT.md` (Trip, Stop, Start point, Nights). The older specs listed in `ralphloop/archive/task-v1.1.md` still bind; each spec's "Changes from V1" section wins over its V1 description. Every UI step follows `docs/superpowers/style-task.md` (worker prompt rule 8).
+> **Spec (binding, approved by the Codex gate, amended 2026-12-27):** `docs/superpowers/specs/2026-12-26-trip-routes-design.md`, "Part B" (its UI and Done when) and "Applies to every part". Terms: `CONTEXT.md` (Trip, Stop, Start point, Route, Leg, Start area). The older specs listed in `ralphloop/archive/task-v1.1.md` still bind; each spec's "Changes from V1" section wins over its V1 description. Every UI step follows `docs/superpowers/style-task.md` (worker prompt rule 8).
 
-**Goal:** On a trip's page, a camper sets a start point, a start date and the nights at each stop, and sees the day they arrive at each one. **Open in Google Maps** gives driving directions to the whole trip, in order.
+**Goal:** A trip's page draws the real driving route on its map, with miles and driving time above each stop and totals at the top. If the route can't be had for any reason, the page keeps today's straight lines and says so in a sentence.
 
-**Architecture:** An Angular 22 standalone SPA talking directly to Supabase (Postgres + Auth + RLS, plus edge functions) through `@supabase/supabase-js`, with no app server. The public pages are prerendered; every other page is client-only. This plan never writes SQL migrations.
+**Architecture:** An Angular 22 standalone SPA talking directly to Supabase (Postgres + Auth + RLS, plus edge functions) through `@supabase/supabase-js`, with no app server. The public pages are prerendered; every other page is client-only. The page sends only a trip's id to the `trip-route` edge function, which holds the provider key and saves the route. This plan never writes SQL migrations or edge functions.
 
 **Tech Stack:** Angular 22.x (standalone, signals, `@if`/`@for`), PrimeNG 22 (Aura), Leaflet 1.9 + `@bluehalo/ngx-leaflet` 22 + markercluster, `@supabase/supabase-js` ^2.112.3, TypeScript ~6.0, `angular-eslint`, Prettier.
 
@@ -16,6 +16,7 @@ Every task's requirements implicitly include this section.
 
 **Never**
 - **Never edit `supabase/migrations/`, `supabase/functions/`, `supabase/tests/` or `deno.lock`,** and never run DDL against the database (worker prompt rule 4). If a step seems to need a schema or edge-function change, write a `BLOCKED:` line (rule 6).
+- **Never call the `trip-route` edge function or openrouteservice** from a check, a script or by hand (Task 26). The browser checks answer `trip-route` themselves.
 - **Never commit `src/environments/environment.local.ts`.** Never put a URL or key in `src/environments/environment.ts`.
 - **No `*.spec.ts` files, no test runner, no `ng test`.** Unit tests are dropped (Shawn, 2026-10-19).
 - **Never serve the app on port 4200**; the review app owns it. Use `--port 4201`.
@@ -40,7 +41,7 @@ mkdir -p src/environments && printf "export const environment = {\n  production:
   | `pat@campsites.test` | `campsites-pat` | camper with favorites and a trip |
   | `sam@campsites.test` | `campsites-sam` | suspended |
   | `moderator@campsites.test` | `campsites-moderator` | a moderator who isn't an admin (Task 24) |
-- Reach the database only with `psql "$DATABASE_URL"`, for reads. Two exceptions. `ralphloop/suggest-check.mjs` (Task 24) writes to the local database by itself: rows named "Zzcheck…", which it removes, and the dev moderator's suspended flag, which it puts back. So does `ralphloop/trip-check.mjs` (Task 25): trips of Pat's named "Zzcheck trip …", which it removes. Run them as given; never write rows yourself.
+- Reach the database only with `psql "$DATABASE_URL"`, for reads. Three exceptions. `ralphloop/suggest-check.mjs` (Task 24) writes to the local database by itself: rows named "Zzcheck…", which it removes, and the dev moderator's suspended flag, which it puts back. So does `ralphloop/trip-check.mjs` (Task 25): trips of Pat's named "Zzcheck trip …", which it removes. And so does `ralphloop/trip-route-check.mjs` (Task 26): trips of Pat's named "Zzcheck route …", which it removes. Run them as given; never write rows yourself.
 
 **Styles**
 - **Copy each "verbatim" style block exactly as given.** That's how V1.1 matches V1's look.
@@ -63,9 +64,9 @@ mkdir -p src/environments && printf "export const environment = {\n  production:
 4. **A calm prompt that hides a real error** (Task 17). Only a denied location (`LocationDeniedError`, code 1) is drawn calmly; a timeout or an unavailable position stays an error, and so does a search that fails after a denial (`locationDenied` is cleared when each search starts). Case 5.
 5. **State counts that don't match the Finder** (Task 18). Case 11 takes each state's rows from `nearest_campgrounds` itself, so 0,0 and retired rows match the app.
 6. **A state page that ships empty** (Task 18). A prerender that can't load a state's rows throws, which fails the build; the browser shows a message instead. Case 10 requires all 51 pages.
-7. **Breaking Tasks 10–15, or other pages** (Tasks 16–18 and Tasks 20–25). Each Verify step reruns `header-check.mjs`, `help-check.mjs`, `saved-check.mjs`, `state-check.mjs`, `map-check.mjs` and `scroll-check.mjs`, plus `app-check.sh`.
+7. **Breaking Tasks 10–15, or other pages** (Tasks 16–18 and Tasks 20–26). Each Verify step reruns `header-check.mjs`, `help-check.mjs`, `saved-check.mjs`, `state-check.mjs`, `map-check.mjs` and `scroll-check.mjs`, plus `app-check.sh`.
 8. **A header that says "Campsites" twice, or "Finder"** (Task 19). `seo-check` case 21 reads the header's visible words at four widths, signed out and in; `help-check` case 4 keeps Help's bold names real labels.
-9. **Touching more than the task's files** (Tasks 16–25), `vercel.json` beyond Task 16's exact content, or `package.json` by hand. Each Verify step's whole-tree `git diff` must list exactly the task's files.
+9. **Touching more than the task's files** (Tasks 16–26), `vercel.json` beyond Task 16's exact content, or `package.json` by hand. Each Verify step's whole-tree `git diff` must list exactly the task's files.
 10. **A campground credited to the wrong source, or directions that don't direct** (Task 20). `STATE` rows come from OpenStreetMap and MDC; the credits go by row id, and an MDC row's map link must never reach a Directions button. `seo-check` case 14 requires the OpenStreetMap credit exactly where an `osm:` row is listed, case 23 the same for MDC (the seed has a User-added `STATE` row in Rhode Island that must get neither; it can't tell a hard-coded Missouri from the row rule, because MDC's data is all in Missouri), and case 24 compares every row's Directions link on all 51 state pages, plus Amidon's card in the Finder.
 11. **A link nobody can find, or one that crowds the Finder** (Task 21). `seo-check` case 26 requires exactly one visible link at every second width from 320 to 1920px, on the first screen (beside "Change location" above 900px; on its own line above the map at 900px and below), with the filter bar no taller and the map at most 20px lower; case 25 requires `/campgrounds` to hold the home page's 51 links; case 27 walks to a state and back, and requires a page opened from the bottom of the last one to open at its top (`app.ts`; not for an address with a `#section`). With the map maximized above 900px the link is hidden with the rest of the results side, by design. `/campgrounds` is both a page and a folder of pages: only the Vercel preview proves how Vercel serves it (QC, by Lisa).
 12. **Copy that promises the wrong thing, or a check that deletes an account** (Task 22). `seo-check` case 29 reads the confirmation's visible text exactly, and fails if anything calls `delete-account` (it presses **Cancel**); case 30 reads Help's sentence in the raw page; case 28 requires the space after both labels on all 51 state pages, raw and on screen. **And a Miles default that cuts off results it promised:** case 31 checks 250 on a first visit and after **Reset filters**, **All** after choosing it, after a reload and after a WHERE or PARK pick, and a distance kept when WHERE widens again; case 17 keeps "Open <state> in the finder" at no limit.
@@ -85,339 +86,377 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
 24. **Dates that slip a day** (Task 25). Arrival dates are calendar days, not moments. Case 5 checks the same trip in Los Angeles and Kiritimati, across the end of February, after a reorder and after changing nights.
 25. **Google links that drop or repeat a stop** (Task 25). At most 4 stops each; a later link starts where the last one ended; a stop at 0,0 is in none and is named. Cases 7 and 8 work out the expected addresses separately from the app's own function; `trip-links-check` tests the function itself.
 26. **Nights that end on the wrong number** (Task 25). The box's arrows send a change per press. Case 6 holds the first answer back and requires the last number to be the one saved; case 9 requires a failed save to put the old number back.
+27. **An old route left on the screen** (Task 26). Its line can begin near someone's home. Any change to the stops or the start takes the line, marker, miles, totals and credit away at once, before the change is saved, and an answer to an earlier question is dropped (`routeTurn`). `trip-route-check` cases 5, 7 and 8, with a slow old answer that arrives after a newer question.
+28. **Miles beside the wrong stops** (Task 26). A leg is joined to its stops by id, never by its place in the list, and an answer that doesn't fit the stops on the page is never shown. Case 3 puts a stop with no location first, in the middle and last; case 11 sends a route for other stops.
+29. **Asking too often** (Task 26). Each question can use one of the camper's 50 new routes a day and one of the provider's shared 2,000. Case 5: several quick reorders ask once. Case 6: nothing is asked while a reorder is still being saved. Case 7: dates, names and nights ask for nothing. Cases 10 to 12: asking again stops after about 15 seconds, after 3 reloads, and when the page is left.
+30. **A page that waits for the route, or breaks without it** (Task 26). Case 4: stops, straight lines and favorites show while the answer is held back. Case 9: every refusal, an HTTP 500 and no connection leave a working page with the agreed words.
+31. **More than the trip's id sent, or the provider's key or address in the app** (Task 26). Case 14 reads every request's body; the Verify step searches the built app.
+32. **A map that cuts the route off** (Task 26). Leaflet drops a zoom asked for during another, so a route that arrives mid-zoom would leave the start area off the map. Case 13 needs it on the map; case 15 needs a stop the camper has open to stay where it is.
+33. **A check that reaches the real provider** (Task 26). `trip-route-check` and the five older checks that open a trip page (`console`, `header`, `map`, `state`, `trip`) answer `trip-route` themselves. Never call the function any other way.
 
 ---
 
-## Task 25: Trip basics: start point, dates, nights, and Open in Google Maps (trip routes design, Part A)
+## Task 26: The driving route on a trip's page (trip routes design, Part B)
 
-> Added 2026-12-27 (Shawn: "start the Task 25 loop plan"; spec Part A, read it first). The database half is live: PR #92 (`4860125`), pushed to the hosted project 2026-12-27. Frontend only. **Run this task with `doloop.sh` only, never `chain.sh`:** merging to `main` deploys to production, and the merge needs Shawn's review of the preview and his go.
+> Added 2026-12-29 (Shawn: "write the Task 26 plan for trip routes Part B"; spec Part B, read it first). The database and the `trip-route` function are live: PR #95 (`3d88abd`), hosted 2026-12-28. Frontend only. **Run this task with `doloop.sh` only, never `chain.sh`:** merging to `main` deploys to production, and the merge needs Shawn's review of the preview and his go. **The loop doesn't start until the live route check has passed** (the approved plan's step 11: Shawn runs `~/bin/trip-route-live-check.py` on Lisa).
 
-**Files:** Create: `src/app/core/util/trip-links.ts`, `src/app/features/trips/trip-start.component.ts`, `src/app/features/trips/trip-start.component.html`. Modify: `src/app/core/models/trip.model.ts`, `src/app/core/services/trips.service.ts`, `src/app/features/trips/trip-detail.component.ts`, `src/app/features/trips/trip-detail.component.html`, `src/app/features/help/help.component.html`. No other file. (This plan's PR already added what the loop may not write: `ralphloop/trip-check.mjs` and `ralphloop/trip-links-check.mjs`. Never edit them.)
+**Files:** Create: `src/app/core/util/trip-route.ts`, `src/app/core/services/trip-route.service.ts`. Modify: `src/app/shared/ui/campground-map/campground-map.component.ts`, `src/app/features/trips/trip-detail.component.ts`, `src/app/features/trips/trip-detail.component.html`, `src/app/features/trips/trip-start.component.html`, `src/app/features/help/help.component.html`. No other file. (This plan's PR already added what the loop may not write: `ralphloop/trip-route-check.mjs`, and a stand-in for `trip-route` in `console-check.mjs`, `header-check.mjs`, `map-check.mjs`, `state-check.mjs` and `trip-check.mjs`. Never edit them.)
 
-**Interfaces:** Consumes: `GeolocationService.getCurrentPosition() → Promise<Coordinates>`; `TripsService.getTrip`, `getTripStops`, `reorderStops`; the columns `trips.starts_on`, `start_label`, `start_lat`, `start_lng` and `trip_stops.nights`. Produces: `TripStart`, `TripStartChange`, `Trip.startsOn: string | null`, `Trip.start: TripStart | null`, `TripStop.nights: number`; `TripsService.setStart(tripId, change: TripStartChange)` and `setNights(tripId, stopId, nights)`, each `Promise<void>`; `tripLinks(start, stops) → { links, leftOut }` and `arrivalDates(startsOn, nights)`; `TripStartComponent` (`app-trip-start`, input `trip`, output `changed`).
+**Interfaces:** Consumes: the `trip-route` edge function (request `{ tripId }`; answers `ok` with `line`, `legs`, `metres`, `seconds` and `fromStartArea`, or one of `no_route`, `too_many_stops`, `in_progress`, `out_of_date`, `limit_reached`, `failed`; 401, 404 and 500 are errors); `TripsService.getTrip`, `getTripStops`; `hasLocation(campground)`; `Trip.start`. Produces: `TripRoute`, `TripRouteAnswer`, `RouteLeg`, `RouteStop`; `driveText(metres, seconds)`, `routeFits(route, stops, hasStart)`, `legLabels(route, stops)`; `TripRouteService.getRoute(tripId) → Promise<TripRouteAnswer>` (never throws); `RouteLine` and `CampgroundMapComponent`'s input `routeLine: RouteLine | null` (null keeps today's map exactly).
 
 **Why each piece:**
-- **The links and dates are pure functions** (`core/util/trip-links.ts`), so `trip-links-check` tests them without a browser.
-- **The start and date panel is its own component.** It owns what's being typed; the page only hears what was saved (`changed`), so a failed save can't change the page.
-- **One Save is one update,** so a failure can't keep the point and lose the date.
-- **The coordinates are text boxes,** checked by the page: a number box reports "38.1N" as blank, and a blank point means "no start point".
-- **A save that changes no row is an error.** The row policies turn another user's (or a suspended user's) update into zero rows, not a failure, so each method selects the id back and throws on none, as `renameTrip` does.
-- **`savedNights`** holds what the database has while a stop's nights are being saved. A change made meanwhile is sent afterwards, and a failure goes back to that number.
+- **The words and the matching are pure functions** (`core/util/trip-route.ts`), so case 16 tests them without a page.
+- **`getRoute` never throws.** A 500, a timeout and a lost connection all become `failed`, so the page has one path for "no route".
+- **`routeTurn`** goes up whenever the route on the page stops being right. Every question remembers its turn, and an answer from an earlier turn is dropped.
+- **`changingStops`** wraps move, remove and add: the old route goes before the save starts, and the new one is asked for a second after the last save ends, whether or not it worked (a failed save may still have changed the database).
+- **`routeFits`** guards against a route for an older trip, for example after a change in another tab. A misfit counts as `out_of_date`: read the trip again and ask again, at most 3 times.
+- **`fitToRoute` waits for `zoomend`,** because Leaflet drops a zoom asked for during another. It leaves the map alone when a stop is open.
+- **The credit comes and goes with the line.** Its wording is HeiGIT's own; don't change it.
 
-- [x] **Step 1: Precondition: the stack has the trip basics columns, and campgrounds with no location.**
+- [ ] **Step 1: Precondition: the stack has the route tables, a campground with no location and a favorite of Pat's, and the checks answer `trip-route` themselves.**
   ```bash
-  psql "$DATABASE_URL" -Atc "select count(*) from information_schema.columns where table_schema = 'public' and (table_name, column_name) in (('trips','starts_on'), ('trips','start_label'), ('trips','start_lat'), ('trips','start_lng'), ('trip_stops','nights'))"
-  # expect: 5
-  psql "$DATABASE_URL" -Atc "select count(*) >= 3 from public.campgrounds where retired_at is null and st_x(location::geometry) = 0 and st_y(location::geometry) = 0"
+  psql "$DATABASE_URL" -Atc "select to_regclass('public.trip_routes') is not null"
   # expect: t
-  ls ralphloop/trip-check.mjs ralphloop/trip-links-check.mjs
-  # expect: both names, no error
+  psql "$DATABASE_URL" -Atc "select count(*) >= 1 from public.campgrounds where retired_at is null and st_x(location::geometry) = 0 and st_y(location::geometry) = 0"
+  # expect: t
+  psql "$DATABASE_URL" -Atc "select count(*) >= 1 from public.favorites f join auth.users u on u.id = f.user_id where u.email = 'pat@campsites.test'"
+  # expect: t
+  grep -lE 'functions.{1,4}v1.{1,4}trip-route' ralphloop/*-check.mjs | LC_ALL=C sort
+  # expect exactly these 6 lines:
+  #   ralphloop/console-check.mjs
+  #   ralphloop/header-check.mjs
+  #   ralphloop/map-check.mjs
+  #   ralphloop/state-check.mjs
+  #   ralphloop/trip-check.mjs
+  #   ralphloop/trip-route-check.mjs
   ```
-  If any of them prints something else, the stack predates `20261227203500` or the seed: write a `BLOCKED:` line (rule 6). The gate resets and reseeds; never write SQL.
+  If any of them prints something else, the stack predates `20261228023021`, the seed is missing or the branch is old: write a `BLOCKED:` line (rule 6). The gate resets and reseeds; never write SQL, and never edit a check.
 
-- [x] **Step 2: The data: the trip's new fields, how they're saved, and the Google link function.**
+- [ ] **Step 2: The words, the matching and the call.**
 
-  Create `src/app/core/util/trip-links.ts` with exactly this content:
+  Create `src/app/core/util/trip-route.ts` with exactly this content:
 
   ```ts
-  /** A place on a trip as the Google link needs it. `number` is the stop's number on the page (1 is the first). */
-  export interface RoutePoint {
-    number: number;
+  /** One stretch of driving, joined to its stops by id: never by its place in the list. */
+  export interface RouteLeg {
+    /** Null when it leaves the start area. */
+    fromStopId: string | null;
+    toStopId: string;
+    metres: number;
+    seconds: number;
+  }
+
+  export interface TripRoute {
+    /** Longitude first, as the function sends it. */
+    line: [lng: number, lat: number][];
+    legs: RouteLeg[];
+    metres: number;
+    seconds: number;
+    fromStartArea: boolean;
+  }
+
+  /** What the trip-route function answers. "failed" also stands for no answer at all. */
+  export type TripRouteAnswer =
+    | ({ status: 'ok' } & TripRoute)
+    | { status: 'no_route' | 'too_many_stops' | 'in_progress' | 'out_of_date' | 'limit_reached' | 'failed' };
+
+  /** A stop as the labels need it. `placed` is false when the campground has no location. */
+  export interface RouteStop {
+    stopId: string;
     name: string;
-    lat: number;
-    lng: number;
+    placed: boolean;
   }
 
-  export interface TripLink {
-    /** The numbers of the first and last stop this link goes to. */
-    from: number;
-    to: number;
-    url: string;
-  }
-
-  /** Google takes 3 waypoints in a phone's browser (9 elsewhere), so 3 + the destination on every device. */
-  const STOPS_PER_LINK = 4;
-
-  const at = (p: { lat: number; lng: number }): string => `${p.lat},${p.lng}`;
-
-  /**
-   * Google Maps driving links for a trip, in order, at most 4 stops each. A later link starts at the
-   * previous link's last stop. With no start point the first link names no origin, and Google uses the
-   * device's location. Stops at 0,0 have no location: they're in no link and come back in `leftOut`.
-   */
-  export function tripLinks(
-    start: { lat: number; lng: number } | null,
-    stops: RoutePoint[],
-  ): { links: TripLink[]; leftOut: RoutePoint[] } {
-    const isPlaced = (s: RoutePoint): boolean => !(s.lat === 0 && s.lng === 0);
-    const placed = stops.filter(isPlaced);
-    const links: TripLink[] = [];
-    let origin = start;
-    for (let i = 0; i < placed.length; i += STOPS_PER_LINK) {
-      const group = placed.slice(i, i + STOPS_PER_LINK);
-      const last = group[group.length - 1];
-      const params = new URLSearchParams({ api: '1', travelmode: 'driving' });
-      if (origin) params.set('origin', at(origin));
-      params.set('destination', at(last));
-      if (group.length > 1) params.set('waypoints', group.slice(0, -1).map(at).join('|'));
-      links.push({ from: group[0].number, to: last.number, url: `https://www.google.com/maps/dir/?${params}` });
-      origin = last;
+  /** "142 mi · 2 h 35 min": whole miles (one decimal under 10), and 5-minute steps (single minutes under an hour). */
+  export function driveText(metres: number, seconds: number): string {
+    const miles = metres / 1609.344;
+    const tenths = Math.round(miles * 10) / 10;
+    const far = tenths < 10 ? String(tenths) : Math.round(miles).toLocaleString('en-US');
+    let minutes = Math.round(seconds / 60);
+    if (minutes >= 60) {
+      minutes = Math.round(minutes / 5) * 5;
     }
-    return { links, leftOut: stops.filter((s) => !isPlaced(s)) };
+    const [h, m] = [Math.floor(minutes / 60), minutes % 60];
+    const time = [h && `${h} h`, (m || !h) && `${m} min`].filter(Boolean).join(' ');
+    return `${far} mi · ${time}`;
   }
 
-  /** The arrival date at each stop, as YYYY-MM-DD: the start date plus the nights at earlier stops. Plain calendar days, no time zone. */
-  export function arrivalDates(startsOn: string | null, nights: number[]): (string | null)[] {
-    if (!startsOn) return nights.map(() => null);
-    const day = new Date(`${startsOn}T00:00:00Z`);
-    return nights.map((n) => {
-      const arrive = day.toISOString().slice(0, 10);
-      day.setUTCDate(day.getUTCDate() + n);
-      return arrive;
-    });
+  /** Whether the route is for these stops, in this order, with this start: an answer can be for an older trip. */
+  export function routeFits(route: TripRoute, stops: RouteStop[], hasStart: boolean): boolean {
+    const ids = stops.filter((s) => s.placed).map((s) => s.stopId);
+    const want = [...(hasStart ? [null] : []), ...ids];
+    return (
+      route.fromStartArea === hasStart &&
+      route.legs.length === want.length - 1 &&
+      route.legs.every((leg, i) => leg.fromStopId === want[i] && leg.toStopId === want[i + 1])
+    );
+  }
+
+  /** The words above each stop, by stop id: the drive that ends there. */
+  export function legLabels(route: TripRoute, stops: RouteStop[]): Map<string, string> {
+    const labels = new Map<string, string>();
+    for (const { fromStopId, toStopId, metres, seconds } of route.legs) {
+      const drive = driveText(metres, seconds);
+      const to = stops.findIndex((s) => s.stopId === toStopId);
+      const from = stops.findIndex((s) => s.stopId === fromStopId);
+      if (fromStopId === null) {
+        labels.set(toStopId, `about ${drive} from your start area`);
+      } else {
+        // Stops with no location in between are passed over, so say where the drive is measured from.
+        labels.set(toStopId, to - from === 1 ? drive : `${drive} from ${stops[from].name}`);
+      }
+    }
+    return labels;
   }
   ```
 
-  In `src/app/core/models/trip.model.ts`:
+  Create `src/app/core/services/trip-route.service.ts` with exactly this content:
+
+  ```ts
+  import { inject, Injectable } from '@angular/core';
+  import { TripRouteAnswer } from '../util/trip-route';
+  import { SupabaseService } from './supabase.service';
+
+  /** Longer than the function gives the provider (15 s), so a lost connection ends too. */
+  const TIMEOUT_MS = 30_000;
+
+  /** A trip's driving route, from the trip-route function. Only the trip's id is sent. */
+  @Injectable({ providedIn: 'root' })
+  export class TripRouteService {
+    private readonly supabase = inject(SupabaseService);
+
+    /** Never throws: anything but an answer is "failed". */
+    async getRoute(tripId: string): Promise<TripRouteAnswer> {
+      try {
+        const { data, error } = await this.supabase.client.functions.invoke<TripRouteAnswer>('trip-route', {
+          body: { tripId },
+          timeout: TIMEOUT_MS,
+        });
+        return error || !data?.status ? { status: 'failed' } : data;
+      } catch {
+        return { status: 'failed' };
+      }
+    }
+  }
+  ```
+
+  ```bash
+  npx ng lint
+  # expect: "All files pass linting."
+  npx ng build --configuration production,local > /tmp/build.log 2>&1; echo "exit $?"
+  # expect: "exit 0" (a lone "Inlining of fonts failed" is a network blip: run it again)
+  ```
+
+- [ ] **Step 3: The map draws a route.**
+
+  In `src/app/shared/ui/campground-map/campground-map.component.ts`:
 
   1. Replace:
 
      ```ts
-     import { Campground } from './campground.model';
+     const US_CENTER: L.LatLngTuple = [39.8283, -98.5795];
      ```
 
      with:
 
      ```ts
-     import { Campground } from './campground.model';
+     const US_CENTER: L.LatLngTuple = [39.8283, -98.5795];
+     /** The wording HeiGIT's terms ask for. */
+     const ROUTE_CREDIT = '&copy; openrouteservice by HeiGIT | Data from OpenStreetMap';
 
-     /** Where a trip begins: often someone's home, so only its owner sees it. */
-     export interface TripStart {
-       label: string | null;
-       lat: number;
-       lng: number;
+     /** A driving route to draw in place of the straight lines between stops. */
+     export interface RouteLine {
+       points: [lat: number, lng: number][];
+       /** It leaves from the trip's start area, so mark where it begins. */
+       fromStartArea: boolean;
      }
      ```
 
   2. Replace:
 
      ```ts
-     export interface Trip {
-       id: string;
-       name: string;
-       createdAt: string;
-     }
+       readonly searchLocation = input<Coordinates | null>(null);
      ```
 
      with:
 
      ```ts
-     export interface Trip {
-       id: string;
-       name: string;
-       createdAt: string;
-       /** The first day, YYYY-MM-DD. */
-       startsOn: string | null;
-       start: TripStart | null;
-     }
-
-     /** What a save changes: a part left out stays as it is, and null clears it. */
-     export type TripStartChange = Partial<Pick<Trip, 'start' | 'startsOn'>>;
+       /** With `ordered`: the driving route. Null draws straight lines between the stops. */
+       readonly routeLine = input<RouteLine | null>(null);
+       readonly searchLocation = input<Coordinates | null>(null);
      ```
 
   3. Replace:
 
      ```ts
-       campground: Campground;
+       private locationMarker: L.Marker | null = null;
      ```
 
      with:
 
      ```ts
-       campground: Campground;
-       /** Nights spent here, 0 to 60; 0 is passing through. */
-       nights: number;
-     ```
-
-  In `src/app/core/services/trips.service.ts`:
-
-  1. Replace:
-
-     ```ts
-     import { Trip, TripStop } from '../models/trip.model';
-     import { CampgroundsService } from './campgrounds.service';
-     import { SupabaseService } from './supabase.service';
-
-     /* eslint-disable @typescript-eslint/no-explicit-any */
-     function toTrip(row: any): Trip {
-       return { id: row.id, name: row.name, createdAt: row.created_at };
-     }
-     ```
-
-     with:
-
-     ```ts
-     import { Trip, TripStartChange, TripStop } from '../models/trip.model';
-     import { CampgroundsService } from './campgrounds.service';
-     import { SupabaseService } from './supabase.service';
-
-     const TRIP_COLUMNS = 'id, name, created_at, starts_on, start_label, start_lat, start_lng';
-
-     /* eslint-disable @typescript-eslint/no-explicit-any */
-     function toTrip(row: any): Trip {
-       return {
-         id: row.id,
-         name: row.name,
-         createdAt: row.created_at,
-         startsOn: row.starts_on,
-         start: row.start_lat === null ? null : { label: row.start_label, lat: row.start_lat, lng: row.start_lng },
-       };
-     }
-     ```
-
-  2. Replace:
-
-     ```ts
-           .select('id, name, created_at')
-           .eq('user_id', userId)
-     ```
-
-     with:
-
-     ```ts
-           .select(TRIP_COLUMNS)
-           .eq('user_id', userId)
-     ```
-
-  3. Replace:
-
-     ```ts
-           .select('id, name, created_at')
-           .eq('id', id)
-     ```
-
-     with:
-
-     ```ts
-           .select(TRIP_COLUMNS)
-           .eq('id', id)
+       private startMarker: L.Marker | null = null;
+       private stopPoints: L.LatLngTuple[] = [];
+       private locationMarker: L.Marker | null = null;
      ```
 
   4. Replace:
 
      ```ts
-           .select('id, campground_id, position')
+       private ready = false;
      ```
 
      with:
 
      ```ts
-           .select('id, campground_id, position, nights')
+       private ready = false;
+       private zooming = false;
      ```
 
   5. Replace:
 
      ```ts
-           return campground ? [{ stopId: s.id, campground }] : [];
+         effect(() => {
+           const list = this.campgrounds();
+           const ordered = this.ordered();
+           const fit = this.fitToCampgrounds();
+           if (!this.ready) {
+             return;
+           }
+           untracked(() => this.renderMarkers(list, ordered, fit));
+         });
      ```
 
      with:
 
      ```ts
-           return campground ? [{ stopId: s.id, campground, nights: s.nights }] : [];
+         effect(() => {
+           const list = this.campgrounds();
+           const ordered = this.ordered();
+           const fit = this.fitToCampgrounds();
+           if (!this.ready) {
+             return;
+           }
+           untracked(() => this.renderMarkers(list, ordered, fit));
+         });
+
+         effect(() => {
+           const line = this.routeLine();
+           if (!this.ready) {
+             return;
+           }
+           untracked(() => {
+             this.drawRoute();
+             if (line) {
+               this.fitToRoute();
+             }
+           });
+         });
      ```
 
   6. Replace:
 
      ```ts
-           .select('id, trip_id, campground_id, position')
+         map.on('contextmenu', (e: L.LeafletMouseEvent) => {
+           if (this.allowLocationPick()) {
+             this.openPickPopup(e.latlng);
+           }
+         });
      ```
 
      with:
 
      ```ts
-           .select('id, trip_id, campground_id, position, nights')
+         map.on('zoomstart', () => (this.zooming = true));
+         map.on('zoomend', () => (this.zooming = false));
+         map.on('contextmenu', (e: L.LeafletMouseEvent) => {
+           if (this.allowLocationPick()) {
+             this.openPickPopup(e.latlng);
+           }
+         });
      ```
 
   7. Replace:
 
      ```ts
-             result.get(row.trip_id)?.push({ stopId: row.id, campground });
+         this.route?.remove();
+         this.route = null;
+         this.markers = new Map();
      ```
 
      with:
 
      ```ts
-             result.get(row.trip_id)?.push({ stopId: row.id, campground, nights: row.nights });
+         this.markers = new Map();
      ```
 
   8. Replace:
 
      ```ts
-       async renameTrip(id: string, name: string): Promise<void> {
-         const { data, error } = await this.supabase.client.from('trips').update({ name }).eq('id', id).select();
-         if (error) {
-           throw error;
+         if (ordered) {
+           if (points.length >= 2) {
+             this.route = L.polyline(points).addTo(map);
+           }
          }
-         if (!data || data.length === 0) {
-           throw new Error('No matching trip to rename');
-         }
-         this.trips.update((trips) => trips.map((t) => (t.id === id ? { ...t, name } : t)));
-       }
+         if ((ordered || fit) && points.length > 0) {
+           map.fitBounds(L.latLngBounds(points), { padding: [32, 32] });
      ```
 
      with:
 
      ```ts
-       async renameTrip(id: string, name: string): Promise<void> {
-         const { data, error } = await this.supabase.client.from('trips').update({ name }).eq('id', id).select();
-         if (error) {
-           throw error;
+         this.stopPoints = points;
+         this.drawRoute();
+         if (ordered || fit) {
+           this.fitToStops();
          }
-         if (!data || data.length === 0) {
-           throw new Error('No matching trip to rename');
-         }
-         this.trips.update((trips) => trips.map((t) => (t.id === id ? { ...t, name } : t)));
        }
 
-       /** Saves the parts given, in one update. A null start clears the point, name included. */
-       async setStart(tripId: string, change: TripStartChange): Promise<void> {
-         const { start, startsOn } = change;
-         const { data, error } = await this.supabase.client
-           .from('trips')
-           .update({
-             ...(start !== undefined && {
-               start_label: start?.label ?? null,
-               start_lat: start?.lat ?? null,
-               start_lng: start?.lng ?? null,
-             }),
-             ...(startsOn !== undefined && { starts_on: startsOn }),
-           })
-           .eq('id', tripId)
-           .select('id');
-         if (error) {
-           throw error;
+       /** The line through an ordered list's stops: the driving route if there is one, or else straight lines. */
+       private drawRoute(): void {
+         const map = this.map;
+         if (!map) {
+           return;
          }
-         if (!data || data.length === 0) {
-           throw new Error('No matching trip to change');
+         this.route?.remove();
+         this.route = null;
+         this.startMarker?.remove();
+         this.startMarker = null;
+         map.attributionControl.removeAttribution(ROUTE_CREDIT);
+         if (!this.ordered()) {
+           return;
          }
-         this.trips.update((trips) => trips.map((t) => (t.id === tripId ? { ...t, ...change } : t)));
+         const line = this.routeLine();
+         if (line) {
+           this.route = L.polyline(line.points).addTo(map);
+           map.attributionControl.addAttribution(ROUTE_CREDIT);
+           if (line.fromStartArea) {
+             this.startMarker = L.marker(line.points[0], {
+               icon: L.divIcon({ className: 'current-location-marker', iconSize: [16, 16] }),
+               keyboard: false,
+               zIndexOffset: -1000,
+             })
+               .bindTooltip('Start area (approximate)', { permanent: true, direction: 'top', offset: [0, -8] })
+               .addTo(map);
+           }
+         } else if (this.stopPoints.length >= 2) {
+           this.route = L.polyline(this.stopPoints).addTo(map);
+         }
        }
 
-       async setNights(tripId: string, stopId: string, nights: number): Promise<void> {
-         const { data, error } = await this.supabase.client
-           .from('trip_stops')
-           .update({ nights })
-           .eq('id', stopId)
-           .eq('trip_id', tripId)
-           .select('id');
-         if (error) {
-           throw error;
-         }
-         if (!data || data.length === 0) {
-           throw new Error('No matching stop to change');
+       /** Zooms out to the whole route, unless a stop is open. Leaflet drops a zoom asked for during another, so wait. */
+       private fitToRoute(): void {
+         if (this.zooming) {
+           this.map?.once('zoomend', () => this.fitToRoute());
+         } else if (this.routeLine() && !this.selectedId()) {
+           this.fitToStops();
          }
        }
+
+       private fitToStops(): void {
+         const points = [...this.stopPoints, ...((this.ordered() && this.routeLine()?.points) || [])];
+         if (points.length > 0) {
+           this.map?.fitBounds(L.latLngBounds(points), { padding: [32, 32] });
      ```
 
   ```bash
@@ -427,424 +466,186 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   # expect: "exit 0" (a lone "Inlining of fonts failed" is a network blip: run it again)
   ```
 
-- [x] **Step 3: The trip page: the start and date panel, nights, arrival dates and the Google links.**
-
-  Create `src/app/features/trips/trip-start.component.ts` with exactly this content:
-
-  ```ts
-  import { DatePipe } from '@angular/common';
-  import { Component, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
-  import { FormsModule } from '@angular/forms';
-  import { Trip, TripStart, TripStartChange } from '../../core/models/trip.model';
-  import { GeolocationService } from '../../core/services/geolocation.service';
-  import { TripsService } from '../../core/services/trips.service';
-
-  /** Plain decimal degrees; anything else (a blank, "38.1N") is null. */
-  function degrees(text: string): number | null {
-    return /^[+-]?(\d+\.?\d*|\.\d+)$/.test(text.trim()) ? Number(text) : null;
-  }
-
-  /** A trip's start point and start date: one line that says what's set, and the panel that changes it. */
-  @Component({
-    selector: 'app-trip-start',
-    imports: [DatePipe, FormsModule],
-    templateUrl: './trip-start.component.html',
-    styles: `
-      :host {
-        flex: none;
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-      }
-      .summary,
-      .actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        align-items: center;
-      }
-      .summary-text {
-        min-width: 0;
-        font-size: 14px;
-        font-weight: 600;
-        overflow-wrap: anywhere;
-      }
-      .use-location {
-        align-self: flex-start;
-      }
-    `,
-  })
-  export class TripStartComponent {
-    private readonly geolocation = inject(GeolocationService);
-    private readonly tripsService = inject(TripsService);
-    private readonly toggle = viewChild.required<ElementRef<HTMLButtonElement>>('toggle');
-
-    readonly trip = input.required<Trip>();
-    /** What was saved, once it is. */
-    readonly changed = output<TripStartChange>();
-
-    protected readonly open = signal(false);
-    protected readonly lat = signal('');
-    protected readonly lng = signal('');
-    protected readonly label = signal('');
-    protected readonly date = signal('');
-    protected readonly locating = signal(false);
-    protected readonly saving = signal(false);
-    protected readonly error = signal('');
-
-    protected openPanel(): void {
-      const { start, startsOn } = this.trip();
-      this.showStart(start);
-      this.date.set(startsOn ?? '');
-      this.error.set('');
-      this.open.set(true);
-    }
-
-    protected closePanel(): void {
-      this.open.set(false);
-      this.toggle().nativeElement.focus();
-    }
-
-    private showStart(start: TripStart | null): void {
-      this.lat.set(start ? String(start.lat) : '');
-      this.lng.set(start ? String(start.lng) : '');
-      this.label.set(start?.label ?? '');
-    }
-
-    protected async useMyLocation(): Promise<void> {
-      this.error.set('');
-      this.locating.set(true);
-      try {
-        const { lat, lng } = await this.geolocation.getCurrentPosition();
-        // 5 decimals is about a metre.
-        this.lat.set(String(Number(lat.toFixed(5))));
-        this.lng.set(String(Number(lng.toFixed(5))));
-      } catch {
-        this.error.set("Your browser didn't share your location. Type the coordinates instead.");
-      } finally {
-        this.locating.set(false);
-      }
-    }
-
-    /** The start point as typed (null when it's all blank), or what's wrong with it. */
-    private typedStart(): TripStart | null | string {
-      const label = this.label().trim() || null;
-      if (!this.lat().trim() && !this.lng().trim()) {
-        return label ? 'Add the latitude and longitude, or take out the name.' : null;
-      }
-      const lat = degrees(this.lat());
-      const lng = degrees(this.lng());
-      if (lat === null || lng === null) {
-        return 'Type both the latitude and the longitude as numbers, like 38.1234 and -91.5678.';
-      }
-      if (Math.abs(lat) > 90 || Math.abs(lng) > 180) {
-        return 'Latitude goes from -90 to 90, and longitude from -180 to 180.';
-      }
-      if (lat === 0 && lng === 0) {
-        return "0, 0 is in the ocean. Type your start point's coordinates.";
-      }
-      return { label, lat, lng };
-    }
-
-    protected async save(dateBox: HTMLInputElement): Promise<void> {
-      const start = this.typedStart();
-      if (typeof start === 'string') {
-        this.error.set(start);
-        return;
-      }
-      const startsOn = this.date() || null;
-      // A half-typed date reads as blank, so the box itself has to say it's unfinished.
-      if (dateBox.validity.badInput || (startsOn && (startsOn < '2000-01-01' || startsOn > '2100-12-31'))) {
-        this.error.set('Pick a start date from 2000 to 2100, or leave it blank.');
-        return;
-      }
-      if (await this.store({ start, startsOn })) {
-        this.closePanel();
-      }
-    }
-
-    protected async clearStart(): Promise<void> {
-      if (await this.store({ start: null })) {
-        this.showStart(null);
-      }
-    }
-
-    private async store(change: TripStartChange): Promise<boolean> {
-      this.error.set('');
-      this.saving.set(true);
-      try {
-        await this.tripsService.setStart(this.trip().id, change);
-        this.changed.emit(change);
-        return true;
-      } catch {
-        this.error.set("Couldn't save — try again.");
-        return false;
-      } finally {
-        this.saving.set(false);
-      }
-    }
-  }
-  ```
-
-  Create `src/app/features/trips/trip-start.component.html` with exactly this content:
-
-  ```html
-  @let t = trip();
-  <div class="summary">
-    @if (t.start || t.startsOn) {
-      <span class="summary-text">
-        @if (t.start) {
-          From {{ t.start.label ?? 'your start point' }}
-        }
-        @if (t.start && t.startsOn) {
-          ·
-        }
-        @if (t.startsOn) {
-          {{ t.start ? 'starts' : 'Starts' }} {{ t.startsOn | date: 'EEE, MMM d, y' }}
-        }
-      </span>
-    }
-    <button
-      #toggle
-      type="button"
-      class="rt-btn rt-btn--sm"
-      [attr.aria-expanded]="open()"
-      (click)="open() ? closePanel() : openPanel()"
-    >
-      {{ t.start || t.startsOn ? 'Edit' : 'Add start and date' }}
-    </button>
-  </div>
-  @if (open()) {
-    <form class="rt-dashed-panel" aria-label="Start and date" (ngSubmit)="save(dateBox)">
-      <button
-        type="button"
-        class="rt-btn rt-btn--sm rt-btn--mustard use-location"
-        [disabled]="locating() || saving()"
-        (click)="useMyLocation()"
-      >
-        Use my location
-      </button>
-      <div class="rt-field-row">
-        <label class="rt-field">
-          <span class="rt-label">Latitude</span>
-          <input
-            class="rt-input rt-input--sm"
-            name="startLat"
-            autocomplete="off"
-            placeholder="38.1234"
-            [ngModel]="lat()"
-            (ngModelChange)="lat.set($event)"
-          />
-        </label>
-        <label class="rt-field">
-          <span class="rt-label">Longitude</span>
-          <input
-            class="rt-input rt-input--sm"
-            name="startLng"
-            autocomplete="off"
-            placeholder="-91.5678"
-            [ngModel]="lng()"
-            (ngModelChange)="lng.set($event)"
-          />
-        </label>
-      </div>
-      <p class="rt-help">Only you can see this. It goes to Google when you open the trip in Google Maps.</p>
-      <div class="rt-field-row">
-        <label class="rt-field">
-          <span class="rt-label">Name (optional)</span>
-          <input
-            class="rt-input rt-input--sm"
-            name="startLabel"
-            autocomplete="off"
-            maxlength="80"
-            placeholder="Home"
-            [ngModel]="label()"
-            (ngModelChange)="label.set($event)"
-          />
-        </label>
-        <label class="rt-field">
-          <span class="rt-label">Start date</span>
-          <input
-            #dateBox
-            class="rt-input rt-input--sm"
-            type="date"
-            name="startsOn"
-            min="2000-01-01"
-            max="2100-12-31"
-            [ngModel]="date()"
-            (ngModelChange)="date.set($event)"
-          />
-        </label>
-      </div>
-      @if (error(); as message) {
-        <p class="rt-error" role="alert">{{ message }}</p>
-      }
-      <div class="actions">
-        @if (t.start) {
-          <button
-            type="button"
-            class="rt-btn rt-btn--sm rt-btn--danger-outline"
-            [disabled]="saving()"
-            (click)="clearStart()"
-          >
-            Clear start point
-          </button>
-        }
-        <button type="button" class="rt-btn rt-btn--sm" [disabled]="saving()" (click)="closePanel()">Cancel</button>
-        <button type="submit" class="rt-btn rt-btn--sm rt-btn--cherry" [disabled]="locating() || saving()">Save</button>
-      </div>
-    </form>
-  }
-  ```
+- [ ] **Step 4: The trip page: ask, show, and drop the route.**
 
   In `src/app/features/trips/trip-detail.component.ts`:
 
   1. Replace:
 
      ```ts
-     import { Trip, TripStop } from '../../core/models/trip.model';
+     import { Component, computed, inject, OnInit, signal } from '@angular/core';
+     import { FormsModule } from '@angular/forms';
+     import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+     import { Campground } from '../../core/models/campground.model';
+     import { Trip, TripStartChange, TripStop } from '../../core/models/trip.model';
+     import { CampgroundsService } from '../../core/services/campgrounds.service';
+     import { FavoritesService } from '../../core/services/favorites.service';
+     import { TripsService } from '../../core/services/trips.service';
+     import { CampgroundDetailPanelComponent } from '../../shared/ui/campground-detail-panel/campground-detail-panel.component';
+     import { CampgroundMapComponent } from '../../shared/ui/campground-map/campground-map.component';
+     import { MapSizeService } from '../../core/services/map-size.service';
+     import { arrivalDates, TripLink, tripLinks } from '../../core/util/trip-links';
+     import { TripStartComponent } from './trip-start.component';
      ```
 
      with:
 
      ```ts
+     import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
+     import { FormsModule } from '@angular/forms';
+     import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+     import { Campground, hasLocation } from '../../core/models/campground.model';
      import { Trip, TripStartChange, TripStop } from '../../core/models/trip.model';
+     import { CampgroundsService } from '../../core/services/campgrounds.service';
+     import { FavoritesService } from '../../core/services/favorites.service';
+     import { TripRouteService } from '../../core/services/trip-route.service';
+     import { TripsService } from '../../core/services/trips.service';
+     import { CampgroundDetailPanelComponent } from '../../shared/ui/campground-detail-panel/campground-detail-panel.component';
+     import { CampgroundMapComponent, RouteLine } from '../../shared/ui/campground-map/campground-map.component';
+     import { MapSizeService } from '../../core/services/map-size.service';
+     import { arrivalDates, TripLink, tripLinks } from '../../core/util/trip-links';
+     import { driveText, legLabels, routeFits, RouteStop, TripRoute } from '../../core/util/trip-route';
+     import { TripStartComponent } from './trip-start.component';
+
+     /** How long to wait after a change before asking for a new route, so a run of changes asks once. */
+     const SETTLE_MS = 1000;
+     /** Another tab is already working the route out: how often to ask again, and for how long. */
+     const RETRY_MS = 2000;
+     const GIVE_UP_MS = 15_000;
+     const MAX_RELOADS = 3;
+
+     const ROUTE_FAILED = "Couldn't work out the driving route right now.";
+     const ROUTE_MESSAGES = {
+       no_route: '',
+       too_many_stops: 'This trip has too many stops for a driving route. The limit is 50, counting the start.',
+       limit_reached: "You've reached today's limit for new driving routes. Try again tomorrow.",
+     };
+
+     const wait = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
      ```
 
   2. Replace:
 
      ```ts
-     import { MapSizeService } from '../../core/services/map-size.service';
-
-     @Component({
-       selector: 'app-trip-detail',
-       imports: [DatePipe, FormsModule, RouterLink, CampgroundMapComponent, CampgroundDetailPanelComponent],
+         .meta {
+           font-size: 14px;
+           font-weight: 600;
+           margin-right: auto;
+         }
      ```
 
      with:
 
      ```ts
-     import { MapSizeService } from '../../core/services/map-size.service';
-     import { arrivalDates, TripLink, tripLinks } from '../../core/util/trip-links';
-     import { TripStartComponent } from './trip-start.component';
-
-     @Component({
-       selector: 'app-trip-detail',
-       imports: [
-         DatePipe,
-         FormsModule,
-         RouterLink,
-         CampgroundMapComponent,
-         CampgroundDetailPanelComponent,
-         TripStartComponent,
-       ],
+         .meta {
+           font-size: 14px;
+           font-weight: 600;
+           margin-right: auto;
+         }
+         .drive {
+           flex: none;
+           padding: 0 14px;
+           font-weight: 600;
+         }
      ```
 
   3. Replace:
 
      ```ts
-         .tags {
-           display: flex;
-           gap: 6px;
-         }
+     export class TripDetailComponent implements OnInit {
+       private readonly route = inject(ActivatedRoute);
+       private readonly router = inject(Router);
+       private readonly tripsService = inject(TripsService);
+       private readonly favoritesService = inject(FavoritesService);
+       private readonly campgroundsService = inject(CampgroundsService);
+       protected readonly mapSize = inject(MapSizeService);
      ```
 
      with:
 
      ```ts
-         .tags {
-           display: flex;
-           gap: 6px;
-         }
-         .stay {
-           display: flex;
-           flex-wrap: wrap;
-           gap: 4px 12px;
-           align-items: center;
-           padding: 0 14px 12px 86px;
-           font-size: 14px;
-           font-weight: 600;
-         }
-         .nights {
-           display: flex;
-           gap: 8px;
-           align-items: center;
-         }
-         .nights .rt-input {
-           width: 72px;
-         }
-         .google {
-           flex: none;
-           display: flex;
-           flex-wrap: wrap;
-           gap: 8px;
-           align-items: center;
-         }
+     export class TripDetailComponent implements OnInit, OnDestroy {
+       private readonly route = inject(ActivatedRoute);
+       private readonly router = inject(Router);
+       private readonly tripsService = inject(TripsService);
+       private readonly tripRouteService = inject(TripRouteService);
+       private readonly favoritesService = inject(FavoritesService);
+       private readonly campgroundsService = inject(CampgroundsService);
+       protected readonly mapSize = inject(MapSizeService);
+       protected readonly hasLocation = hasLocation;
      ```
 
   4. Replace:
 
      ```ts
-           .detail {
-             padding-left: 14px;
-           }
+       protected readonly nightsError = signal<{ stopId: string; message: string } | null>(null);
      ```
 
      with:
 
      ```ts
-           .detail,
-           .stay {
-             padding-left: 14px;
-           }
+       /** The driving route for the stops as they are now. Null while it's being worked out, and when there isn't one. */
+       protected readonly drivingRoute = signal<TripRoute | null>(null);
+       protected readonly routeMessage = signal('');
+       protected readonly routeLine = computed<RouteLine | null>(() => {
+         const route = this.drivingRoute();
+         return route && { points: route.line.map(([lng, lat]) => [lat, lng]), fromStartArea: route.fromStartArea };
+       });
+       protected readonly routeTotal = computed(() => {
+         const route = this.drivingRoute();
+         return route && `${route.fromStartArea ? 'About ' : ''}${driveText(route.metres, route.seconds)} of driving`;
+       });
+       protected readonly drives = computed(() => {
+         const route = this.drivingRoute();
+         return route ? legLabels(route, this.routeStops()) : new Map<string, string>();
+       });
+       private readonly routeStops = computed<RouteStop[]>(() =>
+         this.stops().map(({ stopId, campground: c }) => ({ stopId, name: c.name, placed: hasLocation(c) })),
+       );
+       /** Goes up whenever the route on the page stops being right, so an answer to an earlier question is ignored. */
+       private routeTurn = 0;
+       private routeTimer: ReturnType<typeof setTimeout> | undefined;
+       private savesUnderWay = 0;
+       protected readonly nightsError = signal<{ stopId: string; message: string } | null>(null);
      ```
 
   5. Replace:
 
      ```ts
-         () => this.stops().find((s) => s.stopId === this.openStopId())?.campground.id ?? null,
-       );
+       protected async load(): Promise<void> {
+         const id = this.route.snapshot.paramMap.get('id');
      ```
 
      with:
 
      ```ts
-         () => this.stops().find((s) => s.stopId === this.openStopId())?.campground.id ?? null,
-       );
-       protected readonly google = computed(() =>
-         tripLinks(
-           this.trip()?.start ?? null,
-           this.stops().map(({ campground: c }, i) => ({ number: i + 1, name: c.name, lat: c.lat, lng: c.lng })),
-         ),
-       );
-       protected readonly leftOut = computed(() =>
-         this.google()
-           .leftOut.map((s) => `${s.name} (stop ${s.number})`)
-           .join(', '),
-       );
-       protected readonly arrivals = computed(() =>
-         arrivalDates(
-           this.trip()?.startsOn ?? null,
-           this.stops().map((s) => s.nights),
-         ),
-       );
-       protected readonly nightsError = signal<{ stopId: string; message: string } | null>(null);
-       /** The nights the database holds, for each stop being saved. */
-       private readonly savedNights = new Map<string, number>();
+       ngOnDestroy(): void {
+         this.dropRoute();
+       }
+
+       protected async load(): Promise<void> {
+         const id = this.route.snapshot.paramMap.get('id');
+         this.dropRoute();
      ```
 
   6. Replace:
 
      ```ts
-       private async reloadStops(): Promise<void> {
-         const trip = this.trip();
-         if (trip) {
-           this.stops.set(await this.tripsService.getTripStops(trip.id));
+         if (!this.trip()) {
+           return;
          }
-       }
      ```
 
      with:
+
+     ```ts
+         if (!this.trip()) {
+           return;
+         }
+         void this.askRoute(this.routeTurn);
+     ```
+
+  7. Replace:
 
      ```ts
        private async reloadStops(): Promise<void> {
@@ -861,59 +662,207 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
        protected applyStart(change: TripStartChange): void {
          this.trip.update((t) => t && { ...t, ...change });
        }
-
-       protected linkLabel({ from, to }: TripLink): string {
-         return from === to ? `Stop ${from}` : `Stops ${from}–${to}`;
-       }
-
-       private nightsOf(stopId: string): number | undefined {
-         return this.stops().find((s) => s.stopId === stopId)?.nights;
-       }
-
-       private showNights(stopId: string, nights: number): void {
-         this.stops.update((stops) => stops.map((s) => (s.stopId === stopId ? { ...s, nights } : s)));
-       }
-
-       protected async setNights({ stopId, nights: before }: TripStop, box: HTMLInputElement): Promise<void> {
-         const trip = this.trip();
-         const nights = box.value.trim() ? Number(box.value) : NaN;
-         if (!trip || !Number.isInteger(nights) || nights < 0 || nights > 60) {
-           box.value = String(before);
-           this.nightsError.set({ stopId, message: 'Nights can be 0 to 60.' });
-           return;
-         }
-         this.nightsError.set(null);
-         this.showNights(stopId, nights);
-         if (this.savedNights.has(stopId)) {
-           return; // The save already running sends this number next.
-         }
-         this.savedNights.set(stopId, before);
-         try {
-           let next = this.nightsOf(stopId);
-           while (next !== undefined && next !== this.savedNights.get(stopId)) {
-             await this.tripsService.setNights(trip.id, stopId, next);
-             this.savedNights.set(stopId, next);
-             next = this.nightsOf(stopId);
-           }
-         } catch {
-           this.showNights(stopId, this.savedNights.get(stopId) ?? before);
-           this.nightsError.set({ stopId, message: "Couldn't save the nights — try again." });
-         } finally {
-           this.savedNights.delete(stopId);
-         }
-       }
-     ```
-
-  7. Replace:
-
-     ```ts
-           this.trip.set({ ...trip, name });
      ```
 
      with:
 
      ```ts
-           this.trip.update((t) => t && { ...t, name });
+       private async reloadStops(): Promise<void> {
+         const trip = this.trip();
+         if (trip) {
+           this.showStops(await this.tripsService.getTripStops(trip.id));
+         }
+       }
+
+       private showStops(stops: TripStop[]): void {
+         // Nights still being saved stay as typed: the rows just read may be older.
+         this.stops.set(
+           stops.map((s) => (this.savedNights.has(s.stopId) ? { ...s, nights: this.nightsOf(s.stopId) ?? s.nights } : s)),
+         );
+       }
+
+       protected applyStart(change: TripStartChange): void {
+         const before = this.trip()?.start;
+         this.trip.update((t) => t && { ...t, ...change });
+         const now = this.trip()?.start;
+         if (before?.lat !== now?.lat || before?.lng !== now?.lng) {
+           this.dropRoute();
+           this.askRouteSoon();
+         }
+       }
+
+       /** Takes the route off the page and off the map: it's no longer this trip's, or may soon not be. */
+       private dropRoute(): void {
+         this.routeTurn++;
+         clearTimeout(this.routeTimer);
+         this.drivingRoute.set(null);
+         this.routeMessage.set('');
+       }
+
+       private askRouteSoon(): void {
+         clearTimeout(this.routeTimer);
+         // A stop still being saved: its own save asks when it ends.
+         if (!this.savesUnderWay) {
+           const turn = this.routeTurn;
+           this.routeTimer = setTimeout(() => void this.askRoute(turn), SETTLE_MS);
+         }
+       }
+
+       /** Runs a change to the stops. The old route goes at once, and a new one is asked for once every change is saved. */
+       private async changingStops(change: () => Promise<void>): Promise<void> {
+         this.dropRoute();
+         this.savesUnderWay++;
+         try {
+           await change();
+         } finally {
+           this.savesUnderWay--;
+           this.askRouteSoon();
+         }
+       }
+
+       /** Asks for the route and shows it, unless the trip changes first. The rest of the page never waits for it. */
+       private async askRoute(turn: number): Promise<void> {
+         const trip = this.trip();
+         if (!trip || turn !== this.routeTurn) {
+           return;
+         }
+         const giveUpAt = Date.now() + GIVE_UP_MS;
+         let reloads = 0;
+         for (;;) {
+           const answer = await this.tripRouteService.getRoute(trip.id);
+           if (turn !== this.routeTurn) {
+             return;
+           }
+           if (answer.status === 'ok' && routeFits(answer, this.routeStops(), !!this.trip()?.start)) {
+             this.drivingRoute.set(answer);
+             return;
+           }
+           if (answer.status === 'in_progress' && Date.now() + RETRY_MS <= giveUpAt) {
+             await wait(RETRY_MS);
+           } else if ((answer.status === 'out_of_date' || answer.status === 'ok') && reloads < MAX_RELOADS) {
+             // The trip was changed somewhere else, in another tab for example.
+             reloads++;
+             try {
+               const [latest, stops] = await Promise.all([
+                 this.tripsService.getTrip(trip.id),
+                 this.tripsService.getTripStops(trip.id),
+               ]);
+               if (turn === this.routeTurn && latest) {
+                 this.applyLatest(latest, stops);
+               }
+             } catch {
+               // Ask again with what's on the page; the tries run out if it doesn't fit.
+             }
+           } else {
+             this.routeMessage.set(
+               answer.status in ROUTE_MESSAGES ? ROUTE_MESSAGES[answer.status as keyof typeof ROUTE_MESSAGES] : ROUTE_FAILED,
+             );
+             return;
+           }
+           if (turn !== this.routeTurn) {
+             return;
+           }
+         }
+       }
+
+       private applyLatest({ start }: Trip, stops: TripStop[]): void {
+         this.trip.update((t) => t && { ...t, start });
+         this.showStops(stops);
+       }
+     ```
+
+  8. Replace:
+
+     ```ts
+         this.error.set('');
+         try {
+           await this.tripsService.reorderStops(
+             trip.id,
+             next.map((s) => s.stopId),
+           );
+         } catch {
+           this.error.set("Couldn't reorder stops — try again.");
+           try {
+             await this.reloadStops();
+           } catch {
+             this.stops.set(before);
+           }
+         }
+     ```
+
+     with:
+
+     ```ts
+         await this.changingStops(async () => {
+           this.error.set('');
+           try {
+             await this.tripsService.reorderStops(
+               trip.id,
+               next.map((s) => s.stopId),
+             );
+           } catch {
+             this.error.set("Couldn't reorder stops — try again.");
+             try {
+               await this.reloadStops();
+             } catch {
+               this.stops.set(before);
+             }
+           }
+         });
+     ```
+
+  9. Replace:
+
+     ```ts
+         this.error.set('');
+         try {
+           await this.tripsService.removeStop(trip.id, stopId);
+           this.stops.update((s) => s.filter((x) => x.stopId !== stopId));
+         } catch {
+           this.error.set("Couldn't remove that stop — try again.");
+         }
+     ```
+
+     with:
+
+     ```ts
+         await this.changingStops(async () => {
+           this.error.set('');
+           try {
+             await this.tripsService.removeStop(trip.id, stopId);
+             this.stops.update((s) => s.filter((x) => x.stopId !== stopId));
+           } catch {
+             this.error.set("Couldn't remove that stop — try again.");
+           }
+         });
+     ```
+
+  10. Replace:
+
+     ```ts
+         this.error.set('');
+         try {
+           await this.tripsService.addStop(trip.id, campgroundId);
+           this.addChoice.set('');
+           await this.reloadStops();
+         } catch {
+           this.error.set("Couldn't add that stop — try again.");
+         }
+     ```
+
+     with:
+
+     ```ts
+         await this.changingStops(async () => {
+           this.error.set('');
+           try {
+             await this.tripsService.addStop(trip.id, campgroundId);
+             this.addChoice.set('');
+             await this.reloadStops();
+           } catch {
+             this.error.set("Couldn't add that stop — try again.");
+           }
+         });
      ```
 
   In `src/app/features/trips/trip-detail.component.html`:
@@ -921,74 +870,70 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   1. Replace:
 
      ```html
-           <div class="rt-scroll-list">
+             [fitToCampgrounds]="true"
      ```
 
      with:
 
      ```html
-           <div class="rt-scroll-list">
-             <app-trip-start [trip]="t" (changed)="applyStart($event)" />
-             @if (google(); as g) {
-               @if (g.links.length === 1) {
-                 <div class="google">
-                   <a class="rt-btn rt-btn--sm rt-btn--mustard" target="_blank" rel="noopener" [href]="g.links[0].url"
-                     >Open in Google Maps</a
-                   >
-                 </div>
-               } @else if (g.links.length > 1) {
-                 <div class="google" role="group" aria-labelledby="google-links">
-                   <span id="google-links" class="rt-label">Open in Google Maps</span>
-                   @for (link of g.links; track link.from) {
-                     <a class="rt-btn rt-btn--sm rt-btn--mustard" target="_blank" rel="noopener" [href]="link.url">{{
-                       linkLabel(link)
-                     }}</a>
-                   }
-                 </div>
-               }
-               @if (leftOut()) {
-                 <p class="rt-help">
-                   {{ g.links.length ? 'Not in the Google link' : 'No Google link' }}, because we don't have a location:
-                   {{ leftOut() }}.
-                 </p>
-               }
-             }
+             [fitToCampgrounds]="true"
+             [routeLine]="routeLine()"
      ```
 
   2. Replace:
 
      ```html
-                   </button>
-                 </div>
+             </div>
+           </div>
      ```
 
      with:
 
      ```html
-                   </button>
-                 </div>
-                 <div class="stay">
-                   <label class="nights">
-                     Nights
-                     <input
-                       #nightsBox
-                       class="rt-input rt-input--sm"
-                       type="number"
-                       min="0"
-                       max="60"
-                       [value]="stop.nights"
-                       (change)="setNights(stop, nightsBox)"
-                     />
-                   </label>
-                   @if (arrivals()[i]; as arrive) {
-                     <span>Arrive {{ arrive | date: 'EEE, MMM d' }}</span>
-                   }
-                   @if (nightsError(); as e) {
-                     @if (e.stopId === stop.stopId) {
-                       <span class="rt-error" role="alert">{{ e.message }}</span>
-                     }
-                   }
-                 </div>
+             </div>
+             @if (routeTotal(); as total) {
+               <p class="rt-help">
+                 <strong>{{ total }}</strong
+                 ><br />Estimates: no traffic, stops or towing.
+               </p>
+             } @else if (routeMessage()) {
+               <p class="rt-help" role="status">{{ routeMessage() }}</p>
+             }
+           </div>
+     ```
+
+  3. Replace:
+
+     ```html
+               <div class="stop-card" [class.is-open]="openStopId() === stop.stopId">
+     ```
+
+     with:
+
+     ```html
+               @if (drives().get(stop.stopId); as drive) {
+                 <p class="rt-help drive">{{ drive }}</p>
+               } @else if (drivingRoute() && !hasLocation(stop.campground)) {
+                 <p class="rt-help drive">No location, not in the route</p>
+               }
+               <div class="stop-card" [class.is-open]="openStopId() === stop.stopId">
+     ```
+
+  In `src/app/features/trips/trip-start.component.html`:
+
+  1. Replace:
+
+     ```html
+         <p class="rt-help">Only you can see this. It goes to Google when you open the trip in Google Maps.</p>
+     ```
+
+     with:
+
+     ```html
+         <p class="rt-help">
+           Only you can see this. To work out the driving route, we send openrouteservice a point up to about 2 miles away,
+           not the exact one. Google Maps gets the exact point when you open the trip there.
+         </p>
      ```
 
   ```bash
@@ -998,23 +943,23 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   # expect: "exit 0" (a lone "Inlining of fonts failed" is a network blip: run it again)
   ```
 
-- [x] **Step 4: Help.**
+- [ ] **Step 5: Help.**
 
   In `src/app/features/help/help.component.html`:
 
   1. Replace:
 
      ```html
-           <li><strong>Rename</strong> changes the trip's name, and <strong>Delete trip</strong> deletes it.</li>
+           <li>To say where and when you set off, press <strong>Add start and date</strong> on the trip's page. Choose <strong>Use my location</strong> or type the coordinates, pick a start date, and press <strong>Save</strong>. Only you can see your start point.</li>
+           <li>Under each stop, <strong>Nights</strong> is how long you stay there; 0 means you're passing through. With a start date set, each stop shows the day you arrive.</li>
      ```
 
      with:
 
      ```html
-           <li>To say where and when you set off, press <strong>Add start and date</strong> on the trip's page. Choose <strong>Use my location</strong> or type the coordinates, pick a start date, and press <strong>Save</strong>. Only you can see your start point.</li>
+           <li>To say where and when you set off, press <strong>Add start and date</strong> on the trip's page. Choose <strong>Use my location</strong> or type the coordinates, pick a start date, and press <strong>Save</strong>. Only you can see your start point. To work out the driving route, we send openrouteservice a point up to about 2 miles away, not the exact one.</li>
            <li>Under each stop, <strong>Nights</strong> is how long you stay there; 0 means you're passing through. With a start date set, each stop shows the day you arrive.</li>
-           <li><strong>Open in Google Maps</strong> gives you driving directions to your stops, in order. Google takes 4 stops at a time, so a longer trip has a button for each part, like “Stops 1–4”.</li>
-           <li><strong>Rename</strong> changes the trip's name, and <strong>Delete trip</strong> deletes it.</li>
+           <li>The map draws the driving route through your stops, and each stop shows the miles and time to drive there. They're estimates: they don't count traffic, stops or towing.</li>
      ```
 
   ```bash
@@ -1024,22 +969,26 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   # expect: "exit 0" (a lone "Inlining of fonts failed" is a network blip: run it again)
   ```
 
-- [x] **Step 5: Verify.**
+- [ ] **Step 6: Verify.**
   ```bash
   npx ng lint
   # expect: "All files pass linting."
   rm -rf dist && for i in 1 2 3; do npx ng build --configuration production,local && break; echo "build failed (try $i)"; sleep 20; done
   # expect: "Application bundle generation complete" and "Prerendered 55 static routes." within three tries, no errors (the existing warnings are fine: the initial budget, and "Module 'leaflet' … is not ESM"; "Inlining of fonts failed" is a network blip, retried)
+  node ralphloop/trip-route-check.mjs dist/campsite-finder/browser; echo "exit $?"
+  # expect: 17 lines starting PASS, then "TRIP ROUTE CHECK PASSED: all 17.", then "exit 0" (about a minute; a MODULE_TYPELESS_PACKAGE_JSON warning is fine; on "exit 2", run it once more; "exit 2" twice in a row is a failure, and the ERROR line says where it stopped). It writes its own trips, named "Zzcheck route …", and removes only those.
+  grep -rlE 'ORS_API_KEY|api\.heigit\.org|api\.openrouteservice\.org' dist/campsite-finder; grep -rl 'openrouteservice by HeiGIT' dist/campsite-finder/browser --include=*.js | wc -l
+  # expect: no file names, then a number of at least 1 (the credit is found, so the search works; the key's name and the provider's address aren't in the app)
   node ralphloop/trip-links-check.mjs; echo "exit $?"
   # expect: 13 lines starting PASS, then "TRIP LINKS CHECK PASSED: all 13.", then "exit 0" (a MODULE_TYPELESS_PACKAGE_JSON warning is fine)
   node ralphloop/trip-check.mjs dist/campsite-finder/browser; echo "exit $?"
-  # expect: 11 lines starting PASS, then "TRIP CHECK PASSED: all 11.", then "exit 0" (on "exit 2", run it once more; "exit 2" twice in a row is a failure, and the ERROR line says where it stopped). It writes its own trips, named "Zzcheck trip …", and removes only those.
+  # expect: 11 lines starting PASS, then "TRIP CHECK PASSED: all 11.", then "exit 0" (on "exit 2", run it once more)
   node ralphloop/suggest-check.mjs dist/campsite-finder/browser; echo "exit $?"
   # expect: "SUGGEST CHECK PASSED: all 12.", then "exit 0" (on "exit 2", run it once more)
   node ralphloop/name-search-check.mjs dist/campsite-finder/browser; echo "exit $?"
   # expect: "NAME SEARCH CHECK PASSED: all 14.", then "exit 0" (on "exit 2", run it once more)
   node ralphloop/seo-check.mjs dist/campsite-finder/browser 22; echo "exit $?"
-  # expect: 31 lines starting PASS, then "SEO CHECK (task 22) PASSED: all 31.", then "exit 0" (on "exit 2", run it once more)
+  # expect: 31 lines starting PASS, then "SEO CHECK (task 22) PASSED: all 31.", then "exit 0" (on "exit 2", or a lone net::ERR_NETWORK_CHANGED, run it once more)
   node ralphloop/help-check.mjs dist/campsite-finder/browser; echo "exit $?"
   # expect: "HELP CHECK PASSED: all 7.", then "exit 0" (on "exit 2", run it once more)
   node ralphloop/header-check.mjs dist/campsite-finder/browser; echo "exit $?"
@@ -1054,15 +1003,14 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   # expect: "SCROLL CHECK PASSED: 5 of 5.", then "exit 0" (on a lone FAIL 3 run it once more; FAIL twice in a row is BLOCKED)
   MB=$(git merge-base main HEAD) || { echo "BLOCKED: no merge base with main"; exit 1; }
   git diff --name-only "$MB" -- . ':(exclude)ralphloop/task.md' ':(exclude)ralphloop/activity.md' | LC_ALL=C sort
-  # expect exactly these 8 lines:
-  #   src/app/core/models/trip.model.ts
-  #   src/app/core/services/trips.service.ts
-  #   src/app/core/util/trip-links.ts
+  # expect exactly these 7 lines:
+  #   src/app/core/services/trip-route.service.ts
+  #   src/app/core/util/trip-route.ts
   #   src/app/features/help/help.component.html
   #   src/app/features/trips/trip-detail.component.html
   #   src/app/features/trips/trip-detail.component.ts
   #   src/app/features/trips/trip-start.component.html
-  #   src/app/features/trips/trip-start.component.ts
+  #   src/app/shared/ui/campground-map/campground-map.component.ts
   git status --porcelain -- . ':(exclude)ralphloop/task.md' ':(exclude)ralphloop/activity.md'
   # expect: nothing
   grep -rnE '#[0-9a-fA-F]{3,8}\b|rgb\(|rgba\(' --include=*.ts --include=*.html src/app/features/trips src/app/core/util
@@ -1070,26 +1018,29 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   bash ralphloop/app-check.sh
   # expect: ends with "CONSOLE CHECK PASSED" (on a lone net::ERR_NETWORK_CHANGED, run it once more)
   ```
-  Re-read the spec's Part A from "UI, on `/trips/:id`" to "Done when", and run `style-task.md`'s self-check.
+  Re-read the spec's Part B, "UI" and "Done when" (its database and function lines were proved in PR #95), and run `style-task.md`'s self-check.
 
-- [x] **Step 6: Commit.** `git commit -m "Task 25: trip start, dates, nights and Open in Google Maps (trip routes, Part A)"`
+- [ ] **Step 7: Commit.** `git commit -m "Task 26: the driving route on a trip's page (trip routes, Part B)"`
 
-**QC (for Shawn, in the browser; the Vercel preview uses production's data, so a start point you save there is really saved):**
-- Open one of your trips. It looks as before, plus **Add start and date**, **Open in Google Maps**, and **Nights** under each stop.
-- Press **Add start and date**, then **Use my location**. Name it, pick a date, press **Save**. The line reads "From Home · starts Fri, Jun 4, 2027", and each stop says when you arrive.
-- Change the nights at a stop, or move a stop: the later arrival dates follow.
-- Press **Open in Google Maps**: directions open in a new tab, with your stops in order.
-- On a trip with more than 4 stops, there's a button for each part ("Stops 1–4", "Stop 5").
-- Press **Edit**, then **Clear start point**: it's gone, and the date stays.
-- Help, "Plan a trip", has three new steps.
+**QC (for Shawn, in the browser; the Vercel preview uses production's data and the real route provider, and each new route counts towards your 50 a day):**
+- Open a trip with two or more stops. The straight lines show first, then the road route takes their place, with miles and driving time above each stop after the first, and the totals at the top.
+- With a start point set, the first stop reads "about … from your start area", the totals say "About", and the map marks "Start area (approximate)", a little away from the exact place.
+- Move a stop. The route and miles go at once, and come back for the new order a moment later.
+- Press **Edit**, then **Clear start point**: the line, the marker and "about" go at once.
+- Compare one trip's miles with **Open in Google Maps**: close, though not the same.
+- The map's corner credits openrouteservice while a route shows.
+- On your phone, nothing scrolls sideways.
+- Help, "Plan a trip", explains the miles and times.
 
 ---
 
 ## Out of Scope (this plan)
 
-- Parts B and C of the design: the driving route on our map, miles and times, and campgrounds along the way.
-- A start marker on our map, address search, a "home by" date or a return trip, trip sharing, calendar export, and a start point in the Trips list or on Favorites' **Plan a trip**.
-- Every database, edge-function and loop-script change (the migration is live, PR #92).
+- Part C of the design: campgrounds along the way.
+- Routes, miles or times in the Trips list; the drive home; traffic, RV routing, other routes, turn-by-turn directions.
+- Sharing or exporting a route (the licence would need another look).
+- Saying "working out the route…" while the page waits.
+- Every database, edge-function and loop-script change (live, PR #95).
 - The Account page's empty Display name box (`docs/open-work.md`, section 5).
 - Everything the archived plans leave out stays out (`ralphloop/archive/task-v1.1.md`, "Out of Scope").
 
@@ -1097,15 +1048,13 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
 
 ## Self-Review Notes
 
-Task 25 (Lisa, 2026-12-27; ralph-architect, Tier M; decisions in `docs/superpowers/reviews/2026-12-27-task25-architect-decisions.md`):
-- **The plan's own text is the tested code.** The feature was built first in a separate worktree and this file was generated from it. A replay reads only this file, applies its 3 new files and 21 replacements to `main`, requires each old text to occur exactly once, and gets a tree identical to the tested one (8 files). `trip-links.ts` and `trip-links-check.mjs` are byte copies of the approved part plan's tested files.
-- **Every step leaves the app building.** The tree after Step 2 alone passes lint and the production build; Step 3's and Step 4's together are the full tree. (Step 2 was built before the round 1 fix below, which changed one method in it.)
-- **Green on the full tree,** on a throwaway Supabase stack on Ralph (`csp25scratch`, ports 5554x): lint; "Prerendered 55 static routes."; `trip-links-check` 13 of 13; `trip-check` 11 of 11; suggest 12, name-search 14, `seo-check 22` 31, help 7, header 7, saved 7, state 8, map 6, scroll 5; `app-check.sh` (16 page loads, no console errors).
-- **20 break tests, each alone; 19 stopped,** by the cases meant to catch them: 0,0 let through (4); a half-typed date taken as blank (4); location rounded to 3 decimals (3); the name left behind on clearing (2); the date read as UTC (5); a failed nights save not put back (9); wrong stop numbers (7, 8); no `rel="noopener"` (7); a stop or a trip update that changes no row taken as saved (9, 9); nights up to 600 (6); 10 stops a link (7, 8); the start left out of the link (2); a long name wider than a phone (10); the panel closing on a failed save (9); arrival dates ignoring nights (5); Save in two requests (2); and nights changed during a save, dropped (6) or raced (6).
-- **The one that wasn't:** removing `setNights`' early return alone. The loop below it still sends the last number, so the result is right; without the loop, case 6 fails either way.
-- **Seen in screenshots:** a 5-stop trip, the open panel at 1280px and 390px, and the seed's sample trip.
-- **Not tested here (so named):** that Google accepts the links. The check compares addresses and never opens Google; Lisa opens one of each kind by hand before the merge. Also a typed date on iPhone's own date picker.
-- **Plan-adversary, Codex, round 1** (`docs/superpowers/reviews/2026-12-27-task25-plan-adversary-r1.md`): 0 High, 1 Med: Save sent the start point and the date as two requests, so it could save half. Fixed: one update, and case 2 counts the requests. No second round: no High was open.
-- **Codex code review** of the built app code and both checks: one warning, fixed. `trip-check` cleaned up by name prefix; it now removes only its own 14 names, and an unrelated "Zzcheck trip" planted before a run was still there after it.
-- **One flake found and handled:** a run after a quiet spell failed case 11 on a 401 from the page's first call, the known PostgREST fault (`docs/open-work.md`, section 2). `trip-check` now wakes the API after signing in, as `seo-check` does; 3 runs of 3 passed, each after 35 idle seconds.
-- **No SQL in this plan,** so `adversary-sql-check.sh` wasn't needed; the columns were tested with the DB PR (#92: 36 pgTAP tests).
+Task 26 (Lisa, 2026-12-29; ralph-architect, Tier L; decisions in `docs/superpowers/reviews/2026-12-29-task26-architect-decisions.md`):
+- **The plan's own text is the tested code.** The page was built first on branch `task26-build` (never merged) and this file was generated from it. A replay reads only this file, applies its 2 new files and 23 replacements to `main`, requires each old text to occur exactly once, and gets the 7 tested files byte for byte.
+- **Every step leaves the app building.** The trees after Steps 2, 3, 4 and 5 each pass lint and the production build ("Prerendered 55 static routes.").
+- **Green on the full tree,** on a throwaway Supabase stack on Ralph (`tripb`, ports 5531x): `trip-route-check` 17 of 17; trip-links 13, trip 11, suggest 12, name-search 14, `seo-check 22` 31, help 7, header 7, saved 7, state 8, map 6, scroll 5; the console check (16 page loads, no console errors). The built app holds neither `ORS_API_KEY` nor the provider's address.
+- **32 break tests, each alone, each with its own build; all 32 stopped,** by the cases meant to catch them. Among them: a late answer or failure for an older order (5); the old route left up during a save (5, 8); asking during a save, or during the slower of two (6); the start not dropped, or dropped for a date (7); credit or marker left behind (7); asking after leaving (12), for too long (10) or without pausing (10); a route for other stops accepted (11); a change in another tab not read (11); legs without the stop they're measured from (3); latitude and longitude swapped (1); "about" missing (2); the map cutting off the route (2, 13) or moving an open stop (15); more than the trip's id sent (14).
+- **The breaks found holes in the check, not in the page.** Cases 5, 6, 8, 9, 10, 11, 15 and 16 were added or widened because of them or on the way there: two overlapping saves, a late failure, giving up after 15 seconds, a start cleared in another tab, a failed reorder, no connection, an open stop, and short drives.
+- **A real fault found earlier, from a screenshot:** a route that arrived while the map was still zooming left the start area off the map. `fitToRoute` waits for `zoomend` (case 13 failed before, passes after).
+- **Five older checks changed in this PR** because they open a trip page, which now asks for a route: each answers `trip-route` itself. `trip-check` also expects the new note about the start point.
+- **Not tested here (so named):** the real provider and the real function from the page (the live route check, then Lisa on the preview before the merge); the 30-second timeout in `TripRouteService`; an iPhone.
+- **No SQL in this plan,** so `adversary-sql-check.sh` wasn't needed. The database and function were tested in PR #95 (527 pgTAP, 123 Deno and 57 end-to-end checks).
