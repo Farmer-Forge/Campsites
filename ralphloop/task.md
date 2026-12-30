@@ -115,7 +115,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
 - **The map waits for a running zoom to end before it's removed.** Leaflet ends a zoom on a timer, which fails on a removed map, and dropping a route starts a zoom.
 - **The credit comes and goes with the line.** Its wording is HeiGIT's own; don't change it.
 
-- [ ] **Step 1: Precondition: the stack has the route tables, a campground with no location and a favorite of Pat's, and the checks answer `trip-route` themselves.**
+- [x] **Step 1: Precondition: the stack has the route tables, a campground with no location and a favorite of Pat's, and the checks answer `trip-route` themselves.**
   ```bash
   psql "$DATABASE_URL" -Atc "select to_regclass('public.trip_routes') is not null"
   # expect: t
@@ -134,7 +134,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   ```
   If any of them prints something else, the stack predates `20261228023021`, the seed is missing or the branch is old: write a `BLOCKED:` line (rule 6). The gate resets and reseeds; never write SQL, and never edit a check.
 
-- [ ] **Step 2: The words, the matching and the call.**
+- [x] **Step 2: The words, the matching and the call.**
 
   Create `src/app/core/util/trip-route.ts` with exactly this content:
 
@@ -249,7 +249,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   # expect: "exit 0" (a lone "Inlining of fonts failed" is a network blip: run it again)
   ```
 
-- [ ] **Step 3: The map draws a route.**
+- [x] **Step 3: The map draws a route.**
 
   In `src/app/shared/ui/campground-map/campground-map.component.ts`:
 
@@ -488,7 +488,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   # expect: "exit 0" (a lone "Inlining of fonts failed" is a network blip: run it again)
   ```
 
-- [ ] **Step 4: The trip page: ask, show, and drop the route.**
+- [x] **Step 4: The trip page: ask, show, and drop the route.**
 
   In `src/app/features/trips/trip-start.component.ts`:
 
@@ -1020,7 +1020,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   # expect: "exit 0" (a lone "Inlining of fonts failed" is a network blip: run it again)
   ```
 
-- [ ] **Step 5: Help.**
+- [x] **Step 5: Help.**
 
   In `src/app/features/help/help.component.html`:
 
@@ -1046,7 +1046,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   # expect: "exit 0" (a lone "Inlining of fonts failed" is a network blip: run it again)
   ```
 
-- [ ] **Step 6: Verify.**
+- [x] **Step 6: Verify.**
   ```bash
   npx ng lint
   # expect: "All files pass linting."
@@ -1098,7 +1098,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   ```
   Re-read the spec's Part B, "UI" and "Done when" (its database and function lines were proved in PR #95), and run `style-task.md`'s self-check.
 
-- [ ] **Step 7: Commit.** `git commit -m "Task 26: the driving route on a trip's page (trip routes, Part B)"`
+- [x] **Step 7: Commit.** `git commit -m "Task 26: the driving route on a trip's page (trip routes, Part B)"`
 
 **QC (for Shawn, in the browser; the Vercel preview uses production's data and the real route provider, and each new route counts towards your 50 a day):**
 - Open a trip with two or more stops. The straight lines show first, then the road route takes their place, with miles and driving time above each stop after the first, and the totals at the top.

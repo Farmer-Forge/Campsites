@@ -27,6 +27,15 @@ L.Icon.Default.mergeOptions({
 });
 
 const US_CENTER: L.LatLngTuple = [39.8283, -98.5795];
+/** The wording HeiGIT's terms ask for. */
+const ROUTE_CREDIT = '&copy; openrouteservice by HeiGIT | Data from OpenStreetMap';
+
+/** A driving route to draw in place of the straight lines between stops. */
+export interface RouteLine {
+  points: [lat: number, lng: number][];
+  /** It leaves from the trip's start area, so mark where it begins. */
+  fromStartArea: boolean;
+}
 
 @Component({
   selector: 'app-campground-map',
@@ -43,6 +52,8 @@ export class CampgroundMapComponent implements AfterViewInit, OnDestroy {
   readonly selectedId = input<string | null>(null);
   readonly ordered = input(false);
   readonly fitToCampgrounds = input(false);
+  /** With `ordered`: the driving route. Null draws straight lines between the stops. */
+  readonly routeLine = input<RouteLine | null>(null);
   readonly searchLocation = input<Coordinates | null>(null);
   readonly allowLocationPick = input(false);
   /** Offer "Add to trip…" in popups (signed in). A state page has no trip picker, so it turns this off. */
@@ -59,12 +70,15 @@ export class CampgroundMapComponent implements AfterViewInit, OnDestroy {
   private map: L.Map | null = null;
   private cluster: L.MarkerClusterGroup | null = null;
   private route: L.Polyline | null = null;
+  private startMarker: L.Marker | null = null;
+  private stopPoints: L.LatLngTuple[] = [];
   private locationMarker: L.Marker | null = null;
   private resizeObserver: ResizeObserver | null = null;
   private sizeButton: HTMLAnchorElement | null = null;
   private markers = new Map<string, L.Marker>();
   private lookup = new Map<string, Campground>();
   private ready = false;
+  private zooming = false;
 
   constructor() {
     effect(() => {
@@ -75,6 +89,19 @@ export class CampgroundMapComponent implements AfterViewInit, OnDestroy {
         return;
       }
       untracked(() => this.renderMarkers(list, ordered, fit));
+    });
+
+    effect(() => {
+      const line = this.routeLine();
+      if (!this.ready) {
+        return;
+      }
+      untracked(() => {
+        this.drawRoute();
+        if (line) {
+          this.fitToRoute();
+        }
+      });
     });
 
     effect(() => {
@@ -110,6 +137,8 @@ export class CampgroundMapComponent implements AfterViewInit, OnDestroy {
     this.cluster = (window as unknown as { L: typeof L }).L.markerClusterGroup({ chunkedLoading: true });
     map.addLayer(this.cluster);
 
+    map.on('zoomstart', () => (this.zooming = true));
+    map.on('zoomend', () => (this.zooming = false));
     map.on('contextmenu', (e: L.LeafletMouseEvent) => {
       if (this.allowLocationPick()) {
         this.openPickPopup(e.latlng);
@@ -136,8 +165,14 @@ export class CampgroundMapComponent implements AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.resizeObserver?.disconnect();
-    this.map?.remove();
+    const map = this.map;
     this.map = null;
+    if (this.zooming) {
+      // Leaflet finishes a zoom on a timer, which fails on a removed map. "moveend" is the last thing it does.
+      map?.once('moveend', () => map.remove());
+    } else {
+      map?.remove();
+    }
   }
 
   private renderMarkers(list: Campground[], ordered: boolean, fit: boolean): void {
@@ -147,8 +182,6 @@ export class CampgroundMapComponent implements AfterViewInit, OnDestroy {
       return;
     }
     cluster.clearLayers();
-    this.route?.remove();
-    this.route = null;
     this.markers = new Map();
     this.lookup = new Map(list.map((c) => [c.id, c]));
 
@@ -177,13 +210,58 @@ export class CampgroundMapComponent implements AfterViewInit, OnDestroy {
     });
     cluster.addLayers(batch);
 
-    if (ordered) {
-      if (points.length >= 2) {
-        this.route = L.polyline(points).addTo(map);
-      }
+    this.stopPoints = points;
+    this.drawRoute();
+    if (ordered || fit) {
+      this.fitToStops();
     }
-    if ((ordered || fit) && points.length > 0) {
-      map.fitBounds(L.latLngBounds(points), { padding: [32, 32] });
+  }
+
+  /** The line through an ordered list's stops: the driving route if there is one, or else straight lines. */
+  private drawRoute(): void {
+    const map = this.map;
+    if (!map) {
+      return;
+    }
+    this.route?.remove();
+    this.route = null;
+    this.startMarker?.remove();
+    this.startMarker = null;
+    map.attributionControl.removeAttribution(ROUTE_CREDIT);
+    if (!this.ordered()) {
+      return;
+    }
+    const line = this.routeLine();
+    if (line) {
+      this.route = L.polyline(line.points).addTo(map);
+      map.attributionControl.addAttribution(ROUTE_CREDIT);
+      if (line.fromStartArea) {
+        this.startMarker = L.marker(line.points[0], {
+          icon: L.divIcon({ className: 'current-location-marker', iconSize: [16, 16] }),
+          keyboard: false,
+          zIndexOffset: -1000,
+        })
+          .bindTooltip('Start area (approximate)', { permanent: true, direction: 'top', offset: [0, -8] })
+          .addTo(map);
+      }
+    } else if (this.stopPoints.length >= 2) {
+      this.route = L.polyline(this.stopPoints).addTo(map);
+    }
+  }
+
+  /** Zooms out to the whole route, unless a stop is open. Leaflet drops a zoom asked for during another, so wait. */
+  private fitToRoute(): void {
+    if (this.zooming) {
+      this.map?.once('zoomend', () => this.fitToRoute());
+    } else if (this.routeLine() && !this.selectedId()) {
+      this.fitToStops();
+    }
+  }
+
+  private fitToStops(): void {
+    const points = [...this.stopPoints, ...((this.ordered() && this.routeLine()?.points) || [])];
+    if (points.length > 0) {
+      this.map?.fitBounds(L.latLngBounds(points), { padding: [32, 32] });
     }
   }
 
