@@ -11,3 +11,7 @@ Step 2: created `src/app/core/util/trip-route.ts` and `src/app/core/services/tri
 ## Task 26, call 3
 
 Step 3: applied all nine edits to `campground-map.component.ts` (RouteLine, routeLine input, drawRoute/fitToRoute/fitToStops, zoom-safe destroy). No python here, so I used the Edit tool. `ng lint` passes and the production build exits 0. Ticked.
+
+## Task 26, call 4
+
+Step 4: applied all edits to trip-start (moving output, new help text) and trip-detail (.ts and .html: route state, askRoute, changingRoute wrapping move/remove/addStop, drive labels, total). `ng lint` passes and the production build exits 0. Ticked.

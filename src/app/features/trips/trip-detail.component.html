@@ -19,6 +19,7 @@
         [selectedId]="selectedCampgroundId()"
         [ordered]="true"
         [fitToCampgrounds]="true"
+        [routeLine]="routeLine()"
       />
     </div>
     <div class="rt-side">
@@ -64,12 +65,20 @@
             </button>
           }
         </div>
+        @if (routeTotal(); as total) {
+          <p class="rt-help">
+            <strong>{{ total }}</strong
+            ><br />Estimates: no traffic, stops or towing.
+          </p>
+        } @else if (routeMessage()) {
+          <p class="rt-help" role="status">{{ routeMessage() }}</p>
+        }
       </div>
       @if (error()) {
         <p class="rt-error">{{ error() }}</p>
       }
       <div class="rt-scroll-list">
-        <app-trip-start [trip]="t" (changed)="applyStart($event)" />
+        <app-trip-start [trip]="t" (changed)="applyStart($event)" (moving)="startMoving($event)" />
         @if (google(); as g) {
           @if (g.links.length === 1) {
             <div class="google">
@@ -95,6 +104,11 @@
           }
         }
         @for (stop of stops(); track stop.stopId; let i = $index; let first = $first; let last = $last) {
+          @if (drives().get(stop.stopId); as drive) {
+            <p class="rt-help drive">{{ drive }}</p>
+          } @else if (drivingRoute() && !hasLocation(stop.campground)) {
+            <p class="rt-help drive">No location, not in the route</p>
+          }
           <div class="stop-card" [class.is-open]="openStopId() === stop.stopId">
             <div
               class="card-main"

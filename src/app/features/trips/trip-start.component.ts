@@ -48,6 +48,8 @@ export class TripStartComponent {
   readonly trip = input.required<Trip>();
   /** What was saved, once it is. */
   readonly changed = output<TripStartChange>();
+  /** A save that moves or clears the start point, as it begins. It settles when the save ends, and never rejects. */
+  readonly moving = output<Promise<void>>();
 
   protected readonly open = signal(false);
   protected readonly lat = signal('');
@@ -139,7 +141,12 @@ export class TripStartComponent {
     this.error.set('');
     this.saving.set(true);
     try {
-      await this.tripsService.setStart(this.trip().id, change);
+      const { id, start } = this.trip();
+      const save = this.tripsService.setStart(id, change);
+      if (change.start !== undefined && (change.start?.lat !== start?.lat || change.start?.lng !== start?.lng)) {
+        this.moving.emit(save.catch(() => undefined));
+      }
+      await save;
       this.changed.emit(change);
       return true;
     } catch {
