@@ -363,8 +363,8 @@ export class TripDetailComponent implements OnInit, OnDestroy {
 
   private askRouteSoon(): void {
     clearTimeout(this.routeTimer);
-    // While something is still being saved, that save asks when it ends. Once the page is left, nothing does.
-    if (!this.savesUnderWay && !this.left) {
+    // While something is still being saved, that save asks when it ends.
+    if (!this.savesUnderWay) {
       const turn = this.routeTurn;
       this.routeTimer = setTimeout(() => void this.askRoute(turn), SETTLE_MS);
     }
@@ -385,7 +385,8 @@ export class TripDetailComponent implements OnInit, OnDestroy {
   /** Asks for the route and shows it, unless the trip changes first. The rest of the page never waits for it. */
   private async askRoute(turn: number): Promise<void> {
     const trip = this.trip();
-    if (!trip || turn !== this.routeTurn) {
+    // A load or a save can end after the page is left: nothing is asked for then.
+    if (!trip || this.left || turn !== this.routeTurn) {
       return;
     }
     const giveUpAt = Date.now() + GIVE_UP_MS;

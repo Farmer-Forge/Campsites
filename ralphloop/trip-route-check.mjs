@@ -15,7 +15,7 @@
 //   9. failed, HTTP 500, no connection, limit_reached, too_many_stops and no_route: the agreed words, straight lines, no miles.
 //  10. in_progress: asks again after about 2 seconds, then shows the route. After about 15 seconds of that it gives up in words.
 //  11. out_of_date, and an answer for other stops: the stops and start are read again; after 3 it gives up in words.
-//  12. Fewer than two places still works, and leaving the page stops the asking, also when a save ends later.
+//  12. Fewer than two places still works, and leaving the page stops the asking, also when a save or the trip's own load ends later.
 //  13. At 390px nothing scrolls sideways. The map shows the whole route, also when it arrives mid-zoom.
 //  14. The start panel's note, and only { tripId } is ever sent, in every case above.
 //  15. A stop left open stays in view when the route arrives.
@@ -346,6 +346,11 @@ try {
     await page.route(/reorder_trip_stops/, async (r) => { await new Promise((k) => setTimeout(k, 800)); await r.continue().catch(() => {}); saved++; });
     await down(page, 0); await page.getByRole('link', { name: '‹ All trips' }).click(); await page.waitForTimeout(2600);
     eq(bad, 'left while a reorder is being saved: saved, calls', [saved, fn.calls.length], [1, 0]); await page.close();
+    // Left while the trip itself is still loading.
+    reset(); page = await ctx.newPage(); let loaded = 0;
+    await page.route(/\/rest\/v1\/trip_stops\?/, async (r) => { await new Promise((k) => setTimeout(k, 1200)); await r.continue().catch(() => {}); loaded++; });
+    await page.goto(`${BASE}/trips/${id}`, { waitUntil: 'load', timeout: 30000 }); await page.locator('a[href="/help"]').first().click(); await page.waitForTimeout(2200);
+    eq(bad, 'left while the trip was loading: address, loaded, calls', [new URL(page.url()).pathname, loaded > 0, fn.calls.length], ['/help', true, 0]); await page.close();
     judge(12, 'too few places, and leaving', bad);
   }
   { // 13
