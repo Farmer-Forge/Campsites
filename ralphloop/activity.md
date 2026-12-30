@@ -7,3 +7,7 @@ Step 1 (precondition): ran all four checks. trip_routes exists (t), a campground
 ## Task 26, call 2
 
 Step 2: created `src/app/core/util/trip-route.ts` and `src/app/core/services/trip-route.service.ts` exactly as given. `ng lint` passes and the production build exits 0. Ticked.
+
+## Task 26, call 3
+
+Step 3: applied all nine edits to `campground-map.component.ts` (RouteLine, routeLine input, drawRoute/fitToRoute/fitToStops, zoom-safe destroy). No python here, so I used the Edit tool. `ng lint` passes and the production build exits 0. Ticked.

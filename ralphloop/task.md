@@ -249,7 +249,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   # expect: "exit 0" (a lone "Inlining of fonts failed" is a network blip: run it again)
   ```
 
-- [ ] **Step 3: The map draws a route.**
+- [x] **Step 3: The map draws a route.**
 
   In `src/app/shared/ui/campground-map/campground-map.component.ts`:
 
