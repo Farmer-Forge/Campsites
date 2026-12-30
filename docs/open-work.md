@@ -51,6 +51,8 @@ From the SEO spec's §5.7 and §8 ("Done when"):
 - [ ] **Admin-function smoke test** (invite, email change, account delete): no result recorded. Shawn.
 - [ ] **Remove the `cs-seo` scratch clone** on Ralph (`~/scratch/cs-seo`, `~/scratch/cs-seo-push`) after section 1's checks.
 
+- [ ] **Record who uses Campsites** (2026-12-29): the function and its backfill are in `20261230000300`, waiting for the `outdoor-db` push with Shawn's go. Then a small PR makes `UserService.loadProfile()` call it. Contract: spec 1, **Fixes** #20.
+
 ## 5. Small UI items (`docs/next-loop-bugs.md`)
 
 - [ ] **Account: the Display name box is empty** when the page opens, though the account has a name (found 2026-12-27, live in production's code since before Task 24). `displayName` is a plain field set after an `await`, so nothing redraws it. A Tier S fix.
