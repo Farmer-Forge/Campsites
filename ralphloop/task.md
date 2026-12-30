@@ -1098,7 +1098,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   ```
   Re-read the spec's Part B, "UI" and "Done when" (its database and function lines were proved in PR #95), and run `style-task.md`'s self-check.
 
-- [ ] **Step 7: Commit.** `git commit -m "Task 26: the driving route on a trip's page (trip routes, Part B)"`
+- [x] **Step 7: Commit.** `git commit -m "Task 26: the driving route on a trip's page (trip routes, Part B)"`
 
 **QC (for Shawn, in the browser; the Vercel preview uses production's data and the real route provider, and each new route counts towards your 50 a day):**
 - Open a trip with two or more stops. The straight lines show first, then the road route takes their place, with miles and driving time above each stop after the first, and the totals at the top.
