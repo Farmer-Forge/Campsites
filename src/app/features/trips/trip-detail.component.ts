@@ -280,6 +280,7 @@ export class TripDetailComponent implements OnInit, OnDestroy {
   private routeTurn = 0;
   private routeTimer: ReturnType<typeof setTimeout> | undefined;
   private savesUnderWay = 0;
+  private left = false;
   protected readonly nightsError = signal<{ stopId: string; message: string } | null>(null);
   /** The nights the database holds, for each stop being saved. */
   private readonly savedNights = new Map<string, number>();
@@ -293,6 +294,7 @@ export class TripDetailComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.left = true;
     this.dropRoute();
   }
 
@@ -343,13 +345,12 @@ export class TripDetailComponent implements OnInit, OnDestroy {
   }
 
   protected applyStart(change: TripStartChange): void {
-    const before = this.trip()?.start;
     this.trip.update((t) => t && { ...t, ...change });
-    const now = this.trip()?.start;
-    if (before?.lat !== now?.lat || before?.lng !== now?.lng) {
-      this.dropRoute();
-      this.askRouteSoon();
-    }
+  }
+
+  /** The start point is being moved or cleared. */
+  protected startMoving(save: Promise<void>): void {
+    void this.changingRoute(() => save);
   }
 
   /** Takes the route off the page and off the map: it's no longer this trip's, or may soon not be. */
@@ -362,15 +363,15 @@ export class TripDetailComponent implements OnInit, OnDestroy {
 
   private askRouteSoon(): void {
     clearTimeout(this.routeTimer);
-    // A stop still being saved: its own save asks when it ends.
-    if (!this.savesUnderWay) {
+    // While something is still being saved, that save asks when it ends. Once the page is left, nothing does.
+    if (!this.savesUnderWay && !this.left) {
       const turn = this.routeTurn;
       this.routeTimer = setTimeout(() => void this.askRoute(turn), SETTLE_MS);
     }
   }
 
-  /** Runs a change to the stops. The old route goes at once, and a new one is asked for once every change is saved. */
-  private async changingStops(change: () => Promise<void>): Promise<void> {
+  /** Runs a change to the stops or the start point. The old route goes at once, and a new one is asked for once every change is saved. */
+  private async changingRoute(change: () => Promise<void>): Promise<void> {
     this.dropRoute();
     this.savesUnderWay++;
     try {
@@ -521,7 +522,7 @@ export class TripDetailComponent implements OnInit, OnDestroy {
     const next = [...before];
     [next[index], next[target]] = [next[target], next[index]];
     this.stops.set(next);
-    await this.changingStops(async () => {
+    await this.changingRoute(async () => {
       this.error.set('');
       try {
         await this.tripsService.reorderStops(
@@ -544,7 +545,7 @@ export class TripDetailComponent implements OnInit, OnDestroy {
     if (!trip) {
       return;
     }
-    await this.changingStops(async () => {
+    await this.changingRoute(async () => {
       this.error.set('');
       try {
         await this.tripsService.removeStop(trip.id, stopId);
@@ -561,7 +562,7 @@ export class TripDetailComponent implements OnInit, OnDestroy {
     if (!trip || !campgroundId) {
       return;
     }
-    await this.changingStops(async () => {
+    await this.changingRoute(async () => {
       this.error.set('');
       try {
         await this.tripsService.addStop(trip.id, campgroundId);

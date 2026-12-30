@@ -165,8 +165,14 @@ export class CampgroundMapComponent implements AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.resizeObserver?.disconnect();
-    this.map?.remove();
+    const map = this.map;
     this.map = null;
+    if (this.zooming) {
+      // Leaflet finishes a zoom on a timer, which fails on a removed map. "moveend" is the last thing it does.
+      map?.once('moveend', () => map.remove());
+    } else {
+      map?.remove();
+    }
   }
 
   private renderMarkers(list: Campground[], ordered: boolean, fit: boolean): void {

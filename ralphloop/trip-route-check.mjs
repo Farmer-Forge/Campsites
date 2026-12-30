@@ -8,15 +8,16 @@
 //   4. The page never waits: stops and favorites show while the answer is held back, with straight lines and no credit.
 //   5. Reorders: the old route goes at once, several quick ones ask once, and a slow old answer or failure is ignored.
 //   6. Nothing is asked while a reorder is still being saved, or the slower of two.
-//   7. Clearing the start removes the line, marker, credit and "about" at once; a new route is then asked for.
+//   7. Clearing the start removes the line, marker, credit and "about" at once, before it's saved; a new route is then
+//      asked for, also when the save fails.
 //      Changing only the date or the name, or the nights, asks for nothing and keeps the route.
 //   8. Removing and adding a stop each drop the route and ask again. So does a reorder that fails to save.
 //   9. failed, HTTP 500, no connection, limit_reached, too_many_stops and no_route: the agreed words, straight lines, no miles.
 //  10. in_progress: asks again after about 2 seconds, then shows the route. After about 15 seconds of that it gives up in words.
 //  11. out_of_date, and an answer for other stops: the stops and start are read again; after 3 it gives up in words.
-//  12. Fewer than two places still works, and leaving the page stops the asking.
+//  12. Fewer than two places still works, and leaving the page stops the asking, also when a save ends later.
 //  13. At 390px nothing scrolls sideways. The map shows the whole route, also when it arrives mid-zoom.
-//  14. The start panel's note, and only { tripId } is ever sent.
+//  14. The start panel's note, and only { tripId } is ever sent, in every case above.
 //  15. A stop left open stays in view when the route arrives.
 //  16. The words for short and long drives (trip-route.ts itself, without the page).
 //  17. No console errors.
@@ -60,6 +61,7 @@ function makeTrip(name, places, start) {
 
 // ---- the stand-in for trip-route: a right answer for the trip as the database has it ----
 const fn = { calls: [], script: [], delay: 0 };
+const wrongBodies = []; let asked = 0;
 function answerFor(id) {
   const [lat, lng] = sql(`select coalesce(start_lat::text, '') || '|' || coalesce(start_lng::text, '') from public.trips where id = '${id}'`).split('|');
   const rows = sql(`select s.id || '|' || st_y(c.location::geometry) || '|' || st_x(c.location::geometry) from public.trip_stops s join public.campgrounds c on c.id = s.campground_id where s.trip_id = '${id}' order by s.position`);
@@ -76,6 +78,9 @@ async function serveRoute(route) {
   const req = route.request();
   if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
   const body = req.postDataJSON();
+  asked++;
+  const want = JSON.stringify({ tripId: new URL(req.frame().url()).pathname.split('/').pop() });
+  if (req.postData() !== want) wrongBodies.push(`sent ${req.postData()}, want ${want}`);
   const step = fn.script.shift();
   const answer = step?.status ? { status: step.status } : step?.other ? { ...answerFor(body.tripId), legs: [{ fromStopId: null, toStopId: 'gone', metres: 1, seconds: 1 }] } : answerFor(body.tripId);
   fn.calls.push({ body: JSON.stringify(body), at: Date.now() });
@@ -103,7 +108,7 @@ async function context(session, viewport = { width: 1280, height: 800 }) {
 async function open(ctx, id, label) {
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(`${label}: uncaught ${e.message}`));
-  page.on('console', (m) => { if (m.type() === 'error' && !(allow500 && /trip-route|reorder_trip_stops/.test(m.location().url))) errors.push(`${label}: console ${m.text()}`); });
+  page.on('console', (m) => { if (m.type() === 'error' && !(allow500 && /trip-route|reorder_trip_stops|\/trips\?/.test(m.location().url))) errors.push(`${label}: console ${m.text()}`); });
   await page.goto(`${BASE}/trips/${id}`, { waitUntil: 'load', timeout: 30000 });
   await page.waitForSelector('app-trip-start button', { timeout: 20000 });
   return page;
@@ -145,7 +150,6 @@ try {
   pat.expires_at ??= Math.floor(Date.now() / 1000) + pat.expires_in;
   await fetch(`${API}/rest/v1/users?select=id&limit=1`, { headers: { apikey: ANON, Authorization: `Bearer ${pat.access_token}` } }).then((r) => r.text());
   const ctx = await context(pat);
-  const sent = [];
   const L = (n) => `${n * 100} mi · ${n} h`; // the 2 extra minutes round away
 
   { // 1
@@ -158,7 +162,7 @@ try {
     if (!s.credit.includes(CREDIT) || !s.credit.includes('OpenStreetMap contributors')) bad.push(`credit: ${s.credit}`);
     eq(bad, 'start markers', s.markers, 0);
     eq(bad, 'calls', fn.calls.length, 1);
-    sent.push(...fn.calls); await page.close(); judge(1, 'a route without a start point', bad);
+    await page.close(); judge(1, 'a route without a start point', bad);
   }
   { // 2, 14
     const bad = [], bad14 = []; reset();
@@ -181,7 +185,7 @@ try {
     await page.locator('app-trip-start').getByRole('button', { name: 'Edit' }).click();
     const note = (await page.locator('app-trip-start form .rt-help').first().innerText()).replace(/\s+/g, ' ').trim();
     eq(bad14, 'the note', note, 'Only you can see this. To work out the driving route, we send openrouteservice a point up to about 2 miles away, not the exact one. Google Maps gets the exact point when you open the trip there.');
-    sent.push(...fn.calls); await page.close();
+    await page.close();
     globalThis.bad14 = bad14;
   }
   { // 3
@@ -257,8 +261,14 @@ try {
     const box = page.locator('.stop-card').first().getByLabel('Nights', { exact: true }); await box.fill('3'); await box.press('Tab');
     await page.waitForTimeout(1500);
     eq(bad, 'after a date and nights: calls, markers', [fn.calls.length, (await read(page)).markers], [0, 1]);
-    await start.getByRole('button', { name: 'Edit' }).click(); await start.getByRole('button', { name: 'Clear start point' }).click();
-    await page.waitForFunction(() => !document.querySelector('.current-location-marker'), null, { timeout: 900 }).catch(() => {});
+    // A save that fails: the route goes when it starts, and comes back.
+    await start.getByRole('button', { name: 'Edit' }).click(); allow500 = true; let fail = true;
+    await page.route(/\/rest\/v1\/trips\?/, async (r) => { if (r.request().method() !== 'PATCH') return r.continue(); const failing = fail; await new Promise((k) => setTimeout(k, 1500)); return failing ? r.fulfill({ status: 500, headers: cors, body: '{}' }) : r.continue(); });
+    await start.getByRole('button', { name: 'Clear start point' }).click(); await page.waitForTimeout(100);
+    none(bad, 'while a clear that fails is being saved', await read(page)); await page.waitForTimeout(1100); eq(bad, 'calls while it is being saved', fn.calls.length, 0);
+    await shown(page); eq(bad, 'after the failure', [(await read(page)).markers, (await read(page)).drives[0]], [1, `about ${L(1)} from your start area`]);
+    allow500 = false; fail = false; reset();
+    await start.getByRole('button', { name: 'Clear start point' }).click(); await page.waitForTimeout(100);
     const s = await read(page); none(bad, 'just after clearing', s); eq(bad, 'words just after clearing', s.header, []); eq(bad, 'calls just after clearing', fn.calls.length, 0);
     await shown(page); eq(bad, 'then', (await read(page)).drives, [null, L(1)]);
     await page.close(); judge(7, 'clearing the start, and changes that are not about the route', bad);
@@ -332,6 +342,10 @@ try {
     reset(Array(9).fill({ status: 'in_progress' })); page = await open(ctx, id, 'few'); await page.waitForTimeout(500);
     await page.getByRole('link', { name: '‹ All trips' }).click(); await page.waitForTimeout(3000);
     eq(bad, 'calls after leaving the page', fn.calls.length, 1); await page.close();
+    reset(); page = await open(ctx, id, 'few'); await shown(page); reset(); let saved = 0;
+    await page.route(/reorder_trip_stops/, async (r) => { await new Promise((k) => setTimeout(k, 800)); await r.continue(); saved++; });
+    await down(page, 0); await page.getByRole('link', { name: '‹ All trips' }).click(); await page.waitForTimeout(2600);
+    eq(bad, 'left while a reorder is being saved: saved, calls', [saved, fn.calls.length], [1, 0]); await page.close();
     judge(12, 'too few places, and leaving', bad);
   }
   { // 13
@@ -346,7 +360,7 @@ try {
     if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/wide.png` });
     await p.close(); judge(13, 'on a phone, and the whole route on the map', bad);
   }
-  for (const { body } of sent) if (Object.keys(JSON.parse(body)).join() !== 'tripId') globalThis.bad14.push(`sent ${body}`);
+  globalThis.bad14.push(...wrongBodies); if (asked < 40) globalThis.bad14.push(`only ${asked} requests were looked at`);
   judge(14, "the start panel's note, and what is sent", globalThis.bad14);
   { // 15
     const bad = []; reset([], 3000);

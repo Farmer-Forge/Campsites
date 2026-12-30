@@ -78,7 +78,7 @@
         <p class="rt-error">{{ error() }}</p>
       }
       <div class="rt-scroll-list">
-        <app-trip-start [trip]="t" (changed)="applyStart($event)" />
+        <app-trip-start [trip]="t" (changed)="applyStart($event)" (moving)="startMoving($event)" />
         @if (google(); as g) {
           @if (g.links.length === 1) {
             <div class="google">
