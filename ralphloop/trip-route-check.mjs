@@ -6,8 +6,8 @@
 //   2. With a start: "about", "from your start area", the marker where the line begins, longitude first.
 //   3. A stop with no location first, in the middle and last: miles beside the right stops, measured from the named one.
 //   4. The page never waits: stops and favorites show while the answer is held back, with straight lines and no credit.
-//   5. Reorders: the old route goes at once, several quick ones ask once, and a slow old answer is ignored.
-//   6. Nothing is asked while a reorder is still being saved.
+//   5. Reorders: the old route goes at once, several quick ones ask once, and a slow old answer or failure is ignored.
+//   6. Nothing is asked while a reorder is still being saved, or the slower of two.
 //   7. Clearing the start removes the line, marker, credit and "about" at once; a new route is then asked for.
 //      Changing only the date or the name, or the nights, asks for nothing and keeps the route.
 //   8. Removing and adding a stop each drop the route and ask again. So does a reorder that fails to save.
@@ -223,6 +223,11 @@ try {
     await shown(page); await page.waitForTimeout(1800);
     const s = await read(page);
     eq(bad, 'calls in all', fn.calls.length, 2); eq(bad, 'miles', s.drives, [null, L(1), L(2), L(3)]);
+    // A slow failure for an older order lands while the newer question is still open: it says nothing.
+    reset([{ delay: 1500, status: 'failed' }, { delay: 1500 }]);
+    await down(page, 0); await page.waitForTimeout(1300); await down(page, 1); await page.waitForTimeout(1800);
+    eq(bad, 'a late failure for an older order: calls, words', [fn.calls.length, (await read(page)).header], [2, []]);
+    await shown(page); eq(bad, 'then', (await read(page)).drives, [null, L(1), L(2), L(3)]);
     await page.close(); judge(5, 'reorders', bad);
   }
   { // 6
@@ -234,6 +239,13 @@ try {
     eq(bad, 'calls while the reorder is being saved', fn.calls.length, 0);
     await shown(page); eq(bad, 'calls', fn.calls.length, 1);
     if (!done || fn.calls[0]?.at < done + 800) bad.push(`asked ${fn.calls[0]?.at - done} ms after the save, want about 1000`);
+    // Two reorders at once: the first is saved quickly, the second slowly. Nothing is asked until both are.
+    reset(); let n = 0; const ends = []; await page.unroute(/reorder_trip_stops/);
+    await page.route(/reorder_trip_stops/, async (r) => { await new Promise((k) => setTimeout(k, n++ ? 2600 : 200)); await r.continue(); ends.push(Date.now()); });
+    await down(page, 0); await down(page, 1); await page.waitForTimeout(2000);
+    eq(bad, 'two reorders, the second still being saved: saved, calls', [ends.length, fn.calls.length], [1, 0]);
+    await shown(page); eq(bad, 'two reorders: calls', fn.calls.length, 1);
+    if (!(fn.calls[0]?.at >= ends[1] + 800)) bad.push('asked before the second reorder was saved');
     await page.close(); judge(6, 'a slow save', bad);
   }
   { // 7
