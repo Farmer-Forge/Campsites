@@ -238,14 +238,14 @@ try {
     const bad = []; reset();
     const page = await open(ctx, makeTrip('saving', [a, b, c]), 'saving'); await shown(page); reset();
     let done = 0;
-    await page.route(/reorder_trip_stops/, async (r) => { await new Promise((k) => setTimeout(k, 1800)); await r.continue(); done = Date.now(); });
+    await page.route(/reorder_trip_stops/, async (r) => { await new Promise((k) => setTimeout(k, 1800)); await r.continue().catch(() => {}); done = Date.now(); });
     await down(page, 0); await page.waitForTimeout(1500);
     eq(bad, 'calls while the reorder is being saved', fn.calls.length, 0);
     await shown(page); eq(bad, 'calls', fn.calls.length, 1);
     if (!done || fn.calls[0]?.at < done + 800) bad.push(`asked ${fn.calls[0]?.at - done} ms after the save, want about 1000`);
     // Two reorders at once: the first is saved quickly, the second slowly. Nothing is asked until both are.
     reset(); let n = 0; const ends = []; await page.unroute(/reorder_trip_stops/);
-    await page.route(/reorder_trip_stops/, async (r) => { await new Promise((k) => setTimeout(k, n++ ? 2600 : 200)); await r.continue(); ends.push(Date.now()); });
+    await page.route(/reorder_trip_stops/, async (r) => { await new Promise((k) => setTimeout(k, n++ ? 2600 : 200)); await r.continue().catch(() => {}); ends.push(Date.now()); });
     await down(page, 0); await down(page, 1); await page.waitForTimeout(2000);
     eq(bad, 'two reorders, the second still being saved: saved, calls', [ends.length, fn.calls.length], [1, 0]);
     await shown(page); eq(bad, 'two reorders: calls', fn.calls.length, 1);
@@ -263,7 +263,7 @@ try {
     eq(bad, 'after a date and nights: calls, markers', [fn.calls.length, (await read(page)).markers], [0, 1]);
     // A save that fails: the route goes when it starts, and comes back.
     await start.getByRole('button', { name: 'Edit' }).click(); allow500 = true; let fail = true;
-    await page.route(/\/rest\/v1\/trips\?/, async (r) => { if (r.request().method() !== 'PATCH') return r.continue(); const failing = fail; await new Promise((k) => setTimeout(k, 1500)); return failing ? r.fulfill({ status: 500, headers: cors, body: '{}' }) : r.continue(); });
+    await page.route(/\/rest\/v1\/trips\?/, async (r) => { if (r.request().method() !== 'PATCH') return r.continue(); const failing = fail; await new Promise((k) => setTimeout(k, 1500)); return (failing ? r.fulfill({ status: 500, headers: cors, body: '{}' }) : r.continue()).catch(() => {}); });
     await start.getByRole('button', { name: 'Clear start point' }).click(); await page.waitForTimeout(100);
     none(bad, 'while a clear that fails is being saved', await read(page)); await page.waitForTimeout(1100); eq(bad, 'calls while it is being saved', fn.calls.length, 0);
     await shown(page); eq(bad, 'after the failure', [(await read(page)).markers, (await read(page)).drives[0]], [1, `about ${L(1)} from your start area`]);
@@ -343,7 +343,7 @@ try {
     await page.getByRole('link', { name: '‹ All trips' }).click(); await page.waitForTimeout(3000);
     eq(bad, 'calls after leaving the page', fn.calls.length, 1); await page.close();
     reset(); page = await open(ctx, id, 'few'); await shown(page); reset(); let saved = 0;
-    await page.route(/reorder_trip_stops/, async (r) => { await new Promise((k) => setTimeout(k, 800)); await r.continue(); saved++; });
+    await page.route(/reorder_trip_stops/, async (r) => { await new Promise((k) => setTimeout(k, 800)); await r.continue().catch(() => {}); saved++; });
     await down(page, 0); await page.getByRole('link', { name: '‹ All trips' }).click(); await page.waitForTimeout(2600);
     eq(bad, 'left while a reorder is being saved: saved, calls', [saved, fn.calls.length], [1, 0]); await page.close();
     judge(12, 'too few places, and leaving', bad);
