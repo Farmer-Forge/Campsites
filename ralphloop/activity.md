@@ -19,3 +19,7 @@ Step 4: applied all edits to trip-start (moving output, new help text) and trip-
 ## Task 26, call 5
 
 Step 5: edited help.component.html (2-mile privacy note, new route line). `ng lint` passes and the production build exits 0. Ticked.
+
+## Task 26, call 6
+
+Step 6: ran every verify command. Lint passes. Build prerendered 55 routes. trip-route-check 17/17, trip-links 13, trip-check 11, suggest 12, name-search 14, seo 31, help 7, header 7, saved 7, state 8, map 6, scroll 5 all pass. No key or provider address in dist; the credit is found in 1 file. The diff lists exactly the 8 expected files, the tree is clean, and there are no hard-coded colors. app-check ends with CONSOLE CHECK PASSED. Ticked.

@@ -1046,7 +1046,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   # expect: "exit 0" (a lone "Inlining of fonts failed" is a network blip: run it again)
   ```
 
-- [ ] **Step 6: Verify.**
+- [x] **Step 6: Verify.**
   ```bash
   npx ng lint
   # expect: "All files pass linting."
