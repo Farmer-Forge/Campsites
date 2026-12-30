@@ -134,7 +134,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
   ```
   If any of them prints something else, the stack predates `20261228023021`, the seed is missing or the branch is old: write a `BLOCKED:` line (rule 6). The gate resets and reseeds; never write SQL, and never edit a check.
 
-- [ ] **Step 2: The words, the matching and the call.**
+- [x] **Step 2: The words, the matching and the call.**
 
   Create `src/app/core/util/trip-route.ts` with exactly this content:
 
