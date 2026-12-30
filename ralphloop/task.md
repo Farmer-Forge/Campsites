@@ -115,7 +115,7 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
 - **The map waits for a running zoom to end before it's removed.** Leaflet ends a zoom on a timer, which fails on a removed map, and dropping a route starts a zoom.
 - **The credit comes and goes with the line.** Its wording is HeiGIT's own; don't change it.
 
-- [ ] **Step 1: Precondition: the stack has the route tables, a campground with no location and a favorite of Pat's, and the checks answer `trip-route` themselves.**
+- [x] **Step 1: Precondition: the stack has the route tables, a campground with no location and a favorite of Pat's, and the checks answer `trip-route` themselves.**
   ```bash
   psql "$DATABASE_URL" -Atc "select to_regclass('public.trip_routes') is not null"
   # expect: t
