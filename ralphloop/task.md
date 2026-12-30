@@ -765,8 +765,8 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
 
        private askRouteSoon(): void {
          clearTimeout(this.routeTimer);
-         // While something is still being saved, that save asks when it ends. Once the page is left, nothing does.
-         if (!this.savesUnderWay && !this.left) {
+         // While something is still being saved, that save asks when it ends.
+         if (!this.savesUnderWay) {
            const turn = this.routeTurn;
            this.routeTimer = setTimeout(() => void this.askRoute(turn), SETTLE_MS);
          }
@@ -787,7 +787,8 @@ Task 15's review focus (Help) is in this file's history (PR #63). Task 14's revi
        /** Asks for the route and shows it, unless the trip changes first. The rest of the page never waits for it. */
        private async askRoute(turn: number): Promise<void> {
          const trip = this.trip();
-         if (!trip || turn !== this.routeTurn) {
+         // A load or a save can end after the page is left: nothing is asked for then.
+         if (!trip || this.left || turn !== this.routeTurn) {
            return;
          }
          const giveUpAt = Date.now() + GIVE_UP_MS;
@@ -1132,6 +1133,7 @@ Task 26 (Lisa, 2026-12-29; ralph-architect, Tier L; decisions in `docs/superpowe
 - **34 break tests, each alone, each with its own build; all 34 stopped,** by the cases meant to catch them. Among them: a late answer or failure for an older order (5); the old route left up while a stop or the start is being saved (5, 7, 8); asking during a save, or during the slower of two (6); the route dropped for a date (7); credit or marker left behind (7); asking after leaving, also when a save ends later (12), for too long (10) or without pausing (10); a route for other stops accepted (11); a change in another tab not read (11); legs without the stop they're measured from (3); latitude and longitude swapped (1); "about" missing (2); the map cutting off the route (2, 13) or moving an open stop (15); the map removed mid-zoom (17); more than the trip's id sent (14).
 - **The breaks themselves found holes only in the check.** Cases 5, 6, 8, 9, 10, 11, 15 and 16 were added or widened because of them or on the way there: two overlapping saves, a late failure, giving up after 15 seconds, a start cleared in another tab, a failed reorder, no connection, an open stop, and short drives.
 - **Plan-adversary, Codex, round 1** (`docs/superpowers/reviews/2026-12-29-task26-plan-adversary-r1.md`): 0 High, 2 Med, both fixed. The old route stayed up until a start point save had finished: now it goes as the save begins (case 7, with a slow save and a failed one). Case 14 read only some requests: now it reads all of them. No second round: no High was open.
+- **Codex code review** of the built page and the checks: one warning, fixed. Leaving while the trip itself was still loading asked for a route afterwards. The test is now in `askRoute`, which every question goes through (case 12).
 - **Two more faults found while fixing those, both fixed:** a stop change still being saved when the camper left the page asked for a route afterwards (case 12), and leaving mid-zoom logged a Leaflet error (case 17).
 - **A real fault found earlier, from a screenshot:** a route that arrived while the map was still zooming left the start area off the map. `fitToRoute` waits for `zoomend` (case 13 failed before, passes after).
 - **Five older checks changed in this PR** because they open a trip page, which now asks for a route: each answers `trip-route` itself. `trip-check` also expects the new note about the start point.
