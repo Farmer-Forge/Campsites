@@ -28,7 +28,8 @@ grant execute on function public.record_campsites_use() to authenticated;
 -- 2. Everyone who used Campsites before today. Every sign-up on the project makes a
 -- public.users row, so that row proves nothing. Someone counts if they have signed in
 -- and one of these is true: Campsites' own form made the account (it always sends
--- display_name; Gear's never does), Campsites invited them, or they own something here.
+-- display_name; Gear's never does), Campsites invited them (only its admin page sends the
+-- login's own invites; Gear's are its own list of emails), or they own something here.
 -- The date is when the account was made: a close estimate, the best there is.
 -- Safe to run again.
 -- begin backfill
